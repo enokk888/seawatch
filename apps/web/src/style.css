@@ -668,3 +668,44 @@ canvas:active {
 .legend i {
   margin-right: 5px;
 }
+nav a {
+  font-size: 14px;
+  color: var(--muted);
+  font-weight: 650;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+  border-bottom: 2px solid transparent;
+  padding: 2px 3px 0;
+}
+@media (max-width: 1060px) {
+  header {
+    gap: 20px;
+  }
+  nav {
+    gap: 12px;
+  }
+  nav a,
+  nav button {
+    font-size: 12px;
+  }
+}
+@media (max-width: 860px) {
+  nav svg {
+    display: none;
+  }
+  nav a,
+  nav button {
+    padding-inline: 0;
+  }
+}
+@media (max-width: 360px) {
+  nav {
+    gap: 5px;
+  }
+  nav a,
+  nav button {
+    font-size: 11px;
+  }
+}

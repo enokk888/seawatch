@@ -21,11 +21,13 @@ Each box is an independently verifiable ticket. Dependencies appear in parenthes
 
 ## B · Biodiversity and global context
 
-- [ ] **B01 · Taxonomy · S** (A03). Add WoRMS matches, synonym search, original names and unmatched review queue. Two synonyms lead to the same accepted page without rewriting source labels.
-- [ ] **B02 · Regional biodiversity · M** (A08, B01). Add OBIS, animal and flora filters, observed depth and date ranges, dataset credits and co-occurrence by shared event. Test missing event IDs and an overlapping source. No inferred food-web relationships.
-- [ ] **B03 · Habitat lens · M** (A08). Pair EMODnet habitat and confidence layers, preserve class legends and distinguish predictions from sampled habitats. Toggle a model without changing observation counts.
+[Field guide verification and open global map work](decisions/003-field-guides.md)
+
+- [x] **B01 · Taxonomy · S** (A03). Add WoRMS matches, synonym search, original names and unmatched review queue. Two synonyms lead to the same accepted page without rewriting source labels.
+- [x] **B02 · Regional biodiversity · M** (A08, B01). Add OBIS, animal and flora filters, observed depth and date ranges, dataset credits and co-occurrence by shared event. Test missing event IDs and an overlapping source. No inferred food-web relationships.
+- [x] **B03 · Habitat lens · M** (A08). Pair EMODnet habitat and confidence layers, preserve class legends and distinguish predictions from sampled habitats. Toggle a model without changing observation counts.
 - [ ] **B04 · World atlas · L** (A08). Build global low-zoom relief and provenance, on-demand regional packs, place search, contours and optional exaggerated 3D terrain. Test dateline, poles, negative terrain, level transitions and missing regional data. Do not promise global biology from regional packs.
-- [ ] **B05 · Second expedition · M** (B02, B04). Import NOAA coral and sponge data in a US region. Switch between regions without stale selections, double counting or lost attribution.
+- [x] **B05 · Second expedition · M** (B02, B04). Import NOAA coral and sponge data in a US region. Switch between regions without stale selections, double counting or lost attribution.
 
 **Gate** — Rebuild two regions with one command per region and no region-specific UI branches. Verify support for taxa beyond corals. Publish a coverage matrix by dataset and region.
 

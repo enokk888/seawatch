@@ -17,6 +17,8 @@ import {
   SlidersHorizontal,
   Table2,
   Waves,
+  Globe2,
+  Fish,
   X,
 } from "lucide-react";
 import "@fontsource-variable/manrope";
@@ -246,6 +248,14 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
           SeaWatch
         </div>
         <nav>
+          <a href="?explore=world">
+            <Globe2 />
+            World
+          </a>
+          <a href="?explore=lion">
+            <Fish />
+            Life
+          </a>
           {["Atlas", "Observations", "Sources"].map((name, i) => (
             <button
               type="button"
@@ -816,32 +826,49 @@ const root = createRoot(container);
 root.render(
   <div className="loading">
     <Waves />
-    Loading the canyon…
+    {params.has("explore") ? "Loading the atlas…" : "Loading the canyon…"}
   </div>,
 );
-load()
-  .then((pack) =>
-    root.render(
-      validView(params, pack) ? (
-        <App pack={pack} />
-      ) : (
+if (params.has("explore")) {
+  import("./life/Explore")
+    .then((m) => m.explore())
+    .then((view) => root.render(view))
+    .catch(() =>
+      root.render(
         <div className="loading">
-          <h2>Invalid map link</h2>
-          <p>A filter, location or record in this link is unavailable.</p>
-          <a href={`?release=${pack.revision}`}>Reset this snapshot</a>
-        </div>
+          <Waves />
+          <h2>Expedition unavailable</h2>
+          <p>
+            Check your connection or run <code>pnpm data:life</code> locally.
+          </p>
+          <a href="/">Return to the canyon</a>
+        </div>,
       ),
-    ),
-  )
-  .catch(() =>
-    root.render(
-      <div className="loading">
-        <Waves />
-        <h2>Release unavailable</h2>
-        <p>
-          Check your connection or run <code>pnpm data:pilot</code> locally.
-        </p>
-        <a href="/">Load latest release</a>
-      </div>,
-    ),
-  );
+    );
+} else
+  load()
+    .then((pack) =>
+      root.render(
+        validView(params, pack) ? (
+          <App pack={pack} />
+        ) : (
+          <div className="loading">
+            <h2>Invalid map link</h2>
+            <p>A filter, location or record in this link is unavailable.</p>
+            <a href={`?release=${pack.revision}`}>Reset this snapshot</a>
+          </div>
+        ),
+      ),
+    )
+    .catch(() =>
+      root.render(
+        <div className="loading">
+          <Waves />
+          <h2>Release unavailable</h2>
+          <p>
+            Check your connection or run <code>pnpm data:pilot</code> locally.
+          </p>
+          <a href="/">Load latest release</a>
+        </div>,
+      ),
+    );

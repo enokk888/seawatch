@@ -1,0 +1,155 @@
+import { useEffect, useRef, useState } from "react";
+import {
+  globePixel,
+  projectGlobe,
+  regions,
+  sites,
+  type Site,
+} from "../../../../packages/science/life";
+import { picture } from "./load";
+
+export function Globe({
+  asset,
+  link,
+}: {
+  asset: string;
+  link: (s: Site) => string;
+}) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const [pixels, set] = useState<ImageData>();
+  const [error, fail] = useState(false);
+  const [center, rotate] = useState([-42, 28]);
+  const drag = useRef<number[]>([]);
+  const [moving, move] = useState(false);
+  useEffect(() => {
+    picture(asset)
+      .then((img) => {
+        const c = document.createElement("canvas");
+        c.width = img.width;
+        c.height = img.height;
+        const ctx = c.getContext("2d");
+        if (!ctx) throw Error("Canvas unavailable");
+        ctx.drawImage(img, 0, 0);
+        img.close();
+        set(ctx.getImageData(0, 0, c.width, c.height));
+      })
+      .catch(() => fail(true));
+  }, [asset]);
+  useEffect(() => {
+    const canvas = ref.current,
+      ctx = canvas?.getContext("2d");
+    if (!canvas || !ctx || !pixels) return;
+    const size = moving ? 300 : 840;
+    canvas.width = size;
+    canvas.height = size;
+    const img = ctx.createImageData(size, size);
+    for (let y = 0; y < size; y++)
+      for (let x = 0; x < size; x++) {
+        const a = (2 * x + 1) / size - 1,
+          b = 1 - (2 * y + 1) / size,
+          p = globePixel(a, b, center[0], center[1]);
+        if (!p) continue;
+        const i = 4 * (y * size + x),
+          j =
+            4 *
+            (Math.min(
+              pixels.height - 1,
+              Math.floor(((90 - p[1]) * pixels.height) / 180),
+            ) *
+              pixels.width +
+              Math.floor(((p[0] + 180) * pixels.width) / 360));
+        const z = Math.sqrt(1 - a * a - b * b),
+          light = 0.55 + 0.47 * z - 0.33 * a + 0.15 * b;
+        for (let k = 0; k < 3; k++)
+          img.data[i + k] =
+            pixels.data[j + k] * light + (1 - z) ** 4 * (k === 0 ? 36 : 116);
+        img.data[i + 3] = 255;
+      }
+    ctx.putImageData(img, 0, 0);
+  }, [pixels, center, moving]);
+  function position(lon: number, lat: number) {
+    rotate([
+      (((lon % 360) + 540) % 360) - 180,
+      Math.max(-90, Math.min(90, lat)),
+    ]);
+  }
+  return (
+    <div className="orbit">
+      {error ? (
+        <p>Globe unavailable</p>
+      ) : (
+        <div className="sphere">
+          <canvas
+            aria-label="Ocean globe. Drag or use arrow keys to rotate."
+            tabIndex={0}
+            ref={ref}
+            onPointerDown={(e) => {
+              drag.current = [e.clientX, e.clientY, ...center];
+              e.currentTarget.setPointerCapture(e.pointerId);
+              move(true);
+            }}
+            onPointerMove={(e) => {
+              if (moving) {
+                const [x, y, lon, lat] = drag.current;
+                position(
+                  lon + (x - e.clientX) * 0.3,
+                  lat + (e.clientY - y) * 0.3,
+                );
+              }
+            }}
+            onPointerUp={() => move(false)}
+            onPointerCancel={() => move(false)}
+            onKeyDown={(e) => {
+              if (e.key.startsWith("Arrow")) {
+                e.preventDefault();
+                position(
+                  center[0] +
+                    (e.key === "ArrowRight"
+                      ? 10
+                      : e.key === "ArrowLeft"
+                        ? -10
+                        : 0),
+                  center[1] +
+                    (e.key === "ArrowUp"
+                      ? 10
+                      : e.key === "ArrowDown"
+                        ? -10
+                        : 0),
+                );
+              }
+            }}
+          />
+          {pixels &&
+            regions.map((r) => {
+              const [a, b, c, d] = sites[r].bounds;
+              const point = projectGlobe(
+                (a + c) / 2,
+                (b + d) / 2,
+                center[0],
+                center[1],
+              );
+              return (
+                point && (
+                  <a
+                    className="sitepin"
+                    key={r}
+                    href={link(r)}
+                    style={{
+                      left: `${50 + 50 * point[0]}%`,
+                      top: `${50 - 50 * point[1]}%`,
+                    }}
+                  >
+                    {sites[r].title}
+                  </a>
+                )
+              );
+            })}
+        </div>
+      )}
+      <code>
+        Drag to rotate · {center[1].toFixed(1)}° lat · {center[0].toFixed(1)}°
+        lon
+      </code>
+    </div>
+  );
+}

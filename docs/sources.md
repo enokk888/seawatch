@@ -1,6 +1,6 @@
 # Source integration register
 
-All ten proposed providers and the Ifremer expedition material have a delivery ticket. Only the SEANOE CSV was downloaded and profiled during planning. The remaining rows are integration specifications based on provider documentation. Verify endpoints, current terms and sample payloads when starting each adapter.
+All ten proposed providers and the Ifremer expedition material have a delivery ticket. Live integration results for the canyon are recorded in [decision 002](decisions/002-release-checks.md) and for the field guides in [decision 003](decisions/003-field-guides.md). The remaining rows are integration specifications based on provider documentation. Verify endpoints, current terms and sample payloads when starting each adapter.
 
 ## Common adapter checklist
 

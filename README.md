@@ -2,7 +2,7 @@
 
 An ocean atlas for investigating what lives somewhere, how we know, and what the available evidence cannot tell us.
 
-**Regional preview** · Explore the Lacaze-Duthiers submarine canyon in the Gulf of Lion. The app combines the [SEANOE coral survey](https://doi.org/10.17882/105454) with shaded relief and source types derived from the [GEBCO Compilation Group (2026) GEBCO_2026 Grid](https://doi.org/10.5285/4f68d5c7-45eb-f999-e063-7086abc036fa). For research and exploration only. Unsuitable for navigation.
+**Atlas preview** · Rotate the world globe, explore the Gulf of Lion and Monterey Bay field guides, or inspect the original Lacaze-Duthiers canyon surveys. The app combines the [SEANOE coral survey](https://doi.org/10.17882/105454) with shaded relief and source types derived from the [GEBCO Compilation Group (2026) GEBCO_2026 Grid](https://doi.org/10.5285/4f68d5c7-45eb-f999-e063-7086abc036fa). For research and exploration only. Unsuitable for navigation.
 
 ## Run locally
 
@@ -11,12 +11,18 @@ Requires Node 22.11+ (with TypeScript stripping), pnpm 10.31.0, Python 3.10+ and
 ```sh
 pnpm install --frozen-lockfile
 pnpm data:pilot
+pnpm data:life
 pnpm dev
 ```
 
-Open the local address printed by Vite. The first import retrieves pinned extracts from SEANOE and CEDA, then reuses verified files under the ignored data directory. No API tokens or database are needed. A checksum failure stops the import. To use a downloaded original CSV run `python3 -m pipelines.seawatch --csv /path/to/canyon.csv`. For a clearly labelled offline demo run `python3 -m pipelines.seawatch --fixture` followed by `SYNTHETIC=1 pnpm dev`.
+Open the local address printed by Vite. The first command for data retrieves pinned SEANOE and CEDA extracts. The second builds the World and Life views from WoRMS, OBIS, NOAA, GEBCO and EMODnet. Allow several minutes for downloads. Each importer caches files under the ignored data directory. No API tokens or database are needed. A checksum failure stops the import. To use a downloaded original CSV run `python3 -m pipelines.seawatch --csv /path/to/canyon.csv`. For a clearly labelled offline demo run `python3 -m pipelines.seawatch --fixture` followed by `SYNTHETIC=1 pnpm dev`.
 
-- **Relief** shows survey points over shaded bathymetry. Drag to pan, scroll or use +/− to zoom. Select a point to page through nearby records or open Observations for the keyboard-accessible list. The filters apply across the region, independent of zoom.
+## Explore
+
+- **World** opens an orthographic globe. Drag or use arrow keys to rotate it. Pick an expedition pin, switch to flat relief to pan and zoom, or view the global GEBCO measurement mask in Origins.
+- **Life** opens a regional field guide. Try searching for *Lophelia pertusa*, choose the accepted species, then browse the original records. Follow shared sampling events or switch to Monterey Bay and select Sponges. The two regional guides are curated subsets.
+- **Habitat** and **Confidence** display the paired EUSeaMap 2025 model layers for the Gulf of Lion. Expand the map key for the original classification legend. Observation counts remain independent of model layers.
+- **Canyon** opens the separate SEANOE survey. **Relief** shows survey points over shaded bathymetry. Drag to pan, scroll or use +/− to zoom. Select a point to page through nearby records or open Observations for the keyboard-accessible list. The filters apply across the region, independent of zoom.
 - **Coverage** summarizes individual cruise/dive pairs with accepted evidence. Pick two cells to compare the latest survey dates, missing depths and visit counts, then change between 500 m and 1 km. Amber cells contain review records only. An empty cell only means the selected data contain no matching records.
 - **Origins** describes the techniques behind the seabed grid. Hover for the native cell value. Recorded observation depths remain independent.
 - **Observation depth** filters on recorded depths only. The bars show counts before depth filtering, for the current cruise, year, dive and evidence layers. Select a bar again to clear it. The Unrecorded option isolates missing values.
@@ -31,7 +37,7 @@ pnpm test:e2e
 pnpm build
 ```
 
-Browser tests create their own synthetic pack in data/test. Generate the real pack before building a preview. Serve apps/web/dist from the root of a localhost or HTTPS origin for Web Crypto. Keep previous snapshot files when preserving older links. [Implementation notes](docs/decisions/001-regional-preview.md) describe scope and open pilot gates.
+Browser tests create their own synthetic pack in data/test. Run both real data commands before building a complete preview. See [field guide provenance](docs/decisions/003-field-guides.md) for the selection rules, dates and limitations. Serve apps/web/dist from the root of a localhost or HTTPS origin for Web Crypto. Keep previous snapshot files when preserving older links. [Implementation notes](docs/decisions/001-regional-preview.md) describe scope and open pilot gates.
 
 ## First expedition
 
