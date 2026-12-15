@@ -89,6 +89,46 @@ def fixture():
                 elevation=[int(-300-100*math.sin(i/240)) for i in range(34560)])
 
 
+def metadata(rows, synthetic):
+    counts = Counter(r["status"] for r in rows)
+    raw = sum(len(r["members"]) for r in rows)
+    qc = dict(raw=raw, representatives=len(rows), repeats=raw-len(rows),
+              missingDepth=sum(r["depth"] is None for r in rows),
+              positive=counts["positive"], absence=counts["absence"], review=counts["review"])
+    if synthetic:
+        sources = [dict(id="demo-"+kind, kind=kind, version="1", citation="Synthetic fixture",
+                        url=None, terms=None, hashes=[], transforms=["Generated for tests"])
+                   for kind in ("survey", "terrain")]
+    else:
+        baseline = json.loads(Path("docs/canyon-baseline.json").read_text())
+        sources = [
+            dict(id="seanoe-105454-v1", kind="survey", version="1",
+                 citation="Fabri, Lartaud & Michez (2025). Cold-Water Coral observation points in the Lacaze-Duthiers canyon, 2008-2023. SEANOE.",
+                 url="https://doi.org/10.17882/105454",
+                 terms="https://creativecommons.org/licenses/by/4.0/",
+                 hashes=[baseline["sha256"]],
+                 transforms=["Group identical CSV rows", "Convert signed depths to metres positive down",
+                             "Classify combined target flags and isolate ambiguous zeroes"]),
+            dict(id="gebco-2026", kind="terrain", version="2026",
+                 citation="GEBCO Compilation Group (2026). GEBCO_2026 Grid.",
+                 url="https://doi.org/10.5285/4f68d5c7-45eb-f999-e063-7086abc036fa",
+                 terms="https://www.gebco.net/data-products/gridded-bathymetry/terms-of-use",
+                 hashes=[SOURCES[k][1] for k in ("elevation", "tid")],
+                 transforms=["Subset elevation and TID to [3,42.2,4,42.8]", "Reverse latitude to north-first"])
+        ]
+    return dict(version=2, synthetic=synthetic, sources=sources, qc=qc,
+                surveySource=sources[0]["id"], terrainSource=sources[1]["id"])
+
+
+def check_probes(pack):
+    # Independent reference reads of both 2026 ASCII extracts, indexed from the south.
+    for col, row, elevation, tid in [(0,0,32,0), (239,143,-566,17), (103,80,-471,17),
+                                      (109,87,-105,17), (120,60,-837,17)]:
+        index = (143-row)*240+col
+        if (pack["elevation"][index], pack["tid"][index]) != (elevation,tid):
+            raise ValueError(f"Native cell mismatch at {col}, {row}")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--fixture", action="store_true")
@@ -99,6 +139,7 @@ def main():
     pack = fixture() if args.fixture else {}
     if not args.fixture and args.source != "seanoe":
         pack.update(terrain())
+        check_probes(pack)
     if not args.fixture and args.source != "gebco":
         baseline = json.loads(Path("docs/canyon-baseline.json").read_text())
         path = args.csv or fetch("canyon.csv", CANYON, baseline["sha256"])
@@ -113,7 +154,10 @@ def main():
         return
     out = CACHE / ("test" if args.fixture else "public")
     out.mkdir(exist_ok=True)
+    pack.update(metadata(pack["rows"], args.fixture))
     raw = json.dumps(pack, separators=(",", ":"), allow_nan=False).encode()
+    subprocess.run(["node", "--experimental-strip-types", "tools/validate-release.ts"],
+                   input=raw, check=True)
     revision = hashlib.sha256(raw).hexdigest()
     (out / f"{revision}.bin").write_bytes(gzip.compress(raw, mtime=0))
     tmp = out / "latest.tmp"

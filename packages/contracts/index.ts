@@ -38,6 +38,89 @@ export const credits = {
   terrain:
     "GEBCO Compilation Group (2026) GEBCO_2026 Grid · https://doi.org/10.5285/4f68d5c7-45eb-f999-e063-7086abc036fa",
 };
+const source = z.strictObject({
+  id: z.string().min(1),
+  kind: z.enum(["survey", "terrain"]),
+  version: z.string().min(1),
+  citation: z.string().min(1),
+  url: z.url({ protocol: /^https$/ }).nullable(),
+  terms: z.url({ protocol: /^https$/ }).nullable(),
+  hashes: z.array(manifest.shape.revision),
+  transforms: z.array(z.string()).nonempty(),
+});
+const quality = z.strictObject({
+  raw: id,
+  representatives: id,
+  repeats: z.int().nonnegative(),
+  missingDepth: z.int().nonnegative(),
+  positive: z.int().nonnegative(),
+  absence: z.int().nonnegative(),
+  review: z.int().nonnegative(),
+});
+export const releaseV2 = z
+  .strictObject({
+    ...release.shape,
+    version: z.literal(2),
+    synthetic: z.boolean(),
+    sources: z.array(source).length(2),
+    surveySource: z.string(),
+    terrainSource: z.string(),
+    qc: quality,
+  })
+  .superRefine((pack, ctx) => {
+    const error = (message: string) =>
+      ctx.addIssue({ code: "custom", message });
+    if (
+      pack.surveySource === pack.terrainSource ||
+      !pack.sources.some(
+        (s) => s.id === pack.surveySource && s.kind === "survey",
+      ) ||
+      !pack.sources.some(
+        (s) => s.id === pack.terrainSource && s.kind === "terrain",
+      )
+    )
+      error("Invalid source references");
+    for (const s of pack.sources) {
+      if (
+        pack.synthetic
+          ? s.url || s.hashes.length
+          : !s.url ||
+            !s.terms ||
+            s.hashes.length !== (s.kind === "survey" ? 1 : 2)
+      )
+        error("Inconsistent source metadata");
+    }
+    const seen = new Set<number>();
+    const totals = { positive: 0, absence: 0, review: 0, missingDepth: 0 };
+    for (const row of pack.rows) {
+      if (
+        row.members[0] !== row.id ||
+        (row.status === "positive") !== (row.flags !== "00")
+      ) {
+        error("Inconsistent observation");
+        return;
+      }
+      for (const n of row.members) {
+        if (seen.has(n) || n > pack.qc.raw) {
+          error("Repeated or unknown row ID");
+          return;
+        }
+        seen.add(n);
+      }
+      totals[row.status]++;
+      if (row.depth === null) totals.missingDepth++;
+    }
+    const expected = {
+      ...totals,
+      raw: seen.size,
+      representatives: pack.rows.length,
+      repeats: seen.size - pack.rows.length,
+    };
+    for (const k of Object.keys(expected) as (keyof typeof expected)[])
+      if (pack.qc[k] !== expected[k]) error(`Inconsistent QC total: ${k}`);
+  });
+export type Snapshot = z.infer<typeof releaseV2>;
+
 export async function load() {
   const response = await fetch("/latest.json", { cache: "no-store" });
   if (!response.ok) throw Error("Release unavailable");
@@ -55,9 +138,19 @@ export async function load() {
     (b) => b.toString(16).padStart(2, "0"),
   ).join("");
   if (digest !== revision) throw Error("Corrupt snapshot");
+  const payload = JSON.parse(new TextDecoder().decode(bytes));
+  if (payload.version !== undefined)
+    return { ...releaseV2.parse(payload), revision };
+  // The initial pilot had no embedded manifest. Only the audited real pack is trusted as real.
+  const synthetic =
+    revision !==
+    "1e4bf13353ee35486c82fc7dd88e35670bb3a7ed8ddda1f8e0f557b17e74e40b";
   return {
-    ...release.parse(JSON.parse(new TextDecoder().decode(bytes))),
-    ...meta,
+    ...release.parse(payload),
+    version: 1 as const,
+    synthetic,
     revision,
+    sources: [],
+    qc: null,
   };
 }
