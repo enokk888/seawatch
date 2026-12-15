@@ -1,0 +1,5 @@
+{
+  "name": "@seawatch/web",
+  "private": true,
+  "type": "module"
+}

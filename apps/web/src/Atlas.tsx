@@ -1,0 +1,367 @@
+import { useEffect, useRef, useMemo, useState } from "react";
+import {
+  Plus,
+  Minus,
+  LocateFixed,
+  Navigation2,
+  Layers3,
+  Grid2x2,
+} from "lucide-react";
+import type { Pack, Row, Status } from "../../../packages/contracts";
+import {
+  cell,
+  lookup,
+  utm,
+  descriptions,
+  type Point,
+} from "../../../packages/science";
+import { relief } from "./terrain";
+export type Camera = Point & { zoom: number };
+export const home = { lon: 3.443, lat: 42.537, zoom: 1 };
+export const colors = {
+  positive: "#ff916b",
+  absence: "#89ede6",
+  review: "#ffdc73",
+};
+export const coords = (p: Point) =>
+  `${p.lat.toFixed(4)}° N   ${p.lon.toFixed(4)}° E`;
+export type Layer = "Relief" | "Coverage" | "Origins";
+type Props = {
+  pack: Pack;
+  rows: Row[];
+  selected?: Row;
+  camera: Camera;
+  move: (p: Camera) => void;
+  select: (r?: Row) => void;
+  layer: Layer;
+  change: (l: Layer) => void;
+  grid: number;
+  cells: string[];
+  compare: (key: string) => void;
+};
+export function Atlas({
+  pack,
+  rows,
+  selected,
+  camera,
+  move,
+  select,
+  layer,
+  change,
+  grid,
+  cells,
+  compare,
+}: Props) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const [size, resize] = useState([800, 600]),
+    [w, h] = size;
+  const [cursor, hover] = useState<Point>(camera);
+  const source = layer === "Origins";
+  const surface = useMemo(() => relief(pack, source), [pack, source]);
+  const scale = Math.min(w / 0.133, h / 0.207) * camera.zoom,
+    ratio = 0.737;
+  const X = (lon: number) => w / 2 + (lon - camera.lon) * scale * ratio,
+    Y = (lat: number) => h / 2 - (lat - camera.lat) * scale;
+  const point = (x: number, y: number) => ({
+    lon: camera.lon + (x - w / 2) / scale / ratio,
+    lat: camera.lat - (y - h / 2) / scale,
+  });
+  const drag = useRef<{ x: number; y: number; cam: Camera } | null>(null);
+  const bins = useMemo(() => {
+    const map = new Map<string, Set<string>>();
+    if (layer === "Coverage")
+      for (const r of rows) {
+        if (r.status === "review") continue;
+        const id = cell(r, grid);
+        if (!map.has(id)) map.set(id, new Set());
+        map.get(id)?.add(`${r.cruise}/${r.dive}`);
+      }
+    return map;
+  }, [rows, layer, grid]);
+  useEffect(() => {
+    const canvas = ref.current;
+    if (!canvas) return;
+    const observer = new ResizeObserver(() =>
+      resize([canvas.clientWidth, canvas.clientHeight]),
+    );
+    observer.observe(canvas);
+    return () => observer.disconnect();
+  }, []);
+  useEffect(() => {
+    const el = ref.current,
+      ctx = el?.getContext("2d");
+    if (!el || !ctx) return;
+    const dpi = Math.min(devicePixelRatio, 2);
+    el.width = w * dpi;
+    el.height = h * dpi;
+    ctx.scale(dpi, dpi);
+    ctx.fillStyle = "#061725";
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(surface, X(3), Y(42.8), ratio * scale, 0.6 * scale);
+    ctx.font = '11px "IBM Plex Mono",monospace';
+    const spacing = camera.zoom > 2 ? 0.01 : 0.05;
+    for (const axis of ["lon", "lat"] as const) {
+      const start = axis === "lon" ? point(0, 0).lon : point(0, h).lat;
+      for (let i = 0; i < 55; i++) {
+        const v = (Math.ceil(start / spacing) + i) * spacing;
+        const x = axis === "lon" ? X(v) : 0,
+          y = axis === "lat" ? Y(v) : 0;
+        if (x > w || y < 0) break;
+        ctx.fillStyle = "rgba(200,245,255,.115)";
+        ctx.fillRect(x, y, axis === "lon" ? 1 : w, axis === "lat" ? 1 : h);
+        if (axis === "lat" && y > 95 && y < h - 110) {
+          ctx.fillStyle = "#a5d0dc";
+          ctx.fillText(`${v.toFixed(2)}° N`, 12, y - 6);
+        }
+      }
+    }
+    if (layer === "Coverage") {
+      const [ax, ay] = utm.forward(Object.values(point(0, h))),
+        [bx, by] = utm.forward(Object.values(point(w, 0)));
+      for (
+        let i = Math.floor(ax / grid) - 2;
+        i <= Math.ceil(bx / grid) + 2;
+        i++
+      ) {
+        for (
+          let j = Math.floor(ay / grid) - 2;
+          j <= Math.ceil(by / grid) + 2;
+          j++
+        ) {
+          const key = `${i},${j}`,
+            n = bins.get(key)?.size || 0,
+            active = cells.includes(key);
+          const [lon, lat] = utm.inverse([(i + 0.5) * grid, (j + 0.5) * grid]);
+          if (
+            lon < 3.33 ||
+            lon > 3.67 ||
+            lat < 42.33 ||
+            lat > 42.67 ||
+            !lookup(pack, { lon, lat })?.tid
+          )
+            continue;
+          ctx.beginPath();
+          for (const [a, b] of [
+            [0, 0],
+            [1, 0],
+            [1, 1],
+            [0, 1],
+          ]) {
+            const [x, y] = utm.inverse([(i + a) * grid, (j + b) * grid]);
+            ctx.lineTo(X(x), Y(y));
+          }
+          ctx.closePath();
+          ctx.fillStyle = n
+            ? `rgba(75,248,207,${Math.min(0.9, 0.2 + n * 0.14)})`
+            : "rgba(2,12,35,.42)";
+          ctx.fill();
+          ctx.strokeStyle = active ? "white" : "#8bdad551";
+          ctx.lineWidth = active ? 2 : 0.65;
+          ctx.stroke();
+          if (n && (grid * scale) / 111000 > 16) {
+            ctx.fillStyle = "#fff";
+            ctx.textAlign = "center";
+            ctx.fillText(String(n), X(lon), Y(lat) + 4);
+          }
+        }
+      }
+    } else {
+      // Thin in screen space only. Picking and downloads always use the complete selection.
+      for (const status of ["absence", "review", "positive"] as Status[]) {
+        const used = new Set<number>(),
+          step = status === "absence" ? 3 : 7;
+        ctx.fillStyle = colors[status];
+        ctx.globalAlpha = status === "absence" ? 0.74 : 1;
+        ctx.strokeStyle = "#032535";
+        ctx.lineWidth = 0.85;
+        for (const r of rows) {
+          if (r.status !== status) continue;
+          const x = X(r.lon),
+            y = Y(r.lat);
+          if (x < 0 || y < 0 || x > w || y > h) continue;
+          const id = Math.floor(y / step) * 100000 + Math.floor(x / step);
+          if (used.has(id)) continue;
+          used.add(id);
+          if (status === "absence") ctx.fillRect(x - 1, y - 1, 2.4, 2.4);
+          else {
+            ctx.beginPath();
+            if (status === "review") {
+              ctx.moveTo(x, y - 5);
+              ctx.lineTo(x + 4, y + 3);
+              ctx.lineTo(x - 4, y + 3);
+              ctx.closePath();
+            } else ctx.arc(x, y, 3.8, 0, 2 * Math.PI);
+            ctx.fill();
+            ctx.stroke();
+          }
+        }
+      }
+      if (selected) {
+        const x = X(selected.lon),
+          y = Y(selected.lat);
+        ctx.strokeStyle = "white";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(x, y, 11, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+  }, [surface, w, h, camera, rows, selected, bins, layer, cells, grid]);
+  function zoom(factor: number, p: Point = camera) {
+    const z = Math.max(0.55, Math.min(25, camera.zoom * factor)),
+      d = camera.zoom / z;
+    move({
+      zoom: z,
+      lon: p.lon + (camera.lon - p.lon) * d,
+      lat: p.lat + (camera.lat - p.lat) * d,
+    });
+  }
+  function pick(p: Point) {
+    if (layer === "Coverage") {
+      if (
+        p.lon >= 3.33 &&
+        p.lon <= 3.67 &&
+        p.lat >= 42.33 &&
+        p.lat <= 42.67 &&
+        lookup(pack, p)?.tid
+      )
+        compare(cell(p, grid));
+      return;
+    }
+    let best: Row | undefined,
+      d = 17;
+    for (const r of rows) {
+      const delta = Math.hypot(X(r.lon) - X(p.lon), Y(r.lat) - Y(p.lat));
+      if (delta < d) {
+        best = r;
+        d = delta;
+      }
+    }
+    select(best);
+  }
+  const reading = lookup(pack, cursor);
+  const km =
+    [0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10]
+      .filter((v) => (v * scale) / 111 < 125)
+      .pop() || 0.05;
+  return (
+    <section className="map">
+      <canvas
+        ref={ref}
+        aria-label="Canyon map. Use Observations for keyboard selection."
+        tabIndex={0}
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          drag.current = { x: e.clientX, y: e.clientY, cam: camera };
+        }}
+        onPointerMove={(e) => {
+          const d = drag.current;
+          hover(point(e.nativeEvent.offsetX, e.nativeEvent.offsetY));
+          if (d)
+            move({
+              ...d.cam,
+              lon: d.cam.lon - (e.clientX - d.x) / scale / ratio,
+              lat: d.cam.lat + (e.clientY - d.y) / scale,
+            });
+        }}
+        onPointerCancel={() => {
+          drag.current = null;
+        }}
+        onPointerUp={(e) => {
+          const d = drag.current;
+          drag.current = null;
+          if (d && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 5)
+            pick(point(e.nativeEvent.offsetX, e.nativeEvent.offsetY));
+        }}
+        onWheel={(e) =>
+          zoom(
+            Math.exp(-e.deltaY * 0.002),
+            point(e.nativeEvent.offsetX, e.nativeEvent.offsetY),
+          )
+        }
+        onKeyDown={(e) => {
+          const k = e.key;
+          if (k === "+" || k === "-") zoom(k === "+" ? 1.5 : 1 / 1.5);
+          if (k.startsWith("Arrow")) {
+            e.preventDefault();
+            move({
+              ...camera,
+              ...point(
+                w / 2 + (k === "ArrowRight" ? 60 : k === "ArrowLeft" ? -60 : 0),
+                h / 2 + (k === "ArrowDown" ? 60 : k === "ArrowUp" ? -60 : 0),
+              ),
+            });
+          }
+        }}
+      />
+      <div className="modes glass">
+        {(["Relief", "Coverage", "Origins"] as const).map((l, i) => (
+          <button
+            type="button"
+            key={l}
+            aria-pressed={layer === l}
+            onClick={() => change(l)}
+          >
+            {i === 1 ? <Grid2x2 /> : i === 0 ? <Layers3 /> : null}
+            {l}
+          </button>
+        ))}
+      </div>
+      <div className="compass">
+        <b>N</b>
+        <Navigation2 fill="currentColor" />
+      </div>
+      <div className="zoom glass">
+        <button type="button" aria-label="Zoom in" onClick={() => zoom(1.5)}>
+          <Plus />
+        </button>
+        <button
+          type="button"
+          aria-label="Zoom out"
+          onClick={() => zoom(1 / 1.5)}
+        >
+          <Minus />
+        </button>
+        <button
+          type="button"
+          aria-label="Reset view"
+          onClick={() => move(home)}
+        >
+          <LocateFixed />
+        </button>
+      </div>
+      <div className="legend glass">
+        {layer === "Relief" ? (
+          <>
+            Seafloor depth <div className="bar" />
+            <div className="spread">
+              <span>0 m</span>
+              <span>450</span>
+              <span>900+ m</span>
+            </div>
+          </>
+        ) : layer === "Coverage" ? (
+          "Numbers show distinct dives · shaded grid has no matching accepted records"
+        ) : (
+          "Teal · direct methods / Amber · inferred / Gray · land"
+        )}
+      </div>
+      <div className="scale" style={{ width: (km * scale) / 111 }}>
+        {km < 1 ? `${km * 1000} m` : `${km} km`}
+      </div>
+      <div className="readout">
+        <span>{coords(cursor)}</span>
+        <span>
+          {reading
+            ? reading.tid
+              ? -reading.elevation +
+                " m · " +
+                (descriptions[reading.tid] || "Unknown")
+              : "Land"
+            : "Beyond grid"}
+        </span>
+        <span>GEBCO 2026 · 15″</span>
+      </div>
+    </section>
+  );
+}
