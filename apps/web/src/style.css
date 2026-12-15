@@ -617,3 +617,54 @@ canvas:active {
     right: 12px;
   }
 }
+.bands {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  margin-top: 8px;
+}
+.bands button {
+  height: 52px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: stretch;
+  color: #bad3df;
+  text-align: center;
+  font:
+    10px "IBM Plex Mono",
+    monospace;
+  gap: 4px;
+  padding: 0 0 3px;
+}
+.bands span {
+  background: #296977;
+  border-radius: 3px 3px 0 0;
+  border-bottom: 1px solid #68a6aa;
+}
+.bands button:hover span,
+.bands button[aria-pressed="true"] span {
+  background: var(--cyan);
+}
+.bands button[aria-pressed="true"] {
+  color: var(--cyan);
+}
+.depth .warning {
+  font-size: 12px;
+  line-height: 1.55;
+  margin-bottom: 0;
+}
+.comparison {
+  border-left: 2px solid var(--cyan);
+  background: #102a38;
+  padding: 10px 12px;
+  font-size: 12px;
+  margin: 9px 0;
+  line-height: 1.6;
+}
+.comparison b {
+  color: var(--cyan);
+}
+.legend i {
+  margin-right: 5px;
+}

@@ -9,7 +9,9 @@ The first deliverable tests the whole canyon interaction with a narrow, verified
 - Exact repeats remain addressable by member rows. Of 39,609 input rows, 688 extra repeats leave 38,921 display records comprising 1,562 positive, 37,156 source-reported absence and 203 review records. One point can carry both coral flags. Review rows contribute no visits. Survey density cannot establish a probability of occurrence.
 - Working local checks include the frozen lockfile install, real import, 4 TypeScript tests, 4 Python tests, 3 Chromium journeys and production build. Check the latest CI run for Linux results.
 
-## Still open before pilot sign-off
+## Initial follow-ups
+
+See [decision 002](002-release-checks.md) for current status. This table records the initial review.
 
 | Ticket | Remaining work |
 | --- | --- |

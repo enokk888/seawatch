@@ -28,7 +28,15 @@ import {
   type Row,
   type Status,
 } from "../../../packages/contracts";
-import { cell, safeCsv, summarize } from "../../../packages/science";
+import { Depth } from "./Depth";
+import { useCoverage } from "./useCoverage";
+import {
+  depthBands,
+  matchesDepth,
+  validView,
+  safeCsv,
+  summarize,
+} from "../../../packages/science";
 import { Atlas, colors, coords, home, type Camera, type Layer } from "./Atlas";
 import "./style.css";
 
@@ -80,9 +88,12 @@ function save(rows: Row[], revision: string, synthetic: boolean) {
   ]
     .map((line) => line.map(safeCsv).join(","))
     .join("\r\n");
+  download(content, "seawatch-observations.csv", "text/csv");
+}
+function download(content: string, filename: string, type: string) {
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([content], { type: "text/csv" }));
-  a.download = "seawatch-observations.csv";
+  a.href = URL.createObjectURL(new Blob([content], { type }));
+  a.download = filename;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
@@ -115,6 +126,7 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
         ? "Origins"
         : "Relief",
   );
+  const [group, setGroup] = useState<Row[]>([]);
   const [id, choose] = useState(Number(params.get("id")));
   const [panel, show] = useState("Atlas"),
     [drawer, open] = useState(false),
@@ -133,7 +145,10 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
     () => Array.from(new Set(pack.rows.map((r) => r.date.slice(0, 4)))).sort(),
     [pack],
   );
-  const filtered = useMemo(
+  const [band, setBand] = useState(
+    depthBands.find((b) => b.id === params.get("depth")) ?? depthBands[0],
+  );
+  const baseRows = useMemo(
     () =>
       pack.rows.filter(
         (r) =>
@@ -143,27 +158,30 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
       ),
     [pack, cruise, year, query],
   );
+  const filtered = useMemo(
+    () => baseRows.filter((r) => matchesDepth(r.depth, band)),
+    [baseRows, band],
+  );
+  const bandRows = useMemo(
+    () => baseRows.filter((r) => active.includes(r.status)),
+    [baseRows, active],
+  );
   const rows = useMemo(
     () => filtered.filter((r) => active.includes(r.status)),
     [filtered, active],
   );
   const selected = rows.find((r) => r.id === id);
+  const index = group.findIndex((r) => r.id === id);
   const summary = useMemo(() => summarize(rows), [rows]);
   const counts = useMemo(
     () => statuses.map((s) => filtered.filter((r) => r.status === s).length),
     [filtered],
   );
-  const comparisons = useMemo(() => {
-    if (layer !== "Coverage" || !cells.length) return [];
-    const groups = cells.map(() => [] as Row[]);
-    for (const r of rows) {
-      const i = cells.indexOf(cell(r, grid));
-      if (i >= 0) groups[i].push(r);
-    }
-    return groups.map(summarize);
-  }, [cells, grid, rows, layer]);
+  const bins = useCoverage(rows, grid, layer === "Coverage");
+  const comparisons = cells.map((c) => bins?.get(c) ?? summarize([]));
   useEffect(() => {
     paginate(0);
+    setGroup([]);
   }, [rows]);
   useEffect(() => {
     const q = new URLSearchParams({
@@ -174,6 +192,7 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
       show: active.join(","),
       cruise,
       year,
+      depth: band.id,
       dive: query,
       layer,
       grid: String(grid),
@@ -181,16 +200,30 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
     if (selected) q.set("id", String(selected.id));
     for (const c of cells) q.append("cell", c);
     history.replaceState(null, "", `?${q}`);
-  }, [camera, pack, active, cruise, year, query, layer, grid, cells, selected]);
+  }, [
+    camera,
+    pack,
+    active,
+    cruise,
+    year,
+    query,
+    layer,
+    grid,
+    cells,
+    selected,
+    band,
+  ]);
   function reset() {
     setCruise("");
     setYear("");
+    setBand(depthBands[0]);
     search("");
     toggle(statuses);
     choose(0);
     setCells([]);
   }
-  function select(r?: Row) {
+  function select(r?: Row, neighbors: Row[] = []) {
+    setGroup(neighbors);
     choose(r?.id || 0);
     if (r) {
       open(true);
@@ -233,6 +266,7 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
           type="button"
           className="share"
           onClick={() => {
+            document.querySelector("aside")?.scrollTo(0, 0);
             copy(false);
             show("Share");
             open(true);
@@ -284,6 +318,36 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
                     <X />
                   </button>
                 </div>
+                {index >= 0 && group.length > 1 && (
+                  <div className="comparison">
+                    <b aria-live="polite">
+                      Nearby records · {index + 1} of {fmt(group.length)}
+                    </b>
+                    <div className="spread">
+                      <button
+                        type="button"
+                        disabled={!index}
+                        onClick={() => choose(group[index - 1].id)}
+                      >
+                        Previous
+                      </button>
+                      <button
+                        type="button"
+                        disabled={index === group.length - 1}
+                        onClick={() => choose(group[index + 1].id)}
+                      >
+                        Next
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      className="link"
+                      onClick={() => save(group, pack.revision, pack.synthetic)}
+                    >
+                      Export nearby records
+                    </button>
+                  </div>
+                )}
                 <h3 style={{ color: colors[selected.status] }}>
                   {statusLabels[selected.status]}
                 </h3>
@@ -349,24 +413,41 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
                     </div>
                     <p>
                       Pick two grid cells. Counts reflect the current filters.
-                      Empty cells may have no published observations.
+                      Select a cell again to clear it. Counts apply to sampled
+                      points only.
                     </p>
                     {comparisons.map((c, i) => (
-                      <p key={cells[i]}>
+                      <div className="comparison" key={cells[i]}>
                         <b>
                           {i ? "B" : "A"} · {cells[i]}
                         </b>
                         <br />
-                        {!c.records
-                          ? "No matching records"
-                          : c.records === c.review
-                            ? "Review only"
-                            : c.events +
-                              " dives · " +
-                              c.detected +
-                              " with detections"}{" "}
-                        · {c.review} in review
-                      </p>
+                        {bins === null
+                          ? "Unavailable"
+                          : !bins
+                            ? "Computing…"
+                            : !c.records
+                              ? "No matching records"
+                              : c.records === c.review
+                                ? "Review only"
+                                : c.events +
+                                  " dives · " +
+                                  c.detected +
+                                  " with detections"}
+                        {bins && c.records > 0 && (
+                          <small>
+                            {fmt(c.records)} records · {c.review} in review
+                            <br />
+                            {fmt(c.missing)} without depth
+                            {c.latest && (
+                              <>
+                                <br />
+                                Latest accepted · {c.latest}
+                              </>
+                            )}
+                          </small>
+                        )}
+                      </div>
                     ))}
                   </section>
                 )}
@@ -415,6 +496,7 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
                       </div>
                     </label>
                   </div>
+                  <Depth rows={bandRows} band={band} choose={setBand} />
                 </section>
                 <section>
                   <h2>Observation layers</h2>
@@ -544,16 +626,39 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
                 <a href="https://creativecommons.org/licenses/by/4.0/">
                   CC BY 4.0
                 </a>
-                . Exact repeats grouped. Points are thinned for display. A
-                positive flag for either coral target counts as a detection. A
-                reported absence applies only to the sampled point. Other zero
-                flags need review.
+                . Exact repeats grouped. Nearby points of the same class share
+                symbols. Selecting a location lists records within 12 screen
+                pixels of their symbols, so zoom changes the group. A positive
+                flag for either coral target counts as a detection. A reported
+                absence applies only to the sampled point. Other zero flags need
+                review.
               </p>
               <p>
                 Every reported absence lacks depth. Depth-based detection rates
                 would be misleading. Dives count unique cruise and dive pairs
                 with accepted evidence.
               </p>
+              <p>
+                The{" "}
+                <a href="https://doi.org/10.12681/mms.40914">
+                  published methods
+                </a>{" "}
+                describe non-detections in video intervals with visible seabed.
+                The archive and the study use different dive selections. This
+                atlas counts the downloadable file.
+              </p>
+              {pack.qc && (
+                <div className="comparison">
+                  <b>Source reconciliation</b>
+                  <small>
+                    {fmt(pack.qc.raw)} source rows · {fmt(pack.qc.repeats)}{" "}
+                    repeats
+                    <br />
+                    {fmt(pack.qc.representatives)} records ·{" "}
+                    {fmt(pack.qc.review)} in review
+                  </small>
+                </div>
+              )}
               <h3>Seafloor</h3>
               <a href={credits.terrain.split(" · ")[1]}>
                 GEBCO Compilation Group (2026) <ExternalLink />
@@ -607,6 +712,46 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
                 <Download />
                 Export filtered CSV
               </button>
+              <button
+                type="button"
+                className="action"
+                onClick={() =>
+                  download(
+                    JSON.stringify(
+                      {
+                        revision: pack.revision,
+                        version: pack.version,
+                        synthetic: pack.synthetic,
+                        sources:
+                          pack.version === 2
+                            ? pack.sources
+                            : pack.synthetic
+                              ? []
+                              : credits,
+                        releaseQuality: pack.qc,
+                        selection: summary,
+                        filters: {
+                          year,
+                          cruise,
+                          dive: query,
+                          statuses: active,
+                          depth: band.id,
+                        },
+                        view: location.search,
+                        scope:
+                          "All records matching filters across the region, independent of viewport",
+                      },
+                      null,
+                      2,
+                    ),
+                    "seawatch-citations.json",
+                    "application/json",
+                  )
+                }
+              >
+                <BookOpen />
+                Export citations & filters
+              </button>
             </section>
           )}
           <footer>
@@ -622,6 +767,7 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
         </aside>
         <Atlas
           pack={pack}
+          bins={bins}
           camera={camera}
           move={(p) => move(bounded(p))}
           layer={layer}
@@ -634,7 +780,7 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
           selected={selected}
           select={(r) => {
             show("Atlas");
-            select(r);
+            select(r[0], r);
           }}
           grid={grid}
           cells={cells}
@@ -674,7 +820,19 @@ root.render(
   </div>,
 );
 load()
-  .then((pack) => root.render(<App pack={pack} />))
+  .then((pack) =>
+    root.render(
+      validView(params, pack) ? (
+        <App pack={pack} />
+      ) : (
+        <div className="loading">
+          <h2>Invalid map link</h2>
+          <p>A filter, location or record in this link is unavailable.</p>
+          <a href={`?release=${pack.revision}`}>Reset this snapshot</a>
+        </div>
+      ),
+    ),
+  )
   .catch(() =>
     root.render(
       <div className="loading">

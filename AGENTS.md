@@ -1,6 +1,6 @@
 # SeaWatch coding handoff
 
-Start with [README](README.md) and [roadmap](docs/roadmap.md). The regional preview is implemented. Start with **A02** contract parity and the outstanding gates in [decision 001](docs/decisions/001-regional-preview.md). Work in dependency order. For a request to build the pilot, continue through A08. For a single ticket, keep changes to that ticket and its tests. The roadmap defines scope and [contracts](docs/contracts.md) define shared semantics.
+Start with [README](README.md) and [roadmap](docs/roadmap.md). The regional preview is implemented. See [decision 002](docs/decisions/002-release-checks.md) for completed pilot work and remaining acceptance gates. Work in dependency order. For a request to build the pilot, continue through A08. For a single ticket, keep changes to that ticket and its tests. The roadmap defines scope and [contracts](docs/contracts.md) define shared semantics.
 
 1. Read the relevant [architecture](docs/architecture.md) section and [source](docs/sources.md) entry. Inspect git status and keep unrelated edits intact.
 2. Identify an observable acceptance case and implement it with a deterministic test. Use tiny synthetic fixtures in CI. Keep real downloads, generated tiles, caches and credentials out of git.

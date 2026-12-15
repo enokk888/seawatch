@@ -6,7 +6,7 @@ An ocean atlas for investigating what lives somewhere, how we know, and what the
 
 ## Run locally
 
-Requires Node 22, pnpm 10.31.0, Python 3.10+ and curl. From the repository root on macOS or Linux run
+Requires Node 22.11+ (with TypeScript stripping), pnpm 10.31.0, Python 3.10+ and curl. From the repository root on macOS or Linux run
 
 ```sh
 pnpm install --frozen-lockfile
@@ -16,10 +16,11 @@ pnpm dev
 
 Open the local address printed by Vite. The first import retrieves pinned extracts from SEANOE and CEDA, then reuses verified files under the ignored data directory. No API tokens or database are needed. A checksum failure stops the import. To use a downloaded original CSV run `python3 -m pipelines.seawatch --csv /path/to/canyon.csv`. For a clearly labelled offline demo run `python3 -m pipelines.seawatch --fixture` followed by `SYNTHETIC=1 pnpm dev`.
 
-- **Relief** shows survey points over shaded bathymetry. Drag to pan, scroll or use +/− to zoom. Select a point or open Observations for the keyboard-accessible list. The filters apply across the region, independent of zoom.
-- **Coverage** summarizes individual cruise/dive pairs with accepted evidence. Pick two cells to compare, then change between 500 m and 1 km. An empty cell only means the selected data contain no matching records.
+- **Relief** shows survey points over shaded bathymetry. Drag to pan, scroll or use +/− to zoom. Select a point to page through nearby records or open Observations for the keyboard-accessible list. The filters apply across the region, independent of zoom.
+- **Coverage** summarizes individual cruise/dive pairs with accepted evidence. Pick two cells to compare the latest survey dates, missing depths and visit counts, then change between 500 m and 1 km. Amber cells contain review records only. An empty cell only means the selected data contain no matching records.
 - **Origins** describes the techniques behind the seabed grid. Hover for the native cell value. Recorded observation depths remain independent.
-- **Share** copies a URL for the same host and snapshot. Export filtered observations with their original data row numbers, revision and citation.
+- **Observation depth** filters on recorded depths only. The bars show counts before depth filtering, for the current cruise, year, dive and evidence layers. Select a bar again to clear it. The Unrecorded option isolates missing values.
+- **Share** copies a URL for the same host and snapshot. Export filtered observations with their original data row numbers, revision and citation. Export the citation JSON alongside the CSV to preserve source hashes, transformations, filters, quality totals and the map query.
 
 ## Verify and build
 
@@ -44,6 +45,12 @@ Open Lacaze-Duthiers Canyon, select cold-water corals, compare two areas, inspec
 | [Evidence contracts](docs/contracts.md) | Fields, query semantics, uncertainty, citations and examples |
 | [Source integration plan](docs/sources.md) | Ten providers plus Ifremer footage, access, rights and failure handling |
 | [Canyon baseline](docs/canyon-baseline.json) | Machine-readable findings for the first import |
+
+## Release checks
+
+The Python builder calls the same TypeScript validator used in the browser before writing a release. The [JSON Schema](packages/contracts/release-v2.schema.json) describes the v2 binary payload after gzip decompression. Source references, flag consistency, exact row membership and totals also require the runtime validator. After intentional schema changes run `node --experimental-strip-types tools/validate-release.ts --schema` and review the diff. The v1 latest.json pointer is independent of the embedded payload version.
+
+After building with real data, run `node tools/benchmark.mjs` to measure a local production preview on port 4191. See [the pilot verification report](docs/decisions/002-release-checks.md) for measured results and limits.
 
 ## Reproduce the first source audit
 

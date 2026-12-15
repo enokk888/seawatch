@@ -2,7 +2,7 @@
 
 Each box is an independently verifiable ticket. Dependencies appear in parentheses. Sizes estimate focused engineering time for one contributor including tests. S means 1–2 days, M 3–5 days and L 6–10 days. Split L before implementation. These are planning estimates, excluding external access, rights and scientific review. Re-estimate after the first real map. See [architecture](architecture.md), [contracts](contracts.md) and [provider register](sources.md).
 
-[Regional preview status and remaining acceptance gates](decisions/001-regional-preview.md)
+[Regional preview status and remaining acceptance gates](decisions/002-release-checks.md)
 
 ## A · First expedition · roughly 18–31 engineering days
 
@@ -14,7 +14,7 @@ Each box is an independently verifiable ticket. Dependencies appear in parenthes
 - [ ] **A04 · Seafloor · M** (A02). Build paired GEBCO elevation and TID windows, display tiles, numerical lookup and codebook. Add --source gebco and combined pnpm data:pilot. Verify five native probes, correct orientation, nearest categorical sampling, transparent nodata and an explicit resolution label. A wrong release pair must fail.
 - [ ] **A05 · Atlas and Life inspector · M** (A03, A04). Implement full-screen 2D map, zoom, coordinates, scale, switchable relief and TID, clustered observations, cruise and date filters, search by dive, persistent legend and source drawer. Selecting a point opens date, method, flags, depth availability and citation. Test the same selection by keyboard in a synchronized list. Small screens use a bottom sheet.
 - [ ] **A06 · Frontiers · M** (A05). Implement worker grid, evidence states, comparison of two cells and filter exclusions. Let users switch grid size and compare events, recency and source types. Explain each empty cell. Exercise all contract vectors and a failed tile. A review-only cell must never appear unexplored.
-- [ ] **A07 · Share and export · S** (A06). Implement URL round-trip, selected-record CSV plus citation manifest and a human-readable methods panel. Reload a copied link in a new browser and compare selected ID, release, counts and filters. Invalid links recover visibly. Respect export rights and coordinate restrictions.
+- [x] **A07 · Share and export · S** (A06). Implement URL round-trip, selected-record CSV plus citation manifest and a human-readable methods panel. Reload a copied link in a new browser and compare selected ID, release, counts and filters. Invalid links recover visibly. Respect export rights and coordinate restrictions.
 - [ ] **A08 · Pilot gate · M** (A07). Run full local build, Playwright flows, accessibility and performance checks. Test reduced motion, colour-independent symbols, screen-reader list, mobile tap targets, stale data and rollback. Record timings and limitations. Verify credits and scientific wording. Bundle a static preview and reproducible build instructions. No public deployment required.
 
 **Critical path.** A01 → A02 → A03 and A04 in either order → A05 → A06 → A07 → A08. If a provider is down, continue against fixtures and leave its live acceptance box open. Before expanding, ask a pilot user to explain the difference between measured seabed, documented coral, source-reported absence and an empty cell. Revise any confusing labels.

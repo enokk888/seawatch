@@ -46,3 +46,61 @@ test("touch viewport can navigate and search", async ({ browser }) => {
   expect(await page.evaluate(() => document.body.scrollWidth)).toBe(390);
   await page.close();
 });
+test("depth exclusions survive reload and citation export", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /300 to <400/ }).click();
+  await expect(page.getByText(/2 excluded without depth/)).toBeVisible();
+  await expect(page.locator(".stats strong").first()).toHaveText("1");
+  await page.reload();
+  await expect(page.getByLabel("Observation depth")).toHaveValue("mid");
+  await page.getByRole("button", { name: "Share" }).click();
+  const download = page.waitForEvent("download");
+  await page.getByText("Export citations & filters").click();
+  const file = await download;
+  const { readFile } = await import("node:fs/promises");
+  const data = JSON.parse(await readFile(await file.path(), "utf8"));
+  expect(data).toMatchObject({
+    version: 2,
+    synthetic: true,
+    filters: { depth: "mid" },
+    selection: { records: 1 },
+    releaseQuality: { raw: 3 },
+  });
+});
+test("invalid filters recover on the same release", async ({ page }) => {
+  await page.goto("/?year=0000");
+  await page.getByText("Reset this snapshot").click();
+  await expect(page).toHaveURL(/release=[0-9a-f]{64}/);
+  await expect(page.locator(".stats strong").first()).toHaveText("3");
+});
+test("worker respects the final selection after rapid changes", async ({
+  page,
+}) => {
+  await page.goto("/?layer=Coverage");
+  await page.getByLabel("Cell size").selectOption("1000");
+  await page.getByLabel("Observation depth").selectOption("known");
+  await page.getByLabel("Observation depth").selectOption("unknown");
+  await expect(page.getByText("Survey coverage")).toBeVisible();
+  await expect(page.locator(".stats strong").first()).toHaveText("2");
+});
+test("a review-only observation remains distinguishable from an empty cell", async ({
+  page,
+}) => {
+  await page.goto("/?layer=Coverage&x=3.419&y=42.548&show=review");
+  await expect(page.getByText("Survey coverage")).toBeVisible();
+  await page.locator("canvas").click();
+  await expect(page.locator(".comparison")).toContainText("Review only");
+  await page.getByPlaceholder("Search").fill("missing-dive");
+  await expect(page.locator(".comparison")).toContainText(
+    "No matching records",
+  );
+});
+test("overlapping markers can be examined one at a time", async ({ page }) => {
+  await page.goto("/?x=3.416&y=42.552&z=0.55");
+  await page.locator("canvas").click();
+  await expect(page.getByText("Nearby records · 1 of 3")).toBeVisible();
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(page.getByText("Nearby records · 2 of 3")).toBeVisible();
+});

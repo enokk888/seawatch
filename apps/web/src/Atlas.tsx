@@ -7,13 +7,17 @@ import {
   Layers3,
   Grid2x2,
 } from "lucide-react";
-import type { Pack, Row, Status } from "../../../packages/contracts";
+import type { Pack, Row } from "../../../packages/contracts";
 import {
   cell,
+  markers,
+  nearby,
+  studyCell,
   lookup,
   utm,
   descriptions,
   type Point,
+  type Bins,
 } from "../../../packages/science";
 import { relief } from "./terrain";
 export type Camera = Point & { zoom: number };
@@ -28,11 +32,12 @@ export const coords = (p: Point) =>
 export type Layer = "Relief" | "Coverage" | "Origins";
 type Props = {
   pack: Pack;
+  bins: Bins | null | undefined;
   rows: Row[];
   selected?: Row;
   camera: Camera;
   move: (p: Camera) => void;
-  select: (r?: Row) => void;
+  select: (group: Row[]) => void;
   layer: Layer;
   change: (l: Layer) => void;
   grid: number;
@@ -41,6 +46,7 @@ type Props = {
 };
 export function Atlas({
   pack,
+  bins,
   rows,
   selected,
   camera,
@@ -66,18 +72,11 @@ export function Atlas({
     lon: camera.lon + (x - w / 2) / scale / ratio,
     lat: camera.lat - (y - h / 2) / scale,
   });
+  const symbols = useMemo(
+    () => (layer === "Coverage" ? [] : markers(rows, X, Y, w, h)),
+    [rows, camera, w, h, layer],
+  );
   const drag = useRef<{ x: number; y: number; cam: Camera } | null>(null);
-  const bins = useMemo(() => {
-    const map = new Map<string, Set<string>>();
-    if (layer === "Coverage")
-      for (const r of rows) {
-        if (r.status === "review") continue;
-        const id = cell(r, grid);
-        if (!map.has(id)) map.set(id, new Set());
-        map.get(id)?.add(`${r.cruise}/${r.dive}`);
-      }
-    return map;
-  }, [rows, layer, grid]);
   useEffect(() => {
     const canvas = ref.current;
     if (!canvas) return;
@@ -116,6 +115,7 @@ export function Atlas({
       }
     }
     if (layer === "Coverage") {
+      if (!bins) return;
       const [ax, ay] = utm.forward(Object.values(point(0, h))),
         [bx, by] = utm.forward(Object.values(point(w, 0)));
       for (
@@ -129,7 +129,9 @@ export function Atlas({
           j++
         ) {
           const key = `${i},${j}`,
-            n = bins.get(key)?.size || 0,
+            bin = bins.get(key),
+            n = bin?.events || 0,
+            reviewOnly = !!bin?.review && !n,
             active = cells.includes(key);
           const [lon, lat] = utm.inverse([(i + 0.5) * grid, (j + 0.5) * grid]);
           if (
@@ -151,51 +153,60 @@ export function Atlas({
             ctx.lineTo(X(x), Y(y));
           }
           ctx.closePath();
-          ctx.fillStyle = n
-            ? `rgba(75,248,207,${Math.min(0.9, 0.2 + n * 0.14)})`
-            : "rgba(2,12,35,.42)";
+          ctx.fillStyle = reviewOnly
+            ? "#ffbd3c99"
+            : n
+              ? `rgba(75,248,207,${Math.min(0.9, 0.2 + n * 0.14)})`
+              : "rgba(2,12,35,.42)";
           ctx.fill();
           ctx.strokeStyle = active ? "white" : "#8bdad551";
           ctx.lineWidth = active ? 2 : 0.65;
           ctx.stroke();
-          if (n && (grid * scale) / 111000 > 16) {
+          if ((active || n || reviewOnly) && (grid * scale) / 111000 > 12) {
             ctx.fillStyle = "#fff";
             ctx.textAlign = "center";
-            ctx.fillText(String(n), X(lon), Y(lat) + 4);
+            ctx.fillText(
+              active
+                ? cells.indexOf(key)
+                  ? "B"
+                  : "A"
+                : reviewOnly
+                  ? "?"
+                  : String(n),
+              X(lon),
+              Y(lat) + 4,
+            );
           }
         }
       }
     } else {
-      // Thin in screen space only. Picking and downloads always use the complete selection.
-      for (const status of ["absence", "review", "positive"] as Status[]) {
-        const used = new Set<number>(),
-          step = status === "absence" ? 3 : 7;
+      ctx.strokeStyle = "#032535";
+      ctx.lineWidth = 0.85;
+      for (const { x, y, rows: members } of symbols) {
+        const status = members[0].status;
         ctx.fillStyle = colors[status];
         ctx.globalAlpha = status === "absence" ? 0.74 : 1;
-        ctx.strokeStyle = "#032535";
-        ctx.lineWidth = 0.85;
-        for (const r of rows) {
-          if (r.status !== status) continue;
-          const x = X(r.lon),
-            y = Y(r.lat);
-          if (x < 0 || y < 0 || x > w || y > h) continue;
-          const id = Math.floor(y / step) * 100000 + Math.floor(x / step);
-          if (used.has(id)) continue;
-          used.add(id);
-          if (status === "absence") ctx.fillRect(x - 1, y - 1, 2.4, 2.4);
-          else {
-            ctx.beginPath();
-            if (status === "review") {
-              ctx.moveTo(x, y - 5);
-              ctx.lineTo(x + 4, y + 3);
-              ctx.lineTo(x - 4, y + 3);
-              ctx.closePath();
-            } else ctx.arc(x, y, 3.8, 0, 2 * Math.PI);
-            ctx.fill();
-            ctx.stroke();
-          }
+        if (status === "absence") ctx.fillRect(x - 1, y - 1, 2.4, 2.4);
+        else {
+          ctx.beginPath();
+          if (status === "review") {
+            ctx.moveTo(x, y - 5);
+            ctx.lineTo(x + 4, y + 3);
+            ctx.lineTo(x - 4, y + 3);
+            ctx.closePath();
+          } else
+            ctx.arc(
+              x,
+              y,
+              Math.min(5.5, 3.3 + Math.log2(members.length) * 0.48),
+              0,
+              Math.PI * 2,
+            );
+          ctx.fill();
+          ctx.stroke();
         }
       }
+      ctx.globalAlpha = 1;
       if (selected) {
         const x = X(selected.lon),
           y = Y(selected.lat);
@@ -206,7 +217,7 @@ export function Atlas({
         ctx.stroke();
       }
     }
-  }, [surface, w, h, camera, rows, selected, bins, layer, cells, grid]);
+  }, [surface, w, h, camera, symbols, selected, bins, layer, cells, grid]);
   function zoom(factor: number, p: Point = camera) {
     const z = Math.max(0.55, Math.min(25, camera.zoom * factor)),
       d = camera.zoom / z;
@@ -218,26 +229,11 @@ export function Atlas({
   }
   function pick(p: Point) {
     if (layer === "Coverage") {
-      if (
-        p.lon >= 3.33 &&
-        p.lon <= 3.67 &&
-        p.lat >= 42.33 &&
-        p.lat <= 42.67 &&
-        lookup(pack, p)?.tid
-      )
-        compare(cell(p, grid));
+      const key = cell(p, grid);
+      if (studyCell(pack, key, grid)) compare(key);
       return;
     }
-    let best: Row | undefined,
-      d = 17;
-    for (const r of rows) {
-      const delta = Math.hypot(X(r.lon) - X(p.lon), Y(r.lat) - Y(p.lat));
-      if (delta < d) {
-        best = r;
-        d = delta;
-      }
-    }
-    select(best);
+    select(nearby(symbols, X(p.lon), Y(p.lat)));
   }
   const reading = lookup(pack, cursor);
   const km =
@@ -341,7 +337,24 @@ export function Atlas({
             </div>
           </>
         ) : layer === "Coverage" ? (
-          "Numbers show distinct dives · shaded grid has no matching accepted records"
+          <div role="status">
+            {bins === null ? (
+              "Coverage unavailable"
+            ) : !bins ? (
+              "Computing survey coverage…"
+            ) : (
+              <>
+                <b>Survey coverage</b>
+                <div>
+                  <i className="absence" /> Number · distinct dives
+                </div>
+                <div>
+                  <i className="review" /> ? · review only
+                </div>
+                Dark · no matching records
+              </>
+            )}
+          </div>
         ) : (
           "Teal · direct methods / Amber · inferred / Gray · land"
         )}
