@@ -2,11 +2,13 @@
 
 Each box is an independently verifiable ticket. Dependencies appear in parentheses. Sizes estimate focused engineering time for one contributor including tests. S means 1–2 days, M 3–5 days and L 6–10 days. Split L before implementation. These are planning estimates, excluding external access, rights and scientific review. Re-estimate after the first real map. See [architecture](architecture.md), [contracts](contracts.md) and [provider register](sources.md).
 
+[Regional preview status and remaining acceptance gates](decisions/001-regional-preview.md)
+
 ## A · First expedition · roughly 18–31 engineering days
 
 **Demo** — Open the canyon, find a coral observation, inspect its source, compare a nearby cell with no matching records, filter by cruise and send a reproducible link. This is the first usable release.
 
-- [ ] **A01 · Workspace and walking skeleton · S** (start). Create the app, contracts and science workspaces, Python package, version pins, ignore rules and CI. Provide root commands pnpm dev, pnpm check, pnpm test:e2e and pnpm build. Check includes lint, typecheck, unit tests and Python tests. Serve a local synthetic release with a labelled placeholder map and inspector. Pass clean install and build, load with third-party requests blocked, show a helpful error for missing manifest.
+- [x] **A01 · Workspace and walking skeleton · S** (start). Create the app, contracts and science workspaces, Python package, version pins, ignore rules and CI. Provide root commands pnpm dev, pnpm check, pnpm test:e2e and pnpm build. Check includes lint, typecheck, unit tests and Python tests. Serve a local synthetic release with a labelled placeholder map and inspector. Pass clean install and build, load with third-party requests blocked, show a helpful error for missing manifest.
 - [ ] **A02 · Evidence model · S** (A01). Implement the schemas, example release, runtime validators and generated types. Add the acceptance vectors from contracts.md as tests, with spatial cases enabled by A06. Reject invalid coordinates, broken source references, duplicate IDs and unknown schema major. Prove Python output loads in TypeScript.
 - [ ] **A03 · Survey importer · M** (A02). Implement pinned cache and SEANOE adapter. Add pnpm data:pilot -- --source seanoe and a local file option. Reproduce the baseline, inspect all review categories and reconcile duplicates. Produce normalized data, credits, small point shards and a QC report. A second offline build from cache gives identical payload checksums. Document unresolved scope of non-detections.
 - [ ] **A04 · Seafloor · M** (A02). Build paired GEBCO elevation and TID windows, display tiles, numerical lookup and codebook. Add --source gebco and combined pnpm data:pilot. Verify five native probes, correct orientation, nearest categorical sampling, transparent nodata and an explicit resolution label. A wrong release pair must fail.
@@ -60,6 +62,6 @@ Prioritize from pilot feedback and measurements. Each experiment starts with a b
 | Discovery feed, passport and guided tours | Curate five verified stories and local bookmarks | Works without accounts and opens the exact evidence |
 | Research assistant | Answer a fixed set of questions over pinned records | Cite each factual claim, abstain on unsupported questions, preserve access restrictions |
 
-## Suggested first coding prompt
+## Original kickoff prompt (completed)
 
 > Read AGENTS.md and the linked SeaWatch plans. Implement A01 only. Start from the existing repository, preserve the canyon audit, and create the smallest locally runnable synthetic atlas shell. Pin compatible tools, provide the four root commands, prove that the browser makes no external data requests and test the missing-release state. Run the checks and report exact results, changed paths and the next ticket. Leave later providers and production infrastructure untouched.

@@ -2,7 +2,35 @@
 
 An ocean atlas for investigating what lives somewhere, how we know, and what the available evidence cannot tell us.
 
-**Planning stage.** This repository contains the implementation brief, roadmap and a reproducible source audit. The application has yet to be built.
+**Regional preview** · Explore the Lacaze-Duthiers submarine canyon in the Gulf of Lion. The app combines the [SEANOE coral survey](https://doi.org/10.17882/105454) with shaded relief and source types derived from the [GEBCO Compilation Group (2026) GEBCO_2026 Grid](https://doi.org/10.5285/4f68d5c7-45eb-f999-e063-7086abc036fa). For research and exploration only. Unsuitable for navigation.
+
+## Run locally
+
+Requires Node 22, pnpm 10.31.0, Python 3.10+ and curl. From the repository root on macOS or Linux run
+
+```sh
+pnpm install --frozen-lockfile
+pnpm data:pilot
+pnpm dev
+```
+
+Open the local address printed by Vite. The first import retrieves pinned extracts from SEANOE and CEDA, then reuses verified files under the ignored data directory. No API tokens or database are needed. A checksum failure stops the import. To use a downloaded original CSV run `python3 -m pipelines.seawatch --csv /path/to/canyon.csv`. For a clearly labelled offline demo run `python3 -m pipelines.seawatch --fixture` followed by `SYNTHETIC=1 pnpm dev`.
+
+- **Relief** shows survey points over shaded bathymetry. Drag to pan, scroll or use +/− to zoom. Select a point or open Observations for the keyboard-accessible list. The filters apply across the region, independent of zoom.
+- **Coverage** summarizes individual cruise/dive pairs with accepted evidence. Pick two cells to compare, then change between 500 m and 1 km. An empty cell only means the selected data contain no matching records.
+- **Origins** describes the techniques behind the seabed grid. Hover for the native cell value. Recorded observation depths remain independent.
+- **Share** copies a URL for the same host and snapshot. Export filtered observations with their original data row numbers, revision and citation.
+
+## Verify and build
+
+```sh
+pnpm check
+pnpm exec playwright install --with-deps chromium
+pnpm test:e2e
+pnpm build
+```
+
+Browser tests create their own synthetic pack in data/test. Generate the real pack before building a preview. Serve apps/web/dist from the root of a localhost or HTTPS origin for Web Crypto. Keep previous snapshot files when preserving older links. [Implementation notes](docs/decisions/001-regional-preview.md) describe scope and open pilot gates.
 
 ## First expedition
 

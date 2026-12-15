@@ -1,6 +1,6 @@
 # SeaWatch coding handoff
 
-Start with [README](README.md) and [roadmap](docs/roadmap.md). The first open task is **A01**. Work in dependency order. For a request to build the pilot, continue through A08. For a single ticket, keep changes to that ticket and its tests. The roadmap defines scope and [contracts](docs/contracts.md) define shared semantics.
+Start with [README](README.md) and [roadmap](docs/roadmap.md). The regional preview is implemented. Start with **A02** contract parity and the outstanding gates in [decision 001](docs/decisions/001-regional-preview.md). Work in dependency order. For a request to build the pilot, continue through A08. For a single ticket, keep changes to that ticket and its tests. The roadmap defines scope and [contracts](docs/contracts.md) define shared semantics.
 
 1. Read the relevant [architecture](docs/architecture.md) section and [source](docs/sources.md) entry. Inspect git status and keep unrelated edits intact.
 2. Identify an observable acceptance case and implement it with a deterministic test. Use tiny synthetic fixtures in CI. Keep real downloads, generated tiles, caches and credentials out of git.
@@ -9,4 +9,4 @@ Start with [README](README.md) and [roadmap](docs/roadmap.md). The first open ta
 5. Run the checks defined in A01 once available. For visual changes test keyboard, desktop and touch widths. For imports include row reconciliation and a source link. Document any untested live dependency.
 6. Mark a roadmap box only when the acceptance case passes. Include the verification command, remaining limitations and next unblocked ticket in the handoff.
 
-Until A01, the only runnable tool is the [source audit](README.md#reproduce-the-first-source-audit). Commands in planning docs are implementation targets. No production publishing, paid infrastructure or provider accounts are needed to develop the pilot locally.
+Run the commands in README.md from the workspace root. The [source audit](README.md#reproduce-the-first-source-audit) verifies the original CSV. No production publishing, paid infrastructure or provider accounts are needed to develop the pilot locally.
