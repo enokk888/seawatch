@@ -1,0 +1,54 @@
+{
+  "columns": [
+    "CRUISE",
+    "ORGANISED_BY",
+    "IMPLEMENTED_BY",
+    "ROV",
+    "DIVE",
+    "LOCATION",
+    "DATE",
+    "HEURE",
+    "DEPTH",
+    "LATITUDE",
+    "LONGITUDE",
+    "ELLIPSOIDE",
+    "PHI",
+    "G",
+    "LOPH",
+    "MADREP",
+    "CWC",
+    "CORAL_FISH",
+    "REFERENCE"
+  ],
+  "cruise_rows": {
+    "CALADU_2019": 4612,
+    "CALADU_2021": 17186,
+    "ECALION_2023": 5991,
+    "MEDSEACAN": 10417,
+    "PLAS-SCORE_2023": 1403
+  },
+  "distinct_dive_labels": 51,
+  "doi": "10.17882/105454",
+  "extra_identical_rows": 688,
+  "latitude": [
+    42.4666961471,
+    42.6033255197
+  ],
+  "longitude": [
+    3.37822516632,
+    3.49383648383
+  ],
+  "missing_depth": 37810,
+  "missing_time": 36810,
+  "provisional_row_buckets": {
+    "explicit_absence": 37810,
+    "review": 204,
+    "target_flag": 1595
+  },
+  "raw_depth": [
+    -636.0,
+    -202.0
+  ],
+  "rows": 39609,
+  "sha256": "f4e9fd6f960c277bcbad64c5943781be9169ee17c27864b8f8124ecc80e5daec"
+}

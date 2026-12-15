@@ -1,0 +1,37 @@
+# Source integration register
+
+All ten proposed providers and the Ifremer expedition material have a delivery ticket. Only the SEANOE CSV was downloaded and profiled during planning. The remaining rows are integration specifications based on provider documentation. Verify endpoints, current terms and sample payloads when starting each adapter.
+
+## Common adapter checklist
+
+Implement discover → fetch → validate → normalize → summarize → build assets. Produce a source card with original citation, DOI or landing link, snapshot date, method, licence, modifications, resolution, spatial and temporal scope, limitations and a raw-record locator. Preserve attribution in screenshots, exports and notebooks. Distinguish provider terms from the rights on each underlying dataset or media file. Default unverified rights to metadata and outbound links only. Review derivative and caching permissions before enabling downloads. An adapter with unavailable credentials or unverified rights remains visibly pending.
+
+For each integration save a tiny synthetic success and failure fixture, one live smoke report outside CI, a field mapping, a pinned revision and an expected geographic example. Refresh cadences below are proposed checks for changes. Never replace a pinned snapshot in place.
+
+## Regional pilot
+
+**A03 · [SEANOE](https://doi.org/10.17882/105454)** — Direct [CSV](https://www.seanoe.org/data/00943/105454/data/118191.csv), v1, CC BY 4.0. Check quarterly. Feed survey, event and evidence tables following [the mapping](contracts.md#pilot-transformation). Confirm [DataCite metadata](https://api.datacite.org/dois/10.17882/105454) and methods. Study window [3.33,42.33,3.67,42.67] is a catalog bounding box, not survey coverage. Fit initial camera to actual points with padding. Assert exact audit and five cruise labels. Reject schema drift.
+
+**A04 · [GEBCO grid](https://www.gebco.net/data-products/gridded-bathymetry-data)** — Select a single release of elevation and the companion [TID grid](https://www.gebco.net/gebco-tid-grid). Check [terms and prescribed credits](https://www.gebco.net/data-products/gridded-bathymetry/terms-of-use). Prefer a subset or OPeNDAP window with a processing halo. If unavailable, crop a matching regional tile offline. Validate equal shape, pixel registration, axis orientation and resolution. Compare five probe values against the native source, including nodata handling in fixtures. Recheck on release. Display source grid spacing at canyon zoom.
+
+## Life and habitat
+
+**B01 · [WoRMS](https://www.marinespecies.org/rest/)** — Resolve unique names in batches or cached name lookups, follow accepted IDs and store verbatim synonym chains. Review [service conditions](https://www.marinespecies.org/aphia.php?p=webservice). Cache successful and unresolved matches per release. Test historical Lophelia pertusa against its accepted record, plus an ambiguous name. No fuzzy auto-acceptance. Refresh quarterly.
+
+**B02 · [OBIS](https://www.ioc.unesco.org/en/obis)** — Start with a geographic extract for the Gulf of Lion. Inspect [access methods](https://github.com/iobis/manual-int-dev/blob/master/access.md) and [bulk data](https://github.com/iobis/obis-open-data) for global expansion. Preserve occurrenceID, datasetID, eventID, taxon identifiers, depth ranges, flags, coordinate uncertainty and dataset citation. Verify pagination and completeness. Treat ordinary occurrence records as presence evidence only. Test a marine plant or alga as well as an animal. Flag overlap with SEANOE before combining counts. Monthly.
+
+**B03 · [EMODnet Seabed Habitats](https://emodnet.ec.europa.eu/en/seabed-habitats-1)** — Discover EUSeaMap and corresponding confidence products via [service documentation](https://emodnet.ec.europa.eu/en/emodnet-web-service-documentation). Use GetCapabilities to record layer names, version, CRS and axis order. WMS imagery is for display. Obtain analytical classes from licensed downloadable data. Keep survey polygons and broad-scale models separate. Verify class legends and treat missing confidence as unknown. Check quarterly.
+
+**B05 · [NOAA Deep-Sea Coral Portal](https://deepseacoraldata.noaa.gov/data)** — Use the current CSV and data dictionary. Select a populated US regional window after profiling. Map original IDs, taxon, observation method, date precision, positional accuracy and depth. Review withheld coordinates, media rights and OBIS overlaps. Compare source row counts and a known record against the same snapshot. Quarterly.
+
+## The water column
+
+**C01 · [Argo GDAC](https://argo.ucsd.edu/data/)** — Subset profile index by position and date. Fetch a few NetCDF profiles. Apply the [profile guide](https://argo.ucsd.edu/data/how-to-use-argo-files/) per parameter. For the pilot prefer delayed-mode adjusted good-quality measurements, record excluded levels, position/time QC and fill values. Convert pressure to depth with TEOS-10 using latitude and preserve the original pressure. Test a profile with missing levels and no oxygen variable. Show float ID, date and distance, including when a nearby profile is unavailable. Weekly.
+
+**C02 · [Copernicus Marine](https://marine.copernicus.eu/)** — Select a Mediterranean physics product, pin dataset ID, version, variable and units. Use [Toolbox subset](https://help.marine.copernicus.eu/en/articles/8283072-copernicus-marine-toolbox-api-subset) with [credentials](https://help.marine.copernicus.eu/en/articles/8185007-copernicus-marine-toolbox-credentials-configuration) in a private ingestion job. Start with one temperature slice and profile. Preserve model time, depth levels, grid masks and product class. Compare a native grid sample and a masked coastal point. Distinguish potential and in-situ temperature before comparing Argo. Monthly for historical packs.
+
+## Expeditions and sound
+
+**D01 · [Ifremer Archimer](https://archimer.ifremer.fr/doc/00837/94941/102542.pdf)** — Catalog the CALADU-2021 report, authors and documented sequences. Locate the actual footage and verify reuse separately. Link the report even if the footage is unavailable. Attach clips to a dive only with verified identifiers and timing. Manual refresh.
+
+**D02 · [Ocean Networks Canada](https://data.oceannetworks.ca/OpenAPI)** — Use Oceans data discovery and product delivery for a station with a permitted hydrophone recording. Keep token in the ingestion environment. Start with station metadata, then a short licensed excerpt, timestamp, audio description and spectrogram. Validate sample rate, playback speed, gaps and credit. No autoplay or inferred species labels. Use an external station link until redistribution is verified. Quarterly.
