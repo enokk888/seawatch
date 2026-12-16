@@ -1,0 +1,200 @@
+.dive .launch {
+  background: #75e3d3;
+  color: #09212e;
+}
+.sub {
+  width: min(1060px, 96vw);
+  max-width: 100%;
+  max-height: 96dvh;
+  margin: auto;
+  background: #081823;
+  color: #effbff;
+  padding: 0;
+  border: 1px solid #335466;
+  border-radius: 16px;
+  overscroll-behavior: contain;
+}
+.sub::backdrop {
+  background: #010a12e6;
+}
+.subhead,
+.helm {
+  padding: 16px 24px;
+}
+.subhead small {
+  display: block;
+  margin-top: 4px;
+}
+.port {
+  position: relative;
+  height: clamp(240px, 47dvh, 610px);
+  isolation: isolate;
+  overflow: hidden;
+  text-shadow: 0 1px 5px #03101a;
+}
+.port canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: ns-resize;
+}
+.port > *:not(canvas) {
+  position: absolute;
+  pointer-events: none;
+}
+.port:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 36%, #00102080);
+  z-index: 0;
+}
+.port .gauge,
+.port .caption,
+.port .tape,
+.port .sight {
+  z-index: 1;
+}
+.gauge,
+.caption {
+  left: 26px;
+  font:
+    13px "IBM Plex Mono",
+    monospace;
+}
+.gauge {
+  top: 22px;
+}
+.gauge strong {
+  display: block;
+  font:
+    600 44px "Manrope Variable",
+    sans-serif;
+  letter-spacing: -2px;
+}
+.gauge small,
+.sub .helm label {
+  color: #d9faff;
+}
+.gauge small {
+  letter-spacing: 3px;
+}
+.caption {
+  bottom: 18px;
+  line-height: 1.55;
+  font-size: 11px;
+}
+.sight {
+  width: 37px;
+  height: 37px;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  stroke-width: 1;
+  opacity: 0.65;
+}
+.tape {
+  right: 18px;
+  top: 50%;
+  transform: translateY(-50%);
+  text-align: right;
+  font:
+    12px "IBM Plex Mono",
+    monospace;
+}
+.tape span {
+  display: block;
+  min-height: 28px;
+}
+.tape span:nth-child(4) {
+  color: #94ffed;
+  font-size: 16px;
+}
+.sub .helm label {
+  gap: 0;
+}
+.helm label .gesture {
+  color: #9bb2bf;
+}
+.instruments {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 22px;
+  margin: 10px 0;
+  padding: 14px 0;
+  border-block: 1px solid #234151;
+}
+.instruments h2 {
+  margin-top: 5px;
+  font-size: 20px;
+  color: #7feada;
+}
+.instruments p {
+  margin: 5px 0;
+}
+.instruments > div + div {
+  padding-left: 22px;
+  border-left: 1px solid #234151;
+}
+.sub .helm > small {
+  font-size: 11px;
+  line-height: 1.6;
+}
+@media (max-width: 680px) {
+  .sub {
+    width: 100%;
+    max-height: 100dvh;
+    border-radius: 0;
+  }
+  .subhead,
+  .helm {
+    padding: 12px;
+  }
+  .subhead small {
+    font-size: 10px;
+    max-width: 195px;
+  }
+  .port {
+    height: 34dvh;
+    min-height: 225px;
+  }
+  .gauge,
+  .caption {
+    left: 14px;
+  }
+  .gauge strong {
+    font-size: 32px;
+  }
+  .caption {
+    font-size: 10px;
+  }
+  .instruments {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .instruments > div + div {
+    padding: 0;
+    border: none;
+  }
+  .instruments h2 {
+    font-size: 16px;
+  }
+  .helm label .gesture {
+    display: none;
+  }
+}
+.sub .marks {
+  position: relative;
+  margin: -5px 8px 0;
+  height: 6px;
+  pointer-events: none;
+}
+.sub .marks i {
+  position: absolute;
+  height: 6px;
+  width: 2px;
+  background: #ffbc83;
+}

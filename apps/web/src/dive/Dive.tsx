@@ -16,6 +16,7 @@ import { relief } from "../terrain";
 import { Profile, fmt } from "./Profile";
 import { Section, heat } from "./Section";
 import "./dive.css";
+import { Descent } from "./Descent";
 
 type Pack = Awaited<ReturnType<typeof load>>;
 export async function dive(pack: Pack) {
@@ -181,6 +182,16 @@ function Dive({
         <div className="dmain">
           <div className="drow dtitle">
             <h2>Lacaze-Duthiers Canyon</h2>
+            <Descent
+              pack={pack}
+              p={line[at]}
+              records={records}
+              water={w}
+              day={day}
+              width={width}
+              level={level}
+              setLevel={setLevel}
+            />
             <button
               type="button"
               aria-pressed={drawing}

@@ -1,6 +1,6 @@
 # 004 · Canyon water profiles and sections
 
-This is a regional preview. C01–C03 have working demonstrations. Keep the broader A08 review gate and C04 immersive work open. No account, external browser calls or generated data in Git are required. The app reads a second SHA-256 checked JSON release after the canyon snapshot. A failed or mismatched release blocks Dive while the other routes remain independent. Old canyon links use the dive query field for survey search, so the separate route is `?view=dive`.
+This is a regional preview. C01–C03 have working demonstrations. See [decision 005](005-descent.md) for C04. The broader A08 review gate remains open. No account, external browser calls or generated data in Git are required. The app reads a second SHA-256 checked JSON release after the canyon snapshot. A failed or mismatched release blocks Dive while the other routes remain independent. Old canyon links use the dive query field for survey search, so the separate route is `?view=dive`.
 
 ## Water release
 
@@ -26,4 +26,4 @@ Sample a WGS84 geodesic at up to 350 m intervals with at most 2,048 samples. Lan
 
 Run the README imports, `pnpm check`, `pnpm test:e2e` and `pnpm build`. CI uses synthetic water data and tests gaps, missing casts, corrupt data, coordinates, touch drawing, keyboard controls and export. Real layouts inspected at 1440 × 900 and 390 × 844. Live provider parsing requires the separate Python environment.
 
-Next complete C04 profiling and accessible descent review before adding optional immersive effects. Revisit A08 with a pilot user. Global transect drawing, continuous time coverage, oxygen, cross-release permalinks and a public deployment are outside this preview.
+Revisit A08 with a pilot user. Global transect drawing, continuous time coverage, oxygen, cross-release permalinks and a public deployment are outside this preview.

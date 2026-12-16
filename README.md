@@ -29,6 +29,8 @@ pnpm data:dive
 
 Open `/?view=dive`. Choose an Argo float and cycle to match the model day, then change the day to compare offsets. Use Draw line and place two endpoints or open Endpoint coordinates. Move along the section with the distance slider and descend through the sampled levels. The CSV contains the seabed and nearby survey rows. Sources & methods links the water data separately. See [coverage, methods and checks](docs/decisions/004-dive.md).
 
+Choose **Immersive dive** above the map to descend at the section cursor. Scroll or drag over the scene, or focus the depth slider and use arrow keys, Home and End. Amber ticks show nearby survey depths. **Next depth band** skips to a deeper record outside the current ±25 m window. Escape returns to the section. Light and particles are illustrative. See [descent methods](docs/decisions/005-descent.md).
+
 For an offline Dive demo also run `python3 -m pipelines.seawatch.dive --fixture` before starting the synthetic server.
 
 ## Explore

@@ -38,7 +38,7 @@ Each box is an independently verifiable ticket. Dependencies appear in parenthes
 - [x] **C01 · Measured profiles · M** (A08). Ingest Argo. Plot depth versus temperature and salinity with keyboard-readable values and QC. Show distance, time offset and a no-profile state.
 - [x] **C02 · Model profiles · M** (C01). Add Copernicus Marine model slices with time and depth controls. Compare compatible variables with a measured profile, preserving model labels and gaps.
 - [x] **C03 · Draw a transect · M** (A08). Draw or enter two coordinates. Add a linked map and bottom chart, movable cursor, corridor width and CSV export. Test a flat synthetic seabed, a ridge, a gap and a dateline crossing.
-- [ ] **C04 · Descent · L** (C01–C03). Combine depth, seafloor, nearby evidence and modeled conditions in a scrollable accessible cross-section. Add optional immersive rendering after profiling. Stop at bottom, explain missing observations and distinguish illustrative effects from data.
+- [x] **C04 · Descent · L** (C01–C03). Combine depth, seafloor, nearby evidence and modeled conditions in a scrollable accessible cross-section. Add optional immersive rendering after profiling. Stop at bottom, explain missing observations and distinguish illustrative effects from data.
 
 **Gate** — A user can trace every plotted value to its source, identify its spatial and temporal offset and distinguish observed water properties from predicted ones.
 

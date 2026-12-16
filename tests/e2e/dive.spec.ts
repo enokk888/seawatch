@@ -88,3 +88,72 @@ test("empty Argo subset keeps the model and section usable", async ({
   ).toBeVisible();
   await expect(page.getByLabel("Distance from A")).toBeVisible();
 });
+test("immersive view supports keyboard, scroll, model gaps and focus return", async ({
+  page,
+}) => {
+  await page.goto("/?view=dive");
+  const launch = page.getByRole("button", { name: "Immersive dive" });
+  await launch.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Immersive descent" });
+  await expect(dialog.getByText("Synthetic demo")).toBeVisible();
+  const slider = dialog.getByRole("slider");
+  await slider.press("Home");
+  await expect(slider).toHaveValue("0");
+  await dialog.locator("canvas").hover();
+  await page.mouse.wheel(0, 300);
+  await expect(slider).toHaveValue("100");
+  await expect(dialog.getByText("Model gap")).toBeVisible();
+  await slider.press("End");
+  await expect(dialog.getByText("At seabed")).toBeVisible();
+  await expect(slider).toHaveValue((await slider.getAttribute("max")) ?? "");
+  await slider.press("Escape");
+  await expect(dialog).not.toBeVisible();
+  await expect(launch).toBeFocused();
+});
+test("phone descent stays in bounds and preserves the selected station", async ({
+  browser,
+}) => {
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    reducedMotion: "reduce",
+  });
+  await page.goto("/?view=dive");
+  const position = page.getByLabel("Distance from A");
+  await position.press("ArrowRight");
+  const initial = await position.inputValue();
+  await page.getByRole("button", { name: "Immersive dive" }).tap();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("slider").tap();
+  await expect(dialog.getByRole("slider")).not.toHaveValue("5");
+  expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+  await dialog.getByRole("button", { name: "Exit dive" }).tap();
+  await expect(position).toHaveValue(initial);
+  await page.close();
+});
+test("survey depth jump preserves the source date, lateral offset and time difference", async ({
+  page,
+}) => {
+  await page.goto("/?view=dive");
+  await page.getByText("Endpoint coordinates").click();
+  for (const [label, value] of [
+    ["A longitude", "3.412"],
+    ["B longitude", "3.414"],
+    ["A latitude", "42.556"],
+    ["B latitude", "42.556"],
+  ])
+    await page.getByLabel(label).fill(value);
+  await page.getByRole("button", { name: "Apply line" }).click();
+  await page.getByRole("button", { name: "Immersive dive" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: /Next depth band/ }).click();
+  await expect(dialog.getByRole("slider")).toHaveValue("310");
+  await expect(dialog.getByText(/#1 · 2021-07-17/)).toContainText(
+    "259 days before model",
+  );
+  await expect(dialog.getByText(/#1 · 2021-07-17/)).toContainText(
+    "0 m lateral",
+  );
+});
