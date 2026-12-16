@@ -1,0 +1,306 @@
+.nb {
+  margin: auto;
+  border: 1px solid #335468;
+  border-radius: 16px;
+  background: #081923;
+  color: #f0f8ff;
+  width: min(1080px, 96vw);
+  max-width: 100%;
+  padding: 0;
+  max-height: 94dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.nbPage {
+  width: 100%;
+  height: 100dvh;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+}
+.nb::backdrop {
+  background: #010a12d9;
+}
+.nbBody {
+  max-width: 1110px;
+  margin: auto;
+}
+.nbTop,
+.nbRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.nbTop {
+  padding: 10px 24px;
+  border-bottom: 1px solid var(--line);
+  background: #081923;
+}
+.nb h1 {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  font-size: 23px;
+  margin: 6px 0;
+}
+.nb h1 svg {
+  color: var(--cyan);
+  width: 24px;
+  height: 24px;
+}
+.nb h2 {
+  font-size: 17px;
+}
+.nbFeedback {
+  color: #92eeeb;
+  padding: 10px 24px;
+  background: #103341;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  font-size: 13px;
+  font-weight: 650;
+}
+.nbGrid {
+  display: grid;
+  grid-template-columns: 252px minmax(0, 1fr);
+  margin: 0;
+  padding: 0;
+  border: none;
+  min-width: 0;
+}
+.nbLibrary,
+.nbEditor {
+  padding: 22px;
+  min-width: 0;
+}
+.nbLibrary {
+  background: #0d222f;
+  border-right: 1px solid var(--line);
+}
+.nb button {
+  color: var(--cyan);
+  font-size: 13px;
+  min-height: 42px;
+}
+.nb button:not(.nbSave):hover {
+  color: white;
+}
+.nb p,
+.nb small,
+.nb label,
+.nb summary {
+  font-size: 12px;
+  line-height: 1.55;
+  color: #b1c8d6;
+  margin: 7px 0;
+  overflow-wrap: anywhere;
+}
+.nb summary {
+  cursor: pointer;
+  padding: 7px 0;
+}
+.nb input,
+.nb textarea {
+  box-sizing: border-box;
+  font:
+    14px "Manrope Variable",
+    sans-serif;
+  line-height: 1.55;
+}
+.nb textarea {
+  display: block;
+  width: 100%;
+  margin: 6px 0 0;
+  background: #102633;
+  border: 1px solid #365160;
+  color: white;
+  border-radius: 8px;
+  padding: 10px;
+  resize: vertical;
+}
+.nb textarea:focus-visible,
+.nb summary:focus-visible {
+  outline: 2px solid #ffc379;
+}
+.nb .nbCheck {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  margin: 0;
+  min-height: 42px;
+}
+.nb .nbCheck input {
+  margin: 0;
+  width: 17px;
+  height: 17px;
+  accent-color: var(--cyan);
+}
+.nbLibrary button[aria-pressed] {
+  display: block;
+  text-align: left;
+  width: 100%;
+  border: 1px solid #2b4654;
+  border-radius: 8px;
+  padding: 10px;
+  margin: 8px 0;
+  color: #e5f1f8;
+  overflow-wrap: anywhere;
+}
+.nbLibrary button[aria-pressed="true"] {
+  border-color: var(--cyan);
+  background: #143743;
+}
+.nb button small {
+  margin: 4px 0 0;
+  font-weight: 400;
+}
+.nb .nbPrivacy {
+  border-top: 1px solid #345160;
+  padding-top: 20px;
+  margin-top: 18px;
+  font-size: 13px;
+}
+.nb .nbDelete {
+  color: #ffb798;
+}
+.nbEditor > label {
+  margin: 0 0 13px;
+  font-weight: 650;
+}
+.nb .nbSave {
+  background: var(--cyan);
+  color: #08202a;
+  border-radius: 8px;
+  padding: 10px 16px;
+}
+.nbEditor > .nbRow + .nbRow {
+  border-top: 1px solid var(--line);
+  margin-top: 20px;
+  padding-top: 13px;
+}
+.nbCards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 295px), 1fr));
+  gap: 14px;
+  margin-top: 12px;
+}
+.nbCards article,
+.nbCompare {
+  background: #0d2431;
+  border: 1px solid #294655;
+  border-radius: 11px;
+  padding: 10px 15px;
+  min-width: 0;
+}
+.nb .nbCoord {
+  font:
+    11px "IBM Plex Mono",
+    monospace;
+  color: #7be3d3;
+  margin: 14px 0;
+}
+.nb .warning {
+  color: #ffdc73;
+}
+.nbCompare table {
+  border-collapse: collapse;
+  table-layout: fixed;
+  width: 100%;
+  font-size: 12px;
+}
+.nbCompare caption {
+  font-size: 16px;
+  text-align: left;
+  font-weight: bold;
+  margin: 8px 0;
+}
+.nbCompare th,
+.nbCompare td {
+  text-align: right;
+  border-bottom: 1px solid #294457;
+  padding: 8px 4px;
+  overflow-wrap: anywhere;
+}
+.nbCompare th:first-child {
+  text-align: left;
+}
+.nbCompare td {
+  color: #89eddc;
+  font:
+    13px "IBM Plex Mono",
+    monospace;
+}
+@media (max-width: 760px) {
+  .nb {
+    max-height: 100dvh;
+    width: 100%;
+    border-radius: 0;
+  }
+  .nbGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .nbLibrary,
+  .nbEditor {
+    padding: 14px;
+  }
+  .nbLibrary {
+    border-bottom: 1px solid var(--line);
+  }
+  .nbTop {
+    padding: 7px 12px;
+  }
+  .nb h1 {
+    font-size: 17px;
+    letter-spacing: -0.4px;
+  }
+  .nb button {
+    min-height: 44px;
+  }
+  .nb input,
+  .nb textarea {
+    font-size: 16px;
+  }
+}
+.nb .nbFiles > summary {
+  color: var(--cyan);
+  font-size: 14px;
+  font-weight: 650;
+  padding: 12px 0;
+}
+.nb .nbPrivacy {
+  margin-top: 0;
+  padding-top: 12px;
+}
+.nbActions {
+  position: sticky;
+  bottom: 0;
+  background: #081923f5;
+  padding: 9px 0;
+  z-index: 1;
+}
+.nb .nbEditor .nbRow button:disabled {
+  opacity: 0.65;
+}
+.nb textarea,
+.nb input,
+.nb button {
+  scroll-margin-block: 65px;
+}
+.nb .nbCards p b {
+  color: #d8f6f7;
+}
+@media (max-width: 760px) {
+  .nb .nbLibrary {
+    padding-block: 7px;
+  }
+  .nb .nbLibrary .nbFiles > summary {
+    margin: 0;
+  }
+  .nb .nbLibrary button[aria-pressed] {
+    margin: 4px 0;
+  }
+}

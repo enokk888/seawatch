@@ -876,3 +876,41 @@ nav a {
 .logLink svg:last-child {
   margin-left: auto;
 }
+header .launchNotes {
+  margin-left: auto;
+  color: var(--cyan);
+  min-height: 40px;
+  min-width: 36px;
+  justify-content: center;
+}
+header.pilot {
+  gap: clamp(16px, 3vw, 48px);
+}
+header.pilot .share {
+  margin-left: 0;
+}
+@media (max-width: 1250px) {
+  header .launchNotes span {
+    display: none;
+  }
+  header.pilot {
+    gap: 10px;
+  }
+}
+@media (max-width: 740px) {
+  header.pilot {
+    column-gap: 8px;
+    row-gap: 0;
+  }
+  .log header .launchNotes {
+    margin-left: 5px;
+  }
+}
+@media (max-width: 370px) {
+  .log header {
+    padding-inline: 8px;
+  }
+  .log header .brand svg {
+    display: none;
+  }
+}

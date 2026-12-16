@@ -37,10 +37,13 @@ import {
   depthBands,
   matchesDepth,
   validView,
+  visibleArea,
   safeCsv,
   summarize,
 } from "../../../packages/science";
 import { Atlas, colors, coords, home, type Camera, type Layer } from "./Atlas";
+import { Launch } from "./notebook/Launch";
+import { capture } from "./notebook/capture";
 import "./style.css";
 
 const params = new URLSearchParams(location.search);
@@ -273,7 +276,8 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
   }
   useEffect(() => {
     const handleEscape = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
+      if (event.key !== "Escape" || document.querySelector("dialog[open]"))
+        return;
       if (panel === "Atlas" && selected && layer !== "Coverage") closeRecord();
       else if (overlay || panel !== "Atlas") dismiss();
     };
@@ -354,6 +358,40 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
             </button>
           ))}
         </nav>
+        <Launch
+          capture={() => {
+            const canvas = document.querySelector(".map canvas");
+            return capture(
+              pack,
+              {
+                x: camera.lon,
+                y: camera.lat,
+                z: camera.zoom,
+                layer,
+                cruise,
+                year,
+                dive: query,
+                depth: band.id,
+                show: active,
+                grid: grid === 1000 ? 1000 : 500,
+                cells,
+              },
+              rows,
+              selected
+                ? `Observation #${selected.id}`
+                : `${layer} · ${coords(camera)}`,
+              selected,
+              canvas
+                ? visibleArea(
+                    camera,
+                    canvas.clientWidth,
+                    canvas.clientHeight,
+                    rows,
+                  )
+                : null,
+            );
+          }}
+        />
         <button
           type="button"
           className="share"
@@ -1017,7 +1055,18 @@ root.render(
     {params.has("explore") ? "Loading the atlas…" : "Loading the canyon…"}
   </div>,
 );
-if (params.get("view") === "expedition") {
+if (params.get("view") === "notebook") {
+  document.title = "SeaWatch · Research notebook";
+  import("./notebook/Notebook")
+    .then(({ Notebook }) => root.render(<Notebook />))
+    .catch(() =>
+      root.render(
+        <div className="loading">
+          Notebook unavailable. Reconnect and reload.
+        </div>,
+      ),
+    );
+} else if (params.get("view") === "expedition") {
   Promise.all([load(), import("./expedition/Log")])
     .then(([pack, { Log }]) => root.render(<Log pack={pack} />))
     .catch(() =>
@@ -1082,6 +1131,7 @@ if (params.get("view") === "expedition") {
         <div className="loading">
           <Waves />
           <h2>Release unavailable</h2>
+          <a href="?view=notebook">Open local notebook</a>
           <p>
             Check your connection or run <code>pnpm data:pilot</code> locally.
           </p>

@@ -14,6 +14,8 @@ import {
 } from "../../../../packages/science/expedition";
 import { relief } from "../terrain";
 import { colors, coords } from "../Atlas";
+import { Launch } from "../notebook/Launch";
+import { capture } from "../notebook/capture";
 import "./log.css";
 
 type Pack = Awaited<ReturnType<typeof load>>;
@@ -245,6 +247,28 @@ export function Log({ pack }: { pack: Pack }) {
         <a href={root}>
           <MapIcon /> Canyon atlas
         </a>
+        <Launch
+          capture={() =>
+            capture(
+              pack,
+              {
+                x: event.centre.lon,
+                y: event.centre.lat,
+                z: 6,
+                layer: "Relief",
+                cruise: caladu.cruise,
+                year: event.date.slice(0, 4),
+                dive: event.dive,
+                depth: "all",
+                show: ["positive", "absence", "review"],
+                grid: 500,
+                cells: [],
+              },
+              event.group,
+              `${event.dive} · ${event.date}`,
+            )
+          }
+        />
         {pack.synthetic && <b>Synthetic demo</b>}
       </header>
       <main>

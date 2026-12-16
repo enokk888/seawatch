@@ -11,7 +11,7 @@ OUT = Path("output/seawatch-preview.zip")
 
 
 def bundle():
-    files = {DIST / "index.html", *DIST.joinpath("assets").glob("*")}
+    files = {DIST / "notebook-worker.js", DIST / "index.html", *DIST.joinpath("assets").glob("*")}
 
     def read(path):
         files.add(path)

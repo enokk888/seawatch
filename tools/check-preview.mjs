@@ -29,7 +29,8 @@ try {
     preview: { host: "127.0.0.1", port: 4192, strictPort: true },
   });
   browser = await chromium.launch();
-  const page = await browser.newPage();
+  const context = await browser.newContext({ hasTouch: true });
+  const page = await context.newPage();
   const base = "http://127.0.0.1:4192/";
   const external = [];
   await page.route("**/*", (route) => {
@@ -92,6 +93,42 @@ try {
     ).toBeVisible();
     console.log("Loaded", url);
   }
+  await page.goto(base + "?view=expedition");
+  await page.setViewportSize({ width: 320, height: 740 });
+  const launch = page.getByRole("button", { name: "Notebook" });
+  await expect(launch).toBeVisible();
+  expect(
+    await launch.evaluate(
+      (el) =>
+        el.getBoundingClientRect().bottom <=
+        el.closest("header").getBoundingClientRect().bottom,
+    ),
+  ).toBe(true);
+  await launch.tap();
+  await page.getByLabel("Investigation title").fill("Offline check");
+  await page.getByRole("button", { name: "Add dive" }).click();
+  await page.getByRole("button", { name: "Save investigation" }).click();
+  await expect(page.getByText("Saved on this device.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add dive" })).toBeDisabled();
+  await page.getByText("Files & privacy").tap();
+  await expect(
+    page.getByRole("link", { name: /Open offline notebook/ }),
+  ).toBeVisible();
+  await page.context().setOffline(true);
+  const offline = await page.context().newPage();
+  await offline.goto(base + "?view=notebook");
+  await expect(offline.getByLabel("Investigation title")).toHaveValue(
+    "Offline check",
+  );
+  await expect(offline.getByText(/562 filtered records/)).toBeVisible();
+  await offline.getByLabel("Research notes").fill("Written offline");
+  await offline.getByRole("button", { name: "Save investigation" }).click();
+  await expect(offline.getByText("Saved on this device.")).toBeVisible();
+  await offline.reload();
+  await expect(offline.getByLabel("Research notes")).toHaveValue(
+    "Written offline",
+  );
+  console.log("Verified offline notebook navigation, editing and persistence");
   expect(external).toEqual([]);
 } finally {
   await browser?.close();

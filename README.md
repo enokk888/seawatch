@@ -48,6 +48,14 @@ For an offline Dive demo also run `python3 -m pipelines.seawatch.dive --fixture`
 - **Observation depth** filters on recorded depths only. The bars show counts before depth filtering, for the current cruise, year, dive and evidence layers. Select a bar again to clear it. The Unrecorded option isolates missing values.
 - **Share** copies a URL for the same host and snapshot. Export filtered observations with their original data row numbers, revision and citation. Export the citation JSON alongside the CSV to preserve source hashes, transformations, filters, quality totals and the map query.
 
+## Research notebook
+
+Open **Notebook** from the canyon atlas or the CALADU expedition log. Give the investigation a title, write a hypothesis, add the current map, observation or dive and choose **Save investigation**. Visit a second date, add it to the same investigation and check **Compare** on both selections. The first comparison row counts points inside saved map bounds. Other rows describe the full filtered sample.
+
+Saves use this browser on this exact origin, including the port. Clearing site data removes them. Under **Files & privacy**, **Export JSON** includes titles, selection names, locations, identifiers, filters and citations. Select **Include private writing** for a full backup with hypothesis, research notes and annotations. Import opens a separate draft. Save it to keep it. Each investigation accepts up to 100 selections and 2 MiB of JSON.
+
+For offline use, open the built preview online once and wait for **Open offline notebook** under **Files & privacy**. Bookmark [the notebook](http://127.0.0.1:4195/?view=notebook) on the same origin. Saved evidence and writing remain available offline. Reopening maps requires the matching release. See [notebook design and checks](docs/decisions/008-notebook.md).
+
 ## Verify and build
 
 ```sh

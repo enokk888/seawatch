@@ -121,8 +121,9 @@ export const releaseV2 = z
   });
 export type Snapshot = z.infer<typeof releaseV2>;
 
-export async function load() {
-  const requested = new URLSearchParams(location.search).get("release");
+export async function load(
+  requested = new URLSearchParams(location.search).get("release"),
+) {
   const pinned =
     requested === null ? null : manifest.shape.revision.parse(requested);
   const latest = await fetch("/latest.json", { cache: "no-store" })

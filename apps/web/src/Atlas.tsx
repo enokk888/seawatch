@@ -10,6 +10,7 @@ import {
 import type { Pack, Row } from "../../../packages/contracts";
 import {
   cell,
+  mapProjection,
   markers,
   nearby,
   studyCell,
@@ -68,8 +69,7 @@ export function Atlas({
   const cursor = pointer ?? camera;
   const source = layer === "Origins";
   const surface = useMemo(() => relief(pack, source), [pack, source]);
-  const scale = Math.min(w / 0.133, h / 0.207) * camera.zoom,
-    ratio = 0.737;
+  const { scale, ratio } = mapProjection(w, h, camera.zoom);
   const X = (lon: number) => w / 2 + (lon - camera.lon) * scale * ratio,
     Y = (lat: number) => h / 2 - (lat - camera.lat) * scale;
   const point = (x: number, y: number) => ({

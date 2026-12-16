@@ -5,6 +5,31 @@ export const utm = proj4(
   "EPSG:4326",
   "+proj=utm +zone=31 +datum=WGS84 +units=m +no_defs",
 );
+export function mapProjection(width: number, height: number, zoom: number) {
+  return {
+    scale: Math.min(width / 0.133, height / 0.207) * zoom,
+    ratio: 0.737,
+  };
+}
+export function visibleArea(
+  camera: Point & { zoom: number },
+  width: number,
+  height: number,
+  rows: Row[],
+) {
+  if (!width || !height) return null;
+  const { scale, ratio } = mapProjection(width, height, camera.zoom);
+  const dx = width / (2 * scale * ratio),
+    dy = height / (2 * scale);
+  const west = Math.max(3, camera.lon - dx),
+    east = Math.min(4, camera.lon + dx),
+    south = Math.max(42.2, camera.lat - dy),
+    north = Math.min(42.8, camera.lat + dy);
+  const records = rows.filter(
+    (r) => r.lon >= west && r.lon <= east && r.lat >= south && r.lat <= north,
+  ).length;
+  return { west, east, south, north, records };
+}
 export function cell(p: Point, size: number) {
   const [x, y] = utm.forward([p.lon, p.lat]);
   return [Math.floor(x / size), Math.floor(y / size)].join(",");
@@ -140,7 +165,7 @@ export function validView(q: URLSearchParams, pack: Pack) {
     const v = q.get(key);
     if (v !== null && !(Number(v) >= min && Number(v) <= max)) return false;
   }
-  const layers = q.get("show");
+  const layers = q.get("show") || null;
   if (
     layers
       ?.split(",")
