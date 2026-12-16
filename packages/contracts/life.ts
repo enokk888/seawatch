@@ -3,6 +3,7 @@ const asset = z.string().regex(/^[a-f0-9]{64}\.(?:bin|png|jpg|json)$/);
 export const lifeManifest = z.object({
   version: z.literal(1),
   synthetic: z.boolean().default(false),
+  world: z.object({ grid: asset, places: asset }).optional(),
   images: z.object({
     world: asset,
     origins: asset,
@@ -75,3 +76,16 @@ export type Region = z.infer<typeof lifeRegion>;
 export type Manifest = z.infer<typeof lifeManifest>;
 export type Species = Region["taxa"][number];
 export type Occurrence = Region["rows"][number];
+
+export const gazetteer = z
+  .array(
+    z.strictObject({
+      id: z.int().positive(),
+      name: z.string().min(1),
+      lon: z.number().min(-180).max(180),
+      lat: z.number().min(-90).max(90),
+    }),
+  )
+  .nonempty()
+  .refine((rows) => new Set(rows.map((r) => r.id)).size === rows.length);
+export type Place = z.infer<typeof gazetteer>[number];

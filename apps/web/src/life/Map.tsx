@@ -15,6 +15,8 @@ import { picture } from "./load";
 export type Layer = "Relief" | "Habitat" | "Confidence" | "Origins";
 type Props = {
   site: Site;
+  target?: { lon: number; lat: number };
+  locate?: (p: { lat: number; lon: number }) => void;
   meta: Manifest;
   layer: Layer;
   rows: Occurrence[];
@@ -70,6 +72,8 @@ async function overlay(layer: Layer, meta: Manifest) {
 
 export function SeaMap({
   site,
+  target,
+  locate,
   meta,
   layer,
   rows,
@@ -230,7 +234,11 @@ export function SeaMap({
     <>
       <canvas
         ref={ref}
-        aria-label="Regional atlas. Drag to pan, use plus and minus to zoom. Species and records are available in the guide."
+        aria-label={
+          world
+            ? "World map. Drag or use arrows to pan, plus and minus to zoom, Enter to inspect the centre."
+            : "Regional atlas. Drag to pan, use plus and minus to zoom. Species and records are available in the guide."
+        }
         tabIndex={0}
         onPointerDown={(ev) => {
           ev.currentTarget.setPointerCapture(ev.pointerId);
@@ -257,7 +265,16 @@ export function SeaMap({
         onPointerUp={(ev) => {
           const [i, j] = drag.current;
           drag.current = [];
-          if (world || Math.hypot(i - ev.clientX, j - ev.clientY) > 5) return;
+          if (Math.hypot(i - ev.clientX, j - ev.clientY) > 5) return;
+          if (world) {
+            const [lon, lat] = project(
+              ev.nativeEvent.offsetX,
+              ev.nativeEvent.offsetY,
+            );
+            if (lon >= w && lon <= e && lat >= s && lat <= n)
+              locate?.({ lon, lat });
+            return;
+          }
           const distance = (m: (typeof marks)[number]) =>
             Math.hypot(
               m.a - ev.nativeEvent.offsetX,
@@ -277,6 +294,8 @@ export function SeaMap({
         }
         onKeyDown={(ev) => {
           const k = ev.key;
+          if (k === "Enter" && world)
+            locate?.({ lon: w + cx * (e - w), lat: n - cy * (n - s) });
           if (k === "+" || k === "-") zoom(k === "+" ? 1.5 : 1 / 1.5);
           if (k.startsWith("Arrow")) {
             ev.preventDefault();
@@ -298,6 +317,12 @@ export function SeaMap({
             Loading layer…
           </span>
         )
+      )}
+      {world && base && target && (
+        <i
+          className="worldTarget"
+          style={{ left: x(target.lon), top: y(target.lat) }}
+        />
       )}
       {world &&
         base &&

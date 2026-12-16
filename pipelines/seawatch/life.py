@@ -433,6 +433,8 @@ def main():
         manifest["regions"][key] = asset(
             out, gzip.compress(encode(region), mtime=0), "bin"
         )
+    from . import world
+    manifest["world"] = world.build(get, lambda raw: asset(out, raw, "bin"), encode, validate)
     validate(manifest, "manifest")
     content = encode(manifest)
     filename = asset(out, content, "json")

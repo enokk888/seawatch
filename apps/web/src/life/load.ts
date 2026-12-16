@@ -1,4 +1,10 @@
-import { lifeManifest, lifeRegion } from "../../../../packages/contracts/life";
+import { decodeGrid } from "../../../../packages/science/world";
+import {
+  lifeManifest,
+  lifeRegion,
+  gazetteer,
+  type Manifest,
+} from "../../../../packages/contracts/life";
 import type { Site } from "../../../../packages/science/life";
 async function payload(name: string) {
   if (!/^[a-f0-9]{64}\.(?:png|jpg|json|bin)$/.test(name))
@@ -34,4 +40,22 @@ export async function openSite(site: Site) {
     .pipeThrough(new DecompressionStream("gzip"));
   const region = lifeRegion.parse(await new Response(stream).json());
   return { meta, revision, region };
+}
+
+async function unzip(name: string) {
+  const bytes = await payload(name);
+  return new Response(
+    new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip")),
+  );
+}
+export async function worldData(world: NonNullable<Manifest["world"]>) {
+  const [grid, places] = await Promise.all([
+    unzip(world.grid)
+      .then((r) => r.arrayBuffer())
+      .then(decodeGrid),
+    unzip(world.places)
+      .then((r) => r.json())
+      .then((data) => gazetteer.parse(data)),
+  ]);
+  return { grid, places };
 }

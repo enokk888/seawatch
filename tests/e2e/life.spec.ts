@@ -104,11 +104,27 @@ test.beforeEach(async ({ page }) => {
       "origins",
     ].map((k) => [k, pixel]),
   );
+  // Constant terrain compresses to a few kilobytes. One signed cell at the dateline.
+  const grid = Buffer.alloc(1440 * 720 * 3);
+  grid.writeInt16LE(-4567, 2 * 1439);
+  grid[1440 * 720 * 2 + 1439] = 11;
+  const world = {
+    grid: store(gzipSync(grid), "bin"),
+    places: store(
+      gzipSync(
+        JSON.stringify([
+          { id: 563, name: "Sample Trench", lon: 180, lat: -90 },
+        ]),
+      ),
+      "bin",
+    ),
+  };
   const file = store(
     Buffer.from(
       JSON.stringify({
         version: 1,
         synthetic: true,
+        world,
         images,
         regions: {
           lion: region("Sample plant", "Plants & algae"),
@@ -268,4 +284,104 @@ test("timeline filters and shared record IDs respect the same selection", async 
   await expect(
     page.getByText("Record unavailable in this region"),
   ).toBeVisible();
+});
+test("world search, grid provenance, contour and terrain settings survive reload", async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().endsWith(".bin")) requests.push(r.url());
+  });
+  await page.goto("/?explore=world");
+  const input = page.getByLabel("Find a seafloor feature");
+  await input.fill("Sample trench");
+  await input.press("Enter");
+  const scene = page.locator(".terrainScene");
+  await expect(scene).toContainText("-4,567 m");
+  await expect(scene).toContainText("Multibeam · TID 11");
+  await expect(page.locator(".terrainScene canvas")).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await page.getByLabel("Terrain width").selectOption("16");
+  await page.getByRole("slider").press("End");
+  await page.getByRole("button", { name: /Contours/ }).click();
+  await expect(page).toHaveURL(/az=37&tilt=51&ex=40&span=16&flat=0&lines=0/);
+  expect(requests).toHaveLength(2);
+  await page.reload();
+  await expect(scene).toContainText("Sample Trench");
+  await expect(page.getByRole("slider")).toHaveValue("40");
+  await expect(page.getByRole("button", { name: /Contours/ })).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
+  await page.getByRole("button", { name: "3D" }).click();
+  await expect(page.getByRole("slider")).toHaveCount(0);
+  await page.locator(".terrainScene canvas").press("ArrowUp");
+  await expect(scene).toContainText("89.000° S");
+  await page.getByRole("button", { name: "Globe", exact: true }).click();
+  await page.getByLabel(/Ocean globe/).press("Enter");
+  await expect(scene).toContainText("89.000° S");
+  const audit = await new AxeBuilder({ page })
+    .include(".terrainScene")
+    .analyze();
+  expect(audit.violations.map((v) => v.id)).toEqual([]);
+});
+test("bad terrain and missing regional packs fail visibly and independently", async ({
+  page,
+}) => {
+  await page.route("**/life/*.bin", (r) => r.fulfill({ body: "broken" }));
+  await page.goto("/?explore=world&layer=Terrain");
+  await expect(page.locator(".terrainError")).toContainText("unavailable");
+  await expect(page.locator(".gridSample")).toHaveCount(0);
+  await page
+    .getByRole("link", { name: /Gulf of Lion/ })
+    .first()
+    .click();
+  await expect(page.getByText("Expedition unavailable")).toBeVisible();
+  await expect(page.locator(".terrainScene")).toHaveCount(0);
+});
+test.describe("touch world", () => {
+  test.use({ hasTouch: true, viewport: { width: 320, height: 640 } });
+  test("flat map, polar coordinate search and reset work at phone width", async ({
+    page,
+  }) => {
+    await page.goto("/?explore=world");
+    await page.getByRole("button", { name: "Origins" }).tap();
+    await page.locator(".map canvas").tap();
+    await expect(page.locator(".terrainScene")).toBeVisible();
+    await page.getByRole("button", { name: /Expeditions/ }).tap();
+    const input = page.getByLabel("Find a seafloor feature");
+    await input.fill("90, 180");
+    await page.getByRole("button", { name: /90.000° N/ }).tap();
+    await expect(page.locator(".terrainScene")).toContainText("90.000° N");
+    await page.getByRole("button", { name: "Reset terrain view" }).tap();
+    expect(
+      await page
+        .locator(".terrainScene")
+        .evaluate((n) => n.scrollWidth <= n.clientWidth),
+    ).toBe(true);
+  });
+});
+
+test("zoom transitions between relief, source mask and local terrain never load regional observations", async ({
+  page,
+}) => {
+  const packs: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().endsWith(".bin")) packs.push(r.url());
+  });
+  await page.goto("/?explore=world&layer=Relief");
+  await expect(page.getByLabel("Find a seafloor feature")).toBeVisible();
+  const map = page.getByLabel(/World map/);
+  for (let i = 0; i < 6; i++) await map.press("+");
+  await map.press("ArrowRight");
+  await page.getByRole("button", { name: "Origins" }).click();
+  await map.press("Enter");
+  await expect(page.locator(".terrainTitle")).toHaveText(/· [1-9]\d*\.\d+° E/);
+  await page.getByRole("button", { name: "Relief" }).click();
+  await map.press("-");
+  await map.press("Enter");
+  await expect(page.locator(".terrainTitle")).toContainText("0.000° E");
+  expect(packs).toHaveLength(2);
+  await page.goto("/?explore=world&layer=Terrain&at=91,0");
+  await expect(page.getByText("Invalid world coordinates")).toBeVisible();
 });

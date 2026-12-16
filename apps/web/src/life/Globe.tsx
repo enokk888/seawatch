@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useMemo, useEffect, useRef, useState } from "react";
 import {
   globePixel,
   projectGlobe,
@@ -6,19 +6,30 @@ import {
   sites,
   type Site,
 } from "../../../../packages/science/life";
+import {
+  wrap,
+  clampLat,
+  type Position,
+} from "../../../../packages/science/world";
 import { picture } from "./load";
 
 export function Globe({
   asset,
   link,
+  center: origin,
+  onMove,
+  locate,
 }: {
   asset: string;
+  center: Position;
+  onMove: (p: Position) => void;
+  locate?: (p: Position) => void;
   link: (s: Site) => string;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [pixels, set] = useState<ImageData>();
   const [error, fail] = useState(false);
-  const [center, rotate] = useState([-42, 28]);
+  const center = useMemo(() => [origin.lon, origin.lat], [origin]);
   const drag = useRef<number[]>([]);
   const [moving, move] = useState(false);
   useEffect(() => {
@@ -68,10 +79,10 @@ export function Globe({
     ctx.putImageData(img, 0, 0);
   }, [pixels, center, moving]);
   function position(lon: number, lat: number) {
-    rotate([
-      (((lon % 360) + 540) % 360) - 180,
-      Math.max(-90, Math.min(90, lat)),
-    ]);
+    onMove({
+      lon: wrap(lon),
+      lat: clampLat(lat),
+    });
   }
   return (
     <div className="orbit">
@@ -97,9 +108,23 @@ export function Globe({
                 );
               }
             }}
-            onPointerUp={() => move(false)}
+            onPointerUp={(e) => {
+              move(false);
+              const [x, y] = drag.current;
+              if (!locate || Math.hypot(x - e.clientX, y - e.clientY) > 5)
+                return;
+              const bounds = e.currentTarget.getBoundingClientRect();
+              const p = globePixel(
+                (2 * (e.clientX - bounds.left)) / bounds.width - 1,
+                1 - (2 * (e.clientY - bounds.top)) / bounds.height,
+                origin.lon,
+                origin.lat,
+              );
+              if (p) locate({ lon: p[0], lat: p[1] });
+            }}
             onPointerCancel={() => move(false)}
             onKeyDown={(e) => {
+              if (e.key === "Enter") locate?.(origin);
               if (e.key.startsWith("Arrow")) {
                 e.preventDefault();
                 position(
@@ -119,6 +144,7 @@ export function Globe({
               }
             }}
           />
+          {locate && pixels && <i className="worldTarget" />}
           {pixels &&
             regions.map((r) => {
               const [a, b, c, d] = sites[r].bounds;
@@ -148,7 +174,7 @@ export function Globe({
       )}
       <code>
         Drag to rotate · {center[1].toFixed(1)}° lat · {center[0].toFixed(1)}°
-        lon
+        lon{locate && <span> · Tap or press Enter for terrain</span>}
       </code>
     </div>
   );

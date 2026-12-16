@@ -41,6 +41,8 @@ def bundle():
     checked(dive, water + ".json")
     life = DIST / "life"
     guide = read(checked(life, read(life / "latest.json")["file"]))
+    for name in guide["world"].values():
+        checked(life, name)
     for name in guide["regions"].values():
         checked(life, name)
     for name in guide["images"].values():

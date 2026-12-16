@@ -31,6 +31,12 @@ import {
 } from "../../../../packages/science/life";
 import { openSite } from "./load";
 import { SeaMap, type Layer } from "./Map";
+import { Finder, Reading, Terrain, readScene, useWorld } from "./World";
+import {
+  coordinate,
+  wrap,
+  type Position,
+} from "../../../../packages/science/world";
 import { Globe } from "./Globe";
 import "./life.css";
 import { TimeMachine } from "./TimeMachine";
@@ -68,15 +74,40 @@ function Guide({
   revision,
   axis,
 }: Data & { axis: ReturnType<typeof calendar> }) {
-  const modes: (Layer | "Globe")[] =
+  const modes: (Layer | "Globe" | "Terrain")[] =
     site === "world"
-      ? ["Globe", "Relief", "Origins"]
+      ? meta.world
+        ? ["Globe", "Relief", "Origins", "Terrain"]
+        : ["Globe", "Relief", "Origins"]
       : site === "lion"
         ? ["Relief", "Habitat", "Confidence"]
         : ["Relief"];
   const [layer, change] = useState(
     modes.find((x) => x === params.get("layer")) ?? modes[0],
   );
+  const { pack, message } = useWorld(meta, site === "world");
+  const [center, point] = useState<Position>(
+    () => coordinate(params.get("at") || "") ?? { lat: 28, lon: -42 },
+  );
+  const [scene, setScene] = useState(() => readScene(params));
+  const [placeId, identify] = useState(Number(params.get("feature")));
+  const named = pack?.places.find(
+    (p) =>
+      p.id === placeId &&
+      Math.abs(p.lat - center.lat) < 1e-6 &&
+      Math.abs(wrap(p.lon - center.lon)) < 1e-6,
+  );
+  function locate(p: Position & { id?: number }) {
+    point({ lon: p.lon, lat: p.lat });
+    identify(p.id ?? 0);
+    change("Terrain");
+    open(false);
+    requestAnimationFrame(() =>
+      document
+        .querySelector<HTMLCanvasElement>(".terrainScene canvas")
+        ?.focus({ preventScroll: true }),
+    );
+  }
   const [term, search] = useState(params.get("q") || "");
   const [group, filter] = useState(params.get("group") || "All");
   const [id, choose] = useState(Number(params.get("taxon")));
@@ -183,14 +214,41 @@ function Guide({
       q.set("q", term);
       q.set("group", group);
     }
+    if (!region) {
+      q.set(
+        "at",
+        `${Number(center.lat.toFixed(6))},${Number(center.lon.toFixed(6))}`,
+      );
+      if (placeId) q.set("feature", String(placeId));
+      if (layer === "Terrain") {
+        q.set("az", String(scene.angle));
+        q.set("tilt", String(scene.tilt));
+        q.set("ex", String(scene.scale));
+        q.set("span", String(scene.radius));
+        q.set("flat", scene.flat ? "1" : "0");
+        q.set("lines", scene.lines ? "1" : "0");
+      }
+    }
     if (year !== null) q.set("through", String(year));
     if (selected) q.set("record", selected.id);
     document.title = `SeaWatch · ${species?.name ?? area.title}`;
     history.replaceState(null, "", `?${q}`);
     copy("");
-  }, [species, region, term, group, revision, layer, selected, year]);
+  }, [
+    species,
+    region,
+    term,
+    group,
+    revision,
+    layer,
+    selected,
+    year,
+    center,
+    scene,
+    placeId,
+  ]);
   return (
-    <div className="life">
+    <div className={region ? "life" : "life worldAtlas"}>
       <header>
         <div className="brand">
           <Waves />
@@ -289,6 +347,29 @@ function Guide({
                 Back to guide
               </button>
               <h3>Sources & scope</h3>
+              {!region && meta.world && (
+                <>
+                  <a href="https://www.gebco.net/data-products/undersea-feature-names">
+                    IHO-IOC GEBCO Gazetteer of Undersea Feature Names,
+                    www.gebco.net <ExternalLink />
+                  </a>
+                  <p>
+                    Feature locations use a representative vertex. A marker can
+                    be far from the deepest point.
+                  </p>
+                  <a href="https://doi.org/10.5285/4f68d5c7-45eb-f999-e063-7086abc036fa">
+                    GEBCO_2026 Grid and source types <ExternalLink />
+                  </a>
+                  <p>
+                    Terrain samples every 60th grid cell along both axes. Signed
+                    elevation in metres includes land and ice surface. The
+                    closest sample can miss small features. Contours interpolate
+                    this coarse mesh at 1,000 m intervals below sea level. The
+                    flat and tilted views use a local azimuthal equidistant
+                    projection.
+                  </p>
+                </>
+              )}
               <a href="https://www.gebco.net/data-products/gridded-bathymetry-data">
                 GEBCO Bathymetric Compilation Group 2026 (2026) <ExternalLink />
               </a>
@@ -350,6 +431,16 @@ function Guide({
             </section>
           ) : !region ? (
             <section>
+              {pack ? (
+                <>
+                  <Finder places={pack.places} select={locate} />
+                  {layer === "Globe" && (
+                    <Reading grid={pack.grid} target={center} />
+                  )}
+                </>
+              ) : (
+                <p>{message}</p>
+              )}
               <h2>Expeditions</h2>
               <p>
                 Pick a region to explore its recorded marine life. The rest of
@@ -608,6 +699,9 @@ function Guide({
         </aside>
         <div className="lifeStage">
           <section className="map">
+            {!region && meta.synthetic && (
+              <span className="worldDemo">Synthetic demo</span>
+            )}
             {region && year === null && (
               <button
                 className="glass timeLaunch"
@@ -634,11 +728,36 @@ function Guide({
                   : "No dated records"}
               </button>
             )}
-            {layer === "Globe" ? (
-              <Globe asset={meta.images.world} link={link} />
+            {layer === "Terrain" ? (
+              pack ? (
+                <Terrain
+                  locate={locate}
+                  grid={pack.grid}
+                  target={named ?? center}
+                  view={scene}
+                  update={setScene}
+                />
+              ) : (
+                <p className="terrainError" role="status">
+                  {message}
+                </p>
+              )
+            ) : layer === "Globe" ? (
+              <Globe
+                asset={meta.images.world}
+                link={link}
+                center={center}
+                onMove={(p) => {
+                  identify(0);
+                  point(p);
+                }}
+                locate={pack ? locate : undefined}
+              />
             ) : (
               <SeaMap
                 site={site}
+                locate={pack ? locate : undefined}
+                target={pack ? center : undefined}
                 meta={meta}
                 layer={layer}
                 year={year}
@@ -665,7 +784,7 @@ function Guide({
                 </button>
               ))}
             </div>
-            {layer !== "Globe" && (
+            {layer !== "Globe" && layer !== "Terrain" && (
               <div className="legend glass">
                 {year !== null && layer === "Relief" && (
                   <button
@@ -723,6 +842,8 @@ function Guide({
                         </div>
                       )}
                     </>
+                  ) : pack ? (
+                    "Select the map for local terrain or a pin for regional life."
                   ) : (
                     "Two study regions · select a pin to explore"
                   )}
@@ -759,7 +880,11 @@ function Guide({
             open(true);
           }}
         >
-          {region ? `Field guide · ${visible.length}` : "Expeditions"}
+          {region
+            ? `Field guide · ${visible.length}`
+            : meta.world
+              ? "Places & Expeditions"
+              : "Expeditions"}
         </button>
       </main>
     </div>
@@ -767,6 +892,20 @@ function Guide({
 }
 export async function explore() {
   const data = await openSite(site);
+  if (
+    site === "world" &&
+    params.has("at") &&
+    !coordinate(params.get("at") || "")
+  ) {
+    return (
+      <div className="loading">
+        <h2>Invalid world coordinates</h2>
+        <a href={`?explore=world&snapshot=${data.revision}`}>
+          Return to the globe
+        </a>
+      </div>
+    );
+  }
   const year = params.has("through") ? Number(params.get("through")) : null;
   const axis = calendar(data.region?.rows ?? []);
   if (

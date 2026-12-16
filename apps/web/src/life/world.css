@@ -1,0 +1,244 @@
+.worldTarget {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 13px;
+  height: 13px;
+  background: #ffcd7a;
+  border: 2px solid #032135;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 0 5px #ffe2a347;
+  pointer-events: none;
+}
+.worldAtlas .orbit code {
+  text-align: center;
+  max-width: 96%;
+  line-height: 1.75;
+}
+.worldAtlas .orbit code span {
+  color: var(--cyan);
+}
+.finder {
+  margin-bottom: 20px;
+}
+.finder button {
+  color: #d8f6ff;
+  font-size: 13px;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  width: 100%;
+  text-align: left;
+  min-height: 40px;
+}
+.finder button svg {
+  color: var(--cyan);
+}
+.finder small {
+  margin: 8px 0;
+}
+.gridSample {
+  background: #102e3b;
+  padding: 12px 14px;
+  border: 1px solid #245061;
+  border-radius: 10px;
+  font-size: 12px;
+  line-height: 1.65;
+  margin: 10px 0 22px;
+}
+.gridSample b {
+  font-size: 18px;
+  color: #ffd280;
+}
+.gridSample small {
+  display: block;
+  color: #a8c9d8;
+  font-size: 11px;
+}
+.worldAtlas .map:has(.terrainScene) {
+  background: radial-gradient(ellipse at 50% 45%, #123b4e, #041622 71%);
+}
+.terrainScene {
+  position: absolute;
+  inset: 88px 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.terrainScene canvas {
+  flex: 1;
+  min-height: 215px;
+  display: block;
+  cursor: grab;
+}
+.terrainScene canvas:active {
+  cursor: grabbing;
+}
+.terrainTitle {
+  text-align: center;
+  color: #abccdb;
+  font-size: 12px;
+}
+.terrainTitle h2 {
+  color: white;
+  font-size: 22px;
+  margin: 0 0 4px;
+  letter-spacing: -0.6px;
+}
+.terrainFoot {
+  padding: 0 12px 18px;
+  width: min(100%, 510px);
+  text-align: center;
+}
+.terrainFoot .gridSample {
+  margin: 0 0 7px;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+.terrainFoot .gridSample div {
+  display: inline;
+  margin-right: 12px;
+}
+.terrainScale,
+.terrainControls,
+.terrainFoot label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 12px;
+  color: #c5dbe5;
+}
+.terrainScale i {
+  background: linear-gradient(
+    to right,
+    #101342,
+    #1e3379,
+    #1a6aa6,
+    #16a1b6,
+    #74e3ca
+  );
+  height: 7px;
+  flex: 1;
+  border-radius: 7px;
+}
+.terrainScale span:last-child:before {
+  content: "";
+  display: inline-block;
+  width: 16px;
+  height: 7px;
+  background: #c9bb88;
+  border-radius: 4px;
+  margin-right: 4px;
+}
+.terrainControls {
+  gap: 4px;
+  border-block: 1px solid #345363;
+  margin: 10px 0;
+  padding: 6px 0;
+}
+.terrainControls button,
+.terrainControls select {
+  padding: 0 12px;
+  height: 40px;
+  width: auto;
+  margin: 0;
+  border-radius: 8px;
+}
+.terrainControls button[aria-pressed="true"] {
+  color: var(--cyan);
+  background: #164053;
+}
+.terrainFoot input {
+  margin: 0;
+  flex: 1;
+  accent-color: var(--cyan);
+  padding: 0;
+  height: 32px;
+}
+.terrainError {
+  padding: 100px 24px;
+}
+@media (max-width: 740px) {
+  .worldAtlas .modes {
+    display: flex;
+    right: 10px;
+    left: 10px;
+    justify-content: space-between;
+  }
+  .worldAtlas .modes button {
+    min-height: 38px;
+    padding: 5px 8px;
+  }
+  .worldAtlas .filters {
+    top: 157px;
+    min-height: 40px;
+  }
+  .worldAtlas main:has(.terrainScene) .filters {
+    top: 159px;
+  }
+  .terrainScene {
+    inset: 122px 0 0;
+  }
+  .terrainTitle h2 {
+    font-size: 18px;
+  }
+  .terrainControls button,
+  .terrainControls select {
+    padding: 0 8px;
+    min-height: 44px;
+  }
+  .terrainFoot .gridSample div {
+    display: block;
+    margin: 0;
+  }
+  .terrainFoot {
+    padding-bottom: 8px;
+  }
+  .worldAtlas .orbit code span {
+    display: block;
+  }
+}
+.terrainHint {
+  font-size: 11px;
+  color: #a6c5d5;
+  margin-bottom: 5px;
+}
+@media (max-height: 720px) {
+  .terrainScene canvas {
+    min-height: 145px;
+  }
+  .terrainFoot .gridSample {
+    line-height: 1.35;
+  }
+  .terrainFoot .gridSample b {
+    font-size: 15px;
+  }
+  .terrainControls {
+    margin: 4px 0;
+    padding: 2px 0;
+  }
+  .terrainHint {
+    margin-bottom: 2px;
+  }
+}
+.worldDemo {
+  display: none;
+}
+@media (max-width: 740px) {
+  .worldDemo {
+    display: block;
+    position: absolute;
+    top: 80px;
+    right: 12px;
+    color: #ffda91;
+    background: #071b28;
+    padding: 4px;
+    font-size: 11px;
+    z-index: 1;
+    pointer-events: none;
+  }
+}

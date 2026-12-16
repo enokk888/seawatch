@@ -93,6 +93,23 @@ try {
     ).toBeVisible();
     console.log("Loaded", url);
   }
+  await page.goto(base + "?explore=world");
+  await page.getByLabel("Find a seafloor feature").fill("Challenger Deep");
+  await page.getByRole("button", { name: "Challenger Deep" }).click();
+  await expect(page.locator(".terrainScene")).toContainText("-10,719 m");
+  await expect(page.locator(".terrainScene")).toContainText(
+    "Multibeam · TID 11",
+  );
+  await page.reload();
+  await expect(page.locator(".terrainTitle")).toContainText("Challenger Deep");
+  await page.getByRole("button", { name: "3D" }).click();
+  await expect(page.getByRole("button", { name: "3D" })).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
+  console.log(
+    "Verified gazetteer, GEBCO signed sample and source type, reload and flat contours",
+  );
   for (const [site, records, visits] of [
     ["lion", "1,442", "288"],
     ["monterey", "20,656", "1,071"],
