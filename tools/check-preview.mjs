@@ -73,6 +73,13 @@ try {
   await expect(page.getByText("56, 57", { exact: true })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.locator("#record-56")).toBeFocused();
+  await page.goto(base + "?view=expedition");
+  await expect(page.locator(".dates button")).toHaveCount(8);
+  await expect(page.locator(".lognotes > a")).toHaveCount(2);
+  await expect(page.locator(".logdetail")).toContainText("562 observations");
+  await page.getByRole("link", { name: /Explore this dive/ }).click();
+  await expect(page.locator(".stats strong").first()).toHaveText("562");
+  console.log("Verified expedition link and CALADU survey count");
   for (const url of [
     "?explore=world",
     "?explore=lion",

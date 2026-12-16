@@ -44,7 +44,7 @@ Each box is an independently verifiable ticket. Dependencies appear in parenthes
 
 ## D · Expeditions and research
 
-- [ ] **D01 · Expedition replay · M** (A08). Index Ifremer report and verify clip rights and timing. Build a dated event viewer. Enable synchronized replay only with verified tracks and timestamps. Missing clips leave a useful source card.
+- [ ] **D01 · Expedition replay · M** (A08). [Dated log delivered, footage review outstanding](decisions/007-expedition-log.md). Index Ifremer report and verify clip rights and timing. Build a dated event viewer. Enable synchronized replay only with verified tracks and timestamps. Missing clips leave a useful source card.
 - [ ] **D02 · Sound map · M** (B04). Add ONC station, recording details and accessible opt-in playback if licensed. Verify unavailable audio and muted state. Track metadata-only access separately from playback readiness.
 - [ ] **D03 · Notebook · M** (A07). Save areas, hypotheses, record IDs, source versions and notes locally. Export and reimport a versioned investigation. Verify offline persistence, migration, missing release handling and explicit sharing.
 - [ ] **D04 · Frontier Finder · L** (B02–B05, D03). Rank selected ocean cells by a user-selected metric such as time since latest survey or fewest distinct visits within a habitat. Show scope, exclusions, tie rules, grid sensitivity and record links. Save candidates as questions. Test that unavailable coverage cannot rank first.

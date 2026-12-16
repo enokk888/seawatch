@@ -35,6 +35,8 @@ For an offline Dive demo also run `python3 -m pipelines.seawatch.dive --fixture`
 
 ## Explore
 
+- **[CALADU expedition log](docs/decisions/007-expedition-log.md)** opens from the canyon filters or `/?view=expedition`. Choose a July 2021 date, zoom to its survey points and follow the atlas link for individual records. On 15 July, the two sequence cards link to Ifremer report pages. Film rights and exact synchronization remain unverified.
+
 - **Keyboard and touch** · Focus the canyon map and use arrow keys to pan, Shift with arrows for small steps, +/− to zoom, and Enter to select the centre. In Observations, enter an original CSV row number. Exact repeats open the grouped record. Escape returns to its list entry. Use the filters if a record is outside the current selection.
 
 - **World** opens an orthographic globe. Drag or use arrow keys to rotate it. Pick an expedition pin, switch to flat relief to pan and zoom, or view the global GEBCO measurement mask in Origins.
@@ -84,7 +86,7 @@ Open Lacaze-Duthiers Canyon, select cold-water corals, compare two areas, inspec
 
 The Python builder calls the same TypeScript validator used in the browser before writing a release. The [JSON Schema](packages/contracts/release-v2.schema.json) describes the v2 binary payload after gzip decompression. Source references, flag consistency, exact row membership and totals also require the runtime validator. After intentional schema changes run `node --experimental-strip-types tools/validate-release.ts --schema` and review the diff. The v1 latest.json pointer is independent of the embedded payload version.
 
-After building with real data, run `node tools/benchmark.mjs` to measure a local production preview on port 4191. See [the pilot verification report](docs/decisions/002-release-checks.md) for measured results and limits.
+After building with real data, run `node tools/benchmark.mjs` to measure a local production preview on port 4191. See [the pilot verification report](docs/decisions/006-pilot.md) for measured results and limits.
 
 ## Reproduce the first source audit
 

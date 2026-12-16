@@ -402,6 +402,18 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
             </span>
           </div>
           {pack.synthetic && <p className="warning">Synthetic demo data</p>}
+          {panel === "Atlas" &&
+            !selected &&
+            cruises.includes("CALADU_2021") && (
+              <a
+                className="logLink"
+                href={`?view=expedition&release=${pack.revision}`}
+              >
+                <BookOpen />
+                CALADU expedition log
+                <ChevronRight />
+              </a>
+            )}
           {pack.latest !== pack.revision && (
             <p className="warning" role="status">
               {pack.latest
@@ -1005,7 +1017,19 @@ root.render(
     {params.has("explore") ? "Loading the atlas…" : "Loading the canyon…"}
   </div>,
 );
-if (params.get("view") === "dive") {
+if (params.get("view") === "expedition") {
+  Promise.all([load(), import("./expedition/Log")])
+    .then(([pack, { Log }]) => root.render(<Log pack={pack} />))
+    .catch(() =>
+      root.render(
+        <div className="loading">
+          <h1>Expedition unavailable</h1>
+          <p>Check the canyon release.</p>
+          <a href="/">Return to canyon</a>
+        </div>,
+      ),
+    );
+} else if (params.get("view") === "dive") {
   Promise.all([load(), import("./dive/Dive")])
     .then(([pack, m]) => m.dive(pack))
     .then((view) => root.render(view))

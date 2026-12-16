@@ -12,7 +12,7 @@ A08 covers the regional pilot on localhost. No public release. The reproducible 
 
 ## Rollback rehearsal
 
-The ZIP includes the built client, retained canyon binaries and the current World, Life and Dive assets. The regional pack hashes uncompressed bytes. Life hashes stored bytes. The packaging check enforces each convention and excludes the legacy uncompressed JSON copy. The local smoke test extracts a temporary copy, blocks external traffic, switches its latest pointer to each retained release by atomic rename and restores the current revision. On this run it checked the original v1 and previous v2 as well as today's build. Existing links stayed pinned, with a warning on pointer mismatch. All four other views loaded. Fresh checkouts with one snapshot report the missing rollback test. Retain the previous verified .bin before rebuilding to exercise it.
+The ZIP includes the built client, retained canyon binaries and the current World, Life and Dive assets. The regional pack hashes uncompressed bytes. Life hashes stored bytes. The packaging check enforces each convention and excludes the legacy uncompressed JSON copy. The local smoke test extracts a temporary copy, blocks external traffic, switches its latest pointer to each retained release by atomic rename and restores the current revision. On this run it checked the original v1 and previous v2 as well as today's build. Existing links stayed pinned, with a warning on pointer mismatch. All five other views loaded. Fresh checkouts with one snapshot report the missing rollback test. Retain the previous verified .bin before rebuilding to exercise it.
 
 A missing latest pointer can still load an explicitly pinned and verified pack with a warning. A missing or corrupt pinned pack shows a recovery link. No unrequested release or synthetic fallback is substituted. Public hosting would require a separate deployment rehearsal and a sensitivity review of precise coordinates.
 
@@ -22,7 +22,7 @@ Apple M1, 16 GiB, Chromium 149.0.7827.55, local production preview, 10 Mbps and 
 
 | View | Cold | Warm | Resources excluding document | Filter p95 | Pan | Sampled JS heap |
 |---|---:|---:|---:|---:|---:|---:|
-| 1440 × 900 | 2242 ms | 1145 ms | 861445 B | 33 ms | 60 fps | 57 MB |
-| 390 × 844 | 2232 ms | 1081 ms | 861445 B | 34 ms | 60 fps | 58 MB |
+| 1440 × 900 | 2248 ms | 1079 ms | 861640 B | 34 ms | 60 fps | 57 MB |
+| 390 × 844 | 2233 ms | 1081 ms | 861640 B | 33 ms | 60 fps | 47 MB |
 
 These runs met the local timing targets. The main bundle still triggers Vite's 500 kB minified warning. Repeat before increasing the size of the pilot.
