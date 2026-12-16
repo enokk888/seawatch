@@ -110,7 +110,7 @@ def metadata(rows, synthetic):
                  transforms=["Group identical CSV rows", "Convert signed depths to metres positive down",
                              "Classify combined target flags and isolate ambiguous zeroes"]),
             dict(id="gebco-2026", kind="terrain", version="2026",
-                 citation="GEBCO Compilation Group (2026). GEBCO_2026 Grid.",
+                 citation="GEBCO Bathymetric Compilation Group 2026 (2026). GEBCO_2026 Grid. NERC EDS British Oceanographic Data Centre NOC.",
                  url="https://doi.org/10.5285/4f68d5c7-45eb-f999-e063-7086abc036fa",
                  terms="https://www.gebco.net/data-products/gridded-bathymetry/terms-of-use",
                  hashes=[SOURCES[k][1] for k in ("elevation", "tid")],

@@ -31,6 +31,7 @@ export const coords = (p: Point) =>
   `${p.lat.toFixed(4)}° N   ${p.lon.toFixed(4)}° E`;
 export type Layer = "Relief" | "Coverage" | "Origins";
 type Props = {
+  obscured: boolean;
   pack: Pack;
   bins: Bins | null | undefined;
   rows: Row[];
@@ -45,6 +46,7 @@ type Props = {
   compare: (key: string) => void;
 };
 export function Atlas({
+  obscured,
   pack,
   bins,
   rows,
@@ -61,7 +63,9 @@ export function Atlas({
   const ref = useRef<HTMLCanvasElement>(null);
   const [size, resize] = useState([800, 600]),
     [w, h] = size;
-  const [cursor, hover] = useState<Point>(camera);
+  const [pointer, hover] = useState<Point | null>(null);
+  const [notice, announce] = useState("");
+  const cursor = pointer ?? camera;
   const source = layer === "Origins";
   const surface = useMemo(() => relief(pack, source), [pack, source]);
   const scale = Math.min(w / 0.133, h / 0.207) * camera.zoom,
@@ -230,10 +234,15 @@ export function Atlas({
   function pick(p: Point) {
     if (layer === "Coverage") {
       const key = cell(p, grid);
-      if (studyCell(pack, key, grid)) compare(key);
+      if (studyCell(pack, key, grid)) {
+        compare(key);
+        announce("");
+      } else announce("Choose an ocean cell inside the survey grid.");
       return;
     }
-    select(nearby(symbols, X(p.lon), Y(p.lat)));
+    const group = nearby(symbols, X(p.lon), Y(p.lat));
+    announce(group.length ? "" : "No matching survey symbol at this position.");
+    select(group);
   }
   const reading = lookup(pack, cursor);
   const km =
@@ -241,10 +250,22 @@ export function Atlas({
       .filter((v) => (v * scale) / 111 < 125)
       .pop() || 0.05;
   return (
-    <section className="map">
+    <section
+      className="map"
+      aria-label="Canyon map"
+      aria-hidden={obscured}
+      inert={obscured}
+    >
+      <span className="sr" id="map-keys">
+        Arrows pan. Hold Shift for small steps. Plus and minus zoom. Enter
+        selects the centre. Observations lists survey records.
+      </span>
       <canvas
         ref={ref}
         aria-label="Canyon map. Use Observations for keyboard selection."
+        aria-describedby="map-keys"
+        onFocus={() => hover(null)}
+        onPointerLeave={() => hover(null)}
         tabIndex={0}
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
@@ -277,26 +298,49 @@ export function Atlas({
         }
         onKeyDown={(e) => {
           const k = e.key;
+          if (e.ctrlKey || e.altKey || e.metaKey) return;
+          if (k === "Enter" || k === " ") {
+            e.preventDefault();
+            hover(null);
+            pick(camera);
+            return;
+          }
+          if (!k.startsWith("Arrow") && k !== "+" && k !== "-") return;
+          hover(null);
+          announce("");
+          const step = e.shiftKey ? 6 : 60;
           if (k === "+" || k === "-") zoom(k === "+" ? 1.5 : 1 / 1.5);
           if (k.startsWith("Arrow")) {
             e.preventDefault();
             move({
               ...camera,
               ...point(
-                w / 2 + (k === "ArrowRight" ? 60 : k === "ArrowLeft" ? -60 : 0),
-                h / 2 + (k === "ArrowDown" ? 60 : k === "ArrowUp" ? -60 : 0),
+                w / 2 +
+                  (k === "ArrowRight" ? step : k === "ArrowLeft" ? -step : 0),
+                h / 2 +
+                  (k === "ArrowDown" ? step : k === "ArrowUp" ? -step : 0),
               ),
             });
           }
         }}
       />
+      <span className="aim" aria-hidden="true">
+        +
+      </span>
+      <span className="keyhint glass">Arrows pan · Enter selects centre</span>
+      <div role="status" className={notice ? "mapNotice glass" : "sr"}>
+        {notice}
+      </div>
       <div className="modes glass">
         {(["Relief", "Coverage", "Origins"] as const).map((l, i) => (
           <button
             type="button"
             key={l}
             aria-pressed={layer === l}
-            onClick={() => change(l)}
+            onClick={() => {
+              announce("");
+              change(l);
+            }}
           >
             {i === 1 ? <Grid2x2 /> : i === 0 ? <Layers3 /> : null}
             {l}
@@ -356,13 +400,17 @@ export function Atlas({
             )}
           </div>
         ) : (
-          "Teal · direct methods / Amber · inferred / Gray · land"
+          "Teal · direct methods / Amber · other grid sources / Gray · land"
         )}
       </div>
       <div className="scale" style={{ width: (km * scale) / 111 }}>
         {km < 1 ? `${km * 1000} m` : `${km} km`}
       </div>
-      <div className="readout">
+      <div
+        className="readout"
+        aria-live={pointer ? "off" : "polite"}
+        aria-atomic="true"
+      >
         <span>{coords(cursor)}</span>
         <span>
           {reading

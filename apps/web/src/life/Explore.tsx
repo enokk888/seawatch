@@ -240,7 +240,7 @@ function Guide({ meta, region, revision }: Data) {
               </button>
               <h3>Sources & scope</h3>
               <a href="https://www.gebco.net/data-products/gridded-bathymetry-data">
-                GEBCO Compilation Group (2026) <ExternalLink />
+                GEBCO Bathymetric Compilation Group 2026 (2026) <ExternalLink />
               </a>
               <p>
                 GEBCO_2026 Grid · shaded relief and TID web maps. Regional

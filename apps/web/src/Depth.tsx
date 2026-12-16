@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { depthBands, matchesDepth, type Band } from "../../../packages/science";
 import type { Row } from "../../../packages/contracts";
 
+const ticks = ["<300", "300–399", "400–499", "500+"];
 export function Depth({
   rows,
   band,
@@ -46,10 +47,10 @@ export function Depth({
             aria-pressed={band.id === b.id}
             key={b.id}
             onClick={() => choose(band.id === b.id ? depthBands[0] : b)}
-            aria-label={`${b.name} · ${counts[i + 2]} records`}
+            aria-label={`${ticks[i]} · ${b.name} · ${counts[i + 2]} records`}
           >
             <span style={{ height: Math.round((30 * counts[i + 2]) / max) }} />
-            {["<300", "300–399", "400–499", "500+"][i]}
+            {ticks[i]}
           </button>
         ))}
       </div>

@@ -709,3 +709,154 @@ nav a {
     font-size: 11px;
   }
 }
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  margin: 0;
+}
+.pilot :focus-visible,
+.pilot .input:focus-within {
+  outline: 2px solid #ffc379;
+  outline-offset: -2px;
+}
+.pilot .input input:focus-visible {
+  outline: none;
+}
+.pilot [hidden] {
+  display: none;
+}
+.results {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.results small {
+  line-height: 1.55;
+}
+.pilot aside button[aria-label] {
+  min-width: 36px;
+  min-height: 36px;
+  justify-content: center;
+}
+.pilot aside .link {
+  min-height: 36px;
+}
+.pilot .toggle {
+  min-height: 38px;
+}
+.pilot .aim,
+.pilot .keyhint {
+  display: none;
+  pointer-events: none;
+}
+.map canvas:focus-visible ~ .aim,
+.map canvas:focus-visible ~ .keyhint {
+  display: block;
+  position: absolute;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: white;
+}
+.aim {
+  top: 50%;
+  font:
+    26px "IBM Plex Mono",
+    monospace;
+  text-shadow: 0 1px 3px black;
+}
+.keyhint,
+.mapNotice {
+  top: 26%;
+  padding: 8px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.mapNotice {
+  top: 33%;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+@media (max-width: 740px) {
+  header.pilot {
+    padding-inline: 9px;
+  }
+  .pilot nav {
+    gap: 0;
+    justify-content: space-between;
+  }
+  .pilot nav a,
+  .pilot nav button {
+    min-width: 32px;
+    justify-content: center;
+  }
+  .pilot .share {
+    min-height: 38px;
+  }
+  .pilot .map button,
+  .pilot aside button,
+  .pilot select,
+  .pilot .input,
+  .pilot aside .link {
+    min-height: 44px;
+  }
+  .pilot .map .zoom button,
+  .pilot aside button[aria-label] {
+    min-width: 44px;
+  }
+  .pilot aside button[aria-label] {
+    min-height: 44px;
+  }
+  .pilot .modes {
+    padding: 2px;
+  }
+  .pilot .modes button {
+    padding-inline: 7px;
+    gap: 4px;
+  }
+  .pilot .compass {
+    right: 10px;
+  }
+  .pilot .input {
+    margin-top: 7px;
+  }
+  .pilot .keyhint {
+    top: 38%;
+  }
+  .pilot .mapNotice {
+    top: 45%;
+    width: 90%;
+    white-space: normal;
+  }
+}
+.findRow {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+}
+.findRow input {
+  min-width: 0;
+}
+.findRow label {
+  min-width: 0;
+  flex: 1;
+}
+.findRow button {
+  background: #183c46;
+  color: var(--cyan);
+  padding: 0 12px;
+  border-radius: 7px;
+  min-height: 39px;
+}
+@media (max-width: 740px) {
+  .pilot aside section > a,
+  .pilot aside .detail a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}

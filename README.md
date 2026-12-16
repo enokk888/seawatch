@@ -2,7 +2,7 @@
 
 An ocean atlas for investigating what lives somewhere, how we know, and what the available evidence cannot tell us.
 
-**Atlas preview** · Rotate the world globe, explore the Gulf of Lion and Monterey Bay field guides, or inspect the original Lacaze-Duthiers canyon surveys. The app combines the [SEANOE coral survey](https://doi.org/10.17882/105454) with shaded relief and source types derived from the [GEBCO Compilation Group (2026) GEBCO_2026 Grid](https://doi.org/10.5285/4f68d5c7-45eb-f999-e063-7086abc036fa). For research and exploration only. Unsuitable for navigation.
+**Atlas preview** · Rotate the world globe, explore the Gulf of Lion and Monterey Bay field guides, or inspect the original Lacaze-Duthiers canyon surveys. The app combines the [SEANOE coral survey](https://doi.org/10.17882/105454) with shaded relief and source types derived from the [GEBCO Bathymetric Compilation Group 2026 (2026) GEBCO_2026 Grid](https://doi.org/10.5285/4f68d5c7-45eb-f999-e063-7086abc036fa). For research and exploration only. Unsuitable for navigation.
 
 ## Run locally
 
@@ -35,6 +35,8 @@ For an offline Dive demo also run `python3 -m pipelines.seawatch.dive --fixture`
 
 ## Explore
 
+- **Keyboard and touch** · Focus the canyon map and use arrow keys to pan, Shift with arrows for small steps, +/− to zoom, and Enter to select the centre. In Observations, enter an original CSV row number. Exact repeats open the grouped record. Escape returns to its list entry. Use the filters if a record is outside the current selection.
+
 - **World** opens an orthographic globe. Drag or use arrow keys to rotate it. Pick an expedition pin, switch to flat relief to pan and zoom, or view the global GEBCO measurement mask in Origins.
 - **Life** opens a regional field guide. Try searching for *Lophelia pertusa*, choose the accepted species, then browse the original records. Follow shared sampling events or switch to Monterey Bay and select Sponges. The two regional guides are curated subsets.
 - **Habitat** and **Confidence** display the paired EUSeaMap 2025 model layers for the Gulf of Lion. Expand the map key for the original classification legend. Observation counts remain independent of model layers.
@@ -53,7 +55,17 @@ pnpm test:e2e
 pnpm build
 ```
 
-Browser tests create their own synthetic pack in data/test. Run both real data commands before building a complete preview. See [field guide provenance](docs/decisions/003-field-guides.md) for the selection rules, dates and limitations. Serve apps/web/dist from the root of a localhost or HTTPS origin for Web Crypto. Keep previous snapshot files when preserving older links. [Implementation notes](docs/decisions/001-regional-preview.md) describe scope and open pilot gates.
+After the real-data build, run these checks to package and rehearse a local release.
+
+```sh
+node tools/benchmark.mjs
+python3 tools/preview.py
+node tools/check-preview.mjs
+```
+
+Extract `output/seawatch-preview.zip` and serve the extracted directory with `python3 -m http.server 4195 --bind 127.0.0.1`. Open [the local atlas](http://127.0.0.1:4195/). Keep the ZIP local. The [pilot review](docs/decisions/006-pilot.md) covers the rollback exercise and limits of automated accessibility checks.
+
+Browser tests create their own synthetic pack in data/test. Run all three real data imports before building a complete preview. See [field guide provenance](docs/decisions/003-field-guides.md) for the selection rules, dates and limitations. Serve apps/web/dist from the root of a localhost or HTTPS origin for Web Crypto. Keep previous snapshot files when preserving older links. [Implementation notes](docs/decisions/001-regional-preview.md) describe scope and open pilot gates.
 
 ## First expedition
 

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
   BookOpen,
@@ -132,7 +132,7 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
   const [group, setGroup] = useState<Row[]>([]);
   const [id, choose] = useState(Number(params.get("id")));
   const [panel, show] = useState("Atlas"),
-    [drawer, open] = useState(false),
+    [drawer, open] = useState(params.has("id")),
     [page, paginate] = useState(0);
   const [grid, resolution] = useState(
     params.get("grid") === "1000" ? 1000 : 500,
@@ -216,6 +216,70 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
     selected,
     band,
   ]);
+  const [small, resize] = useState(
+    () => matchMedia("(max-width:740px)").matches,
+  );
+  const panelRef = useRef<HTMLElement>(null);
+  const returnTo = useRef<HTMLElement | null>(null);
+  const [lookupError, reportLookup] = useState("");
+  const fromList = useRef<number | null>(null);
+  const overlay = small && drawer;
+  useEffect(() => {
+    const media = matchMedia("(max-width:740px)");
+    const update = () => resize(media.matches);
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  function focusPanel(selector = "h2") {
+    requestAnimationFrame(() => {
+      const aside = panelRef.current;
+      const target = aside?.querySelector<HTMLElement>(selector);
+      if (!target || !aside) return;
+      if (target.tagName === "H2") target.tabIndex = -1;
+      target.focus({ preventScroll: true });
+      if (selector === "h2") aside.scrollTop = 0;
+      else target.scrollIntoView({ block: "nearest" });
+    });
+  }
+  function reveal() {
+    if (
+      !panelRef.current?.contains(document.activeElement) &&
+      document.activeElement instanceof HTMLElement
+    )
+      returnTo.current = document.activeElement;
+    open(true);
+    focusPanel();
+  }
+  function dismiss() {
+    open(false);
+    fromList.current = null;
+    show("Atlas");
+    choose(0);
+    requestAnimationFrame(() => {
+      const target = returnTo.current;
+      if (target?.isConnected && target.offsetWidth) target.focus();
+      else document.querySelector("canvas")?.focus();
+    });
+  }
+  function closeRecord() {
+    choose(0);
+    if (fromList.current !== null) {
+      show("Observations");
+      focusPanel(`#record-${fromList.current}`);
+    } else if (overlay) dismiss();
+    else if (returnTo.current?.tagName === "CANVAS") returnTo.current.focus();
+    else focusPanel();
+    fromList.current = null;
+  }
+  useEffect(() => {
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      if (panel === "Atlas" && selected && layer !== "Coverage") closeRecord();
+      else if (overlay || panel !== "Atlas") dismiss();
+    };
+    document.addEventListener("keydown", handleEscape);
+    return () => document.removeEventListener("keydown", handleEscape);
+  });
   function reset() {
     setCruise("");
     setYear("");
@@ -229,13 +293,25 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
     setGroup(neighbors);
     choose(r?.id || 0);
     if (r) {
-      open(true);
-      document.querySelector("aside")?.scrollTo(0, 0);
+      reveal();
     }
   }
+  function inspectRecord(i: number) {
+    const row = rows[i];
+    reportLookup("");
+    paginate(Math.floor(i / 8));
+    fromList.current = row.id;
+    select(row);
+    show("Atlas");
+    change("Relief");
+    move({ lon: row.lon, lat: row.lat, zoom: 3 });
+  }
   function go(name: string) {
+    reportLookup("");
     show(name);
-    open(name !== "Atlas");
+    fromList.current = null;
+    if (name === "Atlas" && small) open(false);
+    else reveal();
     document.querySelector("aside")?.scrollTo(0, 0);
     if (name === "Atlas") choose(0);
   }
@@ -243,7 +319,7 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
     years.length === 1 ? years[0] : `${years[0]} – ${years.at(-1)}`;
   return (
     <>
-      <header>
+      <header className="pilot">
         <div className="brand">
           <Waves />
           SeaWatch
@@ -265,6 +341,7 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
             <button
               type="button"
               className={panel === name ? "current" : ""}
+              aria-current={panel === name ? "page" : undefined}
               key={name}
               onClick={() => go(name)}
             >
@@ -284,20 +361,25 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
             document.querySelector("aside")?.scrollTo(0, 0);
             copy(false);
             show("Share");
-            open(true);
+            reveal();
           }}
         >
           <Share2 />
           Share
         </button>
       </header>
-      <main>
-        <aside className={drawer ? "open" : ""}>
+      <main className="pilot">
+        {small && !drawer && <h1 className="sr">Lacaze-Duthiers Canyon</h1>}
+        <aside
+          ref={panelRef}
+          aria-label="Canyon research"
+          className={drawer ? "open" : ""}
+        >
           <button
             type="button"
             aria-label="Close panel"
             className="mobile close"
-            onClick={() => open(false)}
+            onClick={dismiss}
           >
             <X />
           </button>
@@ -320,15 +402,23 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
             </span>
           </div>
           {pack.synthetic && <p className="warning">Synthetic demo data</p>}
+          {pack.latest !== pack.revision && (
+            <p className="warning" role="status">
+              {pack.latest
+                ? "Viewing a pinned snapshot that differs from the current release."
+                : "Latest release unavailable. Showing the verified linked snapshot."}{" "}
+              <a href="/">Open latest</a>
+            </p>
+          )}
           {panel === "Atlas" &&
             (selected && layer !== "Coverage" ? (
               <section className="detail">
                 <div className="spread">
-                  <h2>Observation #{selected.id}</h2>
+                  <h2 aria-live="polite">Observation #{selected.id}</h2>
                   <button
                     type="button"
                     aria-label="Close observation"
-                    onClick={() => choose(0)}
+                    onClick={closeRecord}
                   >
                     <X />
                   </button>
@@ -366,7 +456,24 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
                 <h3 style={{ color: colors[selected.status] }}>
                   {statusLabels[selected.status]}
                 </h3>
+                {fromList.current !== null && (
+                  <button type="button" className="link" onClick={closeRecord}>
+                    Back to observations
+                  </button>
+                )}
                 <p>{selected.description}</p>
+                {selected.status === "absence" && (
+                  <p>
+                    Neither target coral was reported at this sampled point.
+                    This does not establish absence elsewhere.
+                  </p>
+                )}
+                {selected.status === "review" && (
+                  <p>
+                    The flags alone do not establish a detection or a reported
+                    absence.
+                  </p>
+                )}
                 <dl>
                   {Object.entries({
                     Cruise: selected.cruise,
@@ -427,43 +534,46 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
                       </select>
                     </div>
                     <p>
-                      Pick two grid cells. Counts reflect the current filters.
-                      Select a cell again to clear it. Counts apply to sampled
-                      points only.
+                      Pick two grid cells or focus the map and use arrows and
+                      Enter. Empty cells have no matching observations under the
+                      current filters. Select a cell again to clear it. Counts
+                      apply to sampled points only.
                     </p>
-                    {comparisons.map((c, i) => (
-                      <div className="comparison" key={cells[i]}>
-                        <b>
-                          {i ? "B" : "A"} · {cells[i]}
-                        </b>
-                        <br />
-                        {bins === null
-                          ? "Unavailable"
-                          : !bins
-                            ? "Computing…"
-                            : !c.records
-                              ? "No matching records"
-                              : c.records === c.review
-                                ? "Review only"
-                                : c.events +
-                                  " dives · " +
-                                  c.detected +
-                                  " with detections"}
-                        {bins && c.records > 0 && (
-                          <small>
-                            {fmt(c.records)} records · {c.review} in review
-                            <br />
-                            {fmt(c.missing)} without depth
-                            {c.latest && (
-                              <>
-                                <br />
-                                Latest accepted · {c.latest}
-                              </>
-                            )}
-                          </small>
-                        )}
-                      </div>
-                    ))}
+                    <div aria-live="polite" aria-atomic="true">
+                      {comparisons.map((c, i) => (
+                        <div className="comparison" key={cells[i]}>
+                          <b>
+                            {i ? "B" : "A"} · {cells[i]}
+                          </b>
+                          <br />
+                          {bins === null
+                            ? "Unavailable"
+                            : !bins
+                              ? "Computing…"
+                              : !c.records
+                                ? "No matching records"
+                                : c.records === c.review
+                                  ? "Review only"
+                                  : c.events +
+                                    " dives · " +
+                                    c.detected +
+                                    " with detections"}
+                          {bins && c.records > 0 && (
+                            <small>
+                              {fmt(c.records)} records · {c.review} in review
+                              <br />
+                              {fmt(c.missing)} without depth
+                              {c.latest && (
+                                <>
+                                  <br />
+                                  Latest accepted · {c.latest}
+                                </>
+                              )}
+                            </small>
+                          )}
+                        </div>
+                      ))}
+                    </div>
                   </section>
                 )}
                 <section>
@@ -541,7 +651,7 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
                     <h2>Survey summary</h2>
                     <ChartNoAxesColumn />
                   </div>
-                  <div className="stats">
+                  <div className="stats" aria-live="polite" aria-atomic="true">
                     <div>
                       <strong>{fmt(rows.length)}</strong>Records
                     </div>
@@ -580,45 +690,102 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
               <button
                 type="button"
                 className="link"
-                onClick={() => go("Atlas")}
+                onClick={() => {
+                  show("Atlas");
+                  choose(0);
+                  reveal();
+                }}
               >
                 <SlidersHorizontal />
                 Adjust filters
               </button>
-              {rows.slice(page * 8, page * 8 + 8).map((r) => (
-                <button
-                  type="button"
-                  className="record"
-                  key={r.id}
-                  onClick={() => {
-                    select(r);
-                    show("Atlas");
-                    change("Relief");
-                    move({ lon: r.lon, lat: r.lat, zoom: 3 });
-                  }}
-                >
-                  <i className={r.status} />
-                  <span>
-                    {r.dive} · #{r.id}
-                    <small>
-                      {r.date} · {statusLabels[r.status]}
-                    </small>
-                  </span>
-                  <ChevronRight />
-                </button>
-              ))}
+              <form
+                className="findRow"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const n = Number(
+                    new FormData(e.currentTarget).get("sourceRow"),
+                  );
+                  const i = rows.findIndex((r) => r.members.includes(n));
+                  if (i >= 0) inspectRecord(i);
+                  else
+                    reportLookup(
+                      pack.rows.some((r) => r.members.includes(n))
+                        ? "This row is outside the current filters."
+                        : "No such row in this snapshot.",
+                    );
+                }}
+              >
+                <label>
+                  Original row number
+                  <input
+                    name="sourceRow"
+                    type="number"
+                    min={1}
+                    required
+                    onChange={() => reportLookup("")}
+                  />
+                </label>
+                <button type="submit">Find row</button>
+              </form>
+              {lookupError && (
+                <p role="alert" className="warning">
+                  {lookupError}
+                </p>
+              )}
+              <p role="status">
+                {rows.length
+                  ? `Showing ${fmt(page * 8 + 1)}–${fmt(Math.min(rows.length, page * 8 + 8))} of ${fmt(rows.length)}`
+                  : "No records match these filters."}
+              </p>
+              <ol
+                className="results"
+                aria-label="Survey observations"
+                start={page * 8 + 1}
+              >
+                {rows.slice(page * 8, page * 8 + 8).map((r, i) => (
+                  <li key={r.id}>
+                    <button
+                      type="button"
+                      className="record"
+                      id={`record-${r.id}`}
+                      onClick={() => inspectRecord(page * 8 + i)}
+                    >
+                      <i className={r.status} />
+                      <span>
+                        {r.dive} · #{r.id}
+                        <small>
+                          {r.date} · {statusLabels[r.status]}
+                          <br />
+                          {r.cruise} ·{" "}
+                          {r.depth === null
+                            ? "Depth unrecorded"
+                            : `${r.depth} m`}
+                        </small>
+                      </span>
+                      <ChevronRight />
+                    </button>
+                  </li>
+                ))}
+              </ol>
               <div className="spread">
                 <button
                   type="button"
                   disabled={!page}
-                  onClick={() => paginate(page - 1)}
+                  onClick={() => {
+                    paginate(page - 1);
+                    focusPanel(".record");
+                  }}
                 >
                   Previous
                 </button>
                 <button
                   type="button"
                   disabled={(page + 1) * 8 >= rows.length}
-                  onClick={() => paginate(page + 1)}
+                  onClick={() => {
+                    paginate(page + 1);
+                    focusPanel(".record");
+                  }}
                 >
                   Next
                 </button>
@@ -676,7 +843,7 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
               )}
               <h3>Seafloor</h3>
               <a href={credits.terrain.split(" · ")[1]}>
-                GEBCO Compilation Group (2026) <ExternalLink />
+                GEBCO Bathymetric Compilation Group 2026 (2026) <ExternalLink />
               </a>
               <p>
                 GEBCO_2026 Grid and TID, cropped and shaded. Readouts use native
@@ -781,6 +948,7 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
           </footer>
         </aside>
         <Atlas
+          obscured={overlay}
           pack={pack}
           bins={bins}
           camera={camera}
@@ -794,6 +962,7 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
           rows={rows}
           selected={selected}
           select={(r) => {
+            fromList.current = null;
             show("Atlas");
             select(r[0], r);
           }}
@@ -805,18 +974,20 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
                 ? cells.filter((c) => c !== k)
                 : [...cells.slice(-1), k],
             );
-            open(true);
+            if (small) reveal();
           }}
         />
         <button
           type="button"
           className="mobile filters glass"
+          hidden={overlay}
           onClick={() => {
             show("Atlas");
-            open(true);
+            reveal();
           }}
         >
           <SlidersHorizontal />
+          {pack.latest !== pack.revision ? "Pinned snapshot · " : ""}
           {pack.synthetic ? "Synthetic demo · " : ""}
           {layer === "Coverage" ? "Compare cells" : "Filters"} ·{" "}
           {fmt(rows.length)}

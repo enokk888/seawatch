@@ -36,7 +36,7 @@ export const credits = {
   survey:
     "Fabri, Lartaud & Michez (2025) · SEANOE · CC BY 4.0 · https://doi.org/10.17882/105454",
   terrain:
-    "GEBCO Compilation Group (2026) GEBCO_2026 Grid · https://doi.org/10.5285/4f68d5c7-45eb-f999-e063-7086abc036fa",
+    "GEBCO Bathymetric Compilation Group 2026 (2026) GEBCO_2026 Grid, NERC EDS British Oceanographic Data Centre NOC · https://doi.org/10.5285/4f68d5c7-45eb-f999-e063-7086abc036fa",
 };
 const source = z.strictObject({
   id: z.string().min(1),
@@ -122,12 +122,19 @@ export const releaseV2 = z
 export type Snapshot = z.infer<typeof releaseV2>;
 
 export async function load() {
-  const response = await fetch("/latest.json", { cache: "no-store" });
-  if (!response.ok) throw Error("Release unavailable");
-  const meta = manifest.parse(await response.json());
-  const requested =
-    new URLSearchParams(location.search).get("release") || meta.revision;
-  const revision = manifest.shape.revision.parse(requested);
+  const requested = new URLSearchParams(location.search).get("release");
+  const pinned =
+    requested === null ? null : manifest.shape.revision.parse(requested);
+  const latest = await fetch("/latest.json", { cache: "no-store" })
+    .then(async (response) => {
+      if (!response.ok) throw Error("Release unavailable");
+      return manifest.parse(await response.json()).revision;
+    })
+    .catch((error) => {
+      if (!pinned) throw error;
+      return null;
+    });
+  const revision = manifest.shape.revision.parse(pinned ?? latest);
   const data = await fetch(`/${revision}.bin`);
   if (!data.ok || !data.body) throw Error("Snapshot unavailable");
   const bytes = await new Response(
@@ -140,13 +147,14 @@ export async function load() {
   if (digest !== revision) throw Error("Corrupt snapshot");
   const payload = JSON.parse(new TextDecoder().decode(bytes));
   if (payload.version !== undefined)
-    return { ...releaseV2.parse(payload), revision };
+    return { ...releaseV2.parse(payload), latest, revision };
   // The initial pilot had no embedded manifest. Only the audited real pack is trusted as real.
   const synthetic =
     revision !==
     "1e4bf13353ee35486c82fc7dd88e35670bb3a7ed8ddda1f8e0f557b17e74e40b";
   return {
     ...release.parse(payload),
+    latest,
     version: 1 as const,
     synthetic,
     revision,

@@ -118,6 +118,12 @@ function Dive({
       </header>
       <div className="dgrid">
         <div className="dside">
+          {pack.latest !== pack.revision && (
+            <p role="status">
+              Pinned canyon snapshot ·{" "}
+              {pack.latest ? "differs from latest" : "latest unavailable"}
+            </p>
+          )}
           <b className="dcap">Gulf of Lion / 01</b>
           <h1>Water column</h1>
           {c ? (
