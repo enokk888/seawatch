@@ -217,8 +217,39 @@ export function validView(q: URLSearchParams, pack: Pack) {
     !pack.rows.some((r) => r.date.slice(0, 4) === q.get("year"))
   )
     return false;
-  if (q.has("id") && !pack.rows.some((r) => String(r.id) === q.get("id")))
-    return false;
+  if (q.has("id") || q.has("candidate")) {
+    const band =
+      depthBands.find((b) => b.id === q.get("depth")) ?? depthBands[0];
+    const dive = (q.get("dive") ?? "").trim().toLowerCase();
+    const cruise = q.get("cruise"),
+      year = q.get("year");
+    const show = q.get("show")?.split(",");
+    const matches = (r: Row) =>
+      (!cruise || r.cruise === cruise) &&
+      (!year || r.date.startsWith(year)) &&
+      (!show || show.includes(r.status)) &&
+      r.dive.toLowerCase().includes(dive) &&
+      matchesDepth(r.depth, band);
+    const id = q.get("id");
+    if (
+      id !== null &&
+      (q.get("layer") === "Coverage" ||
+        !pack.rows.some((r) => String(r.id) === id && matches(r)))
+    )
+      return false;
+    const candidate = q.get("candidate");
+    if (candidate) {
+      if (q.has("scope") && !cells.includes(candidate)) return false;
+      const size = Number(q.get("grid") ?? 500);
+      if (
+        !pack.rows.some(
+          (r) =>
+            r.status !== "review" && matches(r) && cell(r, size) === candidate,
+        )
+      )
+        return false;
+    }
+  }
   return true;
 }
 

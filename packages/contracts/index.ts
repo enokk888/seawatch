@@ -1,3 +1,4 @@
+import { download, verifiedBytes } from "./download.ts";
 import { z } from "zod";
 export const manifest = z.object({
   version: z.literal(1),
@@ -126,26 +127,19 @@ export async function load(
 ) {
   const pinned =
     requested === null ? null : manifest.shape.revision.parse(requested);
-  const latest = await fetch("/latest.json", { cache: "no-store" })
-    .then(async (response) => {
-      if (!response.ok) throw Error("Release unavailable");
-      return manifest.parse(await response.json()).revision;
-    })
+  const pointer = download("/latest.json", {
+    pointer: true,
+    timeout: pinned ? 3000 : 10000,
+  })
+    .then(async (response) => manifest.parse(await response.json()).revision)
     .catch((error) => {
       if (!pinned) throw error;
       return null;
     });
-  const revision = manifest.shape.revision.parse(pinned ?? latest);
-  const data = await fetch(`/${revision}.bin`);
-  if (!data.ok || !data.body) throw Error("Snapshot unavailable");
-  const bytes = await new Response(
-    data.body.pipeThrough(new DecompressionStream("gzip")),
-  ).arrayBuffer();
-  const digest = Array.from(
-    new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
-    (b) => b.toString(16).padStart(2, "0"),
-  ).join("");
-  if (digest !== revision) throw Error("Corrupt snapshot");
+  // A slow latest pointer should not delay fetching a known, immutable pack.
+  const revision = manifest.shape.revision.parse(pinned ?? (await pointer));
+  const bytes = await verifiedBytes(`/${revision}.bin`, undefined, true);
+  const latest = await pointer;
   const payload = JSON.parse(new TextDecoder().decode(bytes));
   if (payload.version !== undefined)
     return { ...releaseV2.parse(payload), latest, revision };

@@ -385,3 +385,101 @@ test("zoom transitions between relief, source mask and local terrain never load 
   await page.goto("/?explore=world&layer=Terrain&at=91,0");
   await expect(page.getByText("Invalid world coordinates")).toBeVisible();
 });
+
+test("corrupt habitat and legend recover separately on the same species and snapshot", async ({
+  page,
+}) => {
+  await page.goto("/?explore=lion&taxon=1");
+  await expect(page.getByText("Taxonomic source")).toBeVisible();
+  await expect(page.locator(".mapstatus")).toHaveCount(0);
+  const damage = () =>
+    page.route(
+      "**/life/*.png",
+      (route) => route.fulfill({ body: "bad bytes" }),
+      { times: 1 },
+    );
+  await damage();
+  await page.getByRole("button", { name: "Habitat", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText("Habitat unavailable");
+  const pinned = page.url();
+  await page.getByRole("button", { name: "Retry map" }).press("Enter");
+  await expect(page.locator(".mapstatus")).toHaveCount(0);
+  await expect(page.locator(".map canvas")).toBeFocused();
+  await damage();
+  await page.getByText("Predicted habitats · Key").click();
+  await expect(page.getByRole("alert")).toContainText("Legend unavailable");
+  await page.getByRole("button", { name: "Retry legend" }).press("Enter");
+  await expect(page.getByAltText(/MSFD/)).toBeVisible();
+  await expect(page).toHaveURL(pinned);
+  await expect(page.getByText("Taxonomic source")).toBeVisible();
+});
+
+test("mobile field guide shields the map and returns keyboard focus", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/?explore=monterey&through=2000");
+  const trigger = page.getByRole("button", { name: /Field guide/ });
+  await trigger.press("Enter");
+  const close = page.getByRole("button", { name: "Close guide" });
+  await expect(close).toBeFocused();
+  await expect(page.locator(".lifeStage")).toHaveAttribute("inert", "");
+  await close.press("Escape");
+  await expect(trigger).toBeFocused();
+  await expect(page.getByLabel("Observation year")).toHaveValue("2000");
+});
+
+test("a failed relief request can retry without resetting observation year", async ({
+  page,
+}) => {
+  await page.route("**/life/*.png", (r) => r.fulfill({ status: 503 }), {
+    times: 1,
+  });
+  await page.goto("/?explore=monterey&through=2000");
+  await expect(page.getByRole("alert")).toContainText("Relief unavailable");
+  await page.getByRole("button", { name: "Retry map" }).click();
+  await expect(page.locator(".mapstatus")).toHaveCount(0);
+  await expect(page.getByLabel("Observation year")).toHaveValue("2000");
+  await expect(page.locator(".timeStats b")).toHaveText(["3", "2"]);
+});
+
+test("failed overlays never leave a misleading key, and a delayed response cannot replace relief", async ({
+  page,
+}) => {
+  await page.goto("/?explore=lion");
+  await expect(page.getByText("Observed marine life")).toBeVisible();
+  let unblock!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    unblock = resolve;
+  });
+  await page.route(
+    "**/life/*.png",
+    async (r) => {
+      await pending;
+      await r.fallback();
+    },
+    { times: 1 },
+  );
+  await page.getByText("Habitat", { exact: true }).click();
+  await expect(page.getByText("Loading layer…")).toBeVisible();
+  await expect(page.getByText("Predicted habitats · Key")).not.toBeVisible();
+  await page.getByText("Confidence", { exact: true }).click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page.getByText("Model confidence")).not.toBeVisible();
+  await page.getByText("Relief", { exact: true }).click();
+  unblock();
+  await expect(page.getByText("Observed marine life")).toBeVisible();
+  await expect(page.locator(".mapstatus")).toHaveCount(0);
+});
+
+test("an empty snapshot never loads the latest field guide", async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().endsWith("/latest.json")) requests.push(r.url());
+  });
+  await page.goto("/?explore=lion&snapshot=");
+  await expect(page.getByText("Expedition unavailable")).toBeVisible();
+  expect(requests).toEqual([]);
+});

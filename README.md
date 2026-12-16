@@ -69,6 +69,12 @@ Saves use this browser on this exact origin, including the port. Clearing site d
 
 For offline use, open the built preview online once and wait for **Open offline notebook** under **Files & privacy**. Bookmark [the notebook](http://127.0.0.1:4195/?view=notebook) on the same origin. Saved evidence and writing remain available offline. Reopening maps requires the matching release. See [notebook design and checks](docs/decisions/008-notebook.md).
 
+## Release hardening
+
+The [release review](docs/decisions/014-release-hardening.md) covers retries, offline access, scientific checks and performance. In **Life → Gulf of Lion → Habitat**, expand **Predicted habitats · Key**. Search by terms such as *bathyal reef*, switch to the original legend or press Escape to return to the map key. Search changes only the legend. The colours describe model predictions.
+
+Life imports stage changed image layers before replacing an existing release. Compare Gulf of Lion renderings with `python3 -m tools.review_habitat PATH_TO_PNG` after building the local pilot and Life data. Use the same WMS bounds and size, with FFmpeg on PATH. Only after reviewing a candidate, repeat the import with `pnpm data:life --reviewed MANIFEST_FILENAME` and the exact printed hash filename including `.json`. Keep the old snapshot if the difference is unresolved. The current review keeps the original images.
+
 ## Live source audit
 
 See the [source readiness ledger](docs/decisions/013-source-readiness.md) for what passed, what changed and which credentials and rights remain pending. With the dependencies above installed, run `pnpm audit:sources` from the repository root. This opt-in check downloads several hundred MB into a new ignored directory under `data/audits/`. It leaves the atlas cache and release pointers untouched. No provider account is required for these public checks.

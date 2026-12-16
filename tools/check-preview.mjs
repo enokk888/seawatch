@@ -114,6 +114,11 @@ try {
     await expect(page.getByText("1,447 selected OBIS records")).toBeVisible();
     if (layer === "Habitat") {
       await page.getByText("Predicted habitats · Key").click();
+      const entries = page.locator(".habitatKey li");
+      await expect(entries).toHaveCount(30);
+      await page.getByLabel("Search habitat key").fill("upper lower sediment");
+      await expect(entries).toHaveCount(2);
+      await page.getByRole("button", { name: "Original legend" }).click();
       await expect
         .poll(() =>
           page
@@ -210,6 +215,18 @@ try {
   await expect(
     page.getByRole("link", { name: /Open offline notebook/ }),
   ).toBeVisible();
+  // A flaky host can respond with an error page instead of going offline.
+  await context.route(base + "?view=notebook", (route) =>
+    route.fulfill({ status: 503, body: "Unavailable" }),
+  );
+  const recovered = await context.newPage();
+  const response = await recovered.goto(base + "?view=notebook");
+  expect(response.fromServiceWorker()).toBe(true);
+  await expect(recovered.getByLabel("Investigation title")).toHaveValue(
+    "Offline check",
+  );
+  await recovered.close();
+  await context.unroute(base + "?view=notebook");
   await page.context().setOffline(true);
   const offline = await page.context().newPage();
   await offline.goto(base + "?view=notebook");

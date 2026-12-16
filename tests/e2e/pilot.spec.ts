@@ -123,3 +123,20 @@ test("pinned releases survive a stale or offline pointer, never a corrupt binary
   await expect(page.getByText("Release unavailable")).toBeVisible();
   await expect(page.locator("canvas")).toHaveCount(0);
 });
+
+test("retry keeps a pinned link intact and never swaps in the latest release", async ({
+  page,
+}) => {
+  await page.goto("/?id=1");
+  await expect(page.getByText("Observation #1")).toBeVisible();
+  const pinned = page.url();
+  await page.route("**/*.bin", (r) => r.fulfill({ status: 503 }), { times: 1 });
+  await page.reload();
+  await expect(page.getByRole("alert")).toContainText("linked snapshot");
+  await expect(page).toHaveURL(pinned);
+  const audit = await new AxeBuilder({ page }).include(".recovery").analyze();
+  expect(audit.violations.map((v) => v.id)).toEqual([]);
+  await page.getByRole("button", { name: "Try again" }).press("Enter");
+  await expect(page.getByText("Observation #1")).toBeVisible();
+  await expect(page).toHaveURL(pinned);
+});

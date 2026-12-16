@@ -11,6 +11,7 @@ import {
   sites,
   type Site,
 } from "../../../../packages/science/life";
+import { Retry } from "./Recovery";
 import { picture } from "./load";
 export type Layer = "Relief" | "Habitat" | "Confidence" | "Origins";
 type Props = {
@@ -28,7 +29,7 @@ type Props = {
 };
 const clamp = (a: number, b: number, v: number) => Math.max(a, Math.min(b, v));
 
-async function overlay(layer: Layer, meta: Manifest) {
+async function overlay(layer: Layer, meta: Manifest, signal: AbortSignal) {
   if (layer === "Relief") return null;
   const image = await picture(
     meta.images[
@@ -38,6 +39,7 @@ async function overlay(layer: Layer, meta: Manifest) {
           ? "habitat"
           : "confidence"
     ],
+    signal,
   );
   if (layer !== "Confidence") return image;
   const c = document.createElement("canvas");
@@ -87,7 +89,14 @@ export function SeaMap({
   const [size, resize] = useState([800, 600]),
     [width, height] = size;
   const [base, setBase] = useState<ImageBitmap>();
-  const [surface, setSurface] = useState<Awaited<ReturnType<typeof overlay>>>();
+  const [overlayResult, setOverlay] = useState<{
+    layer: Layer;
+    image: Awaited<ReturnType<typeof overlay>>;
+  }>();
+  const surface =
+    overlayResult?.layer === layer ? overlayResult.image : undefined;
+  const [baseAttempt, retryBase] = useState(0);
+  const [attempt, retry] = useState(0);
   const [failed, fail] = useState(false);
   const [missing, markMissing] = useState(false);
   const [center, move] = useState([0.5, 0.5, 1]);
@@ -124,25 +133,47 @@ export function SeaMap({
     return () => observer.disconnect();
   }, []);
   useEffect(() => {
-    picture(meta.images[site])
-      .then(setBase)
-      .catch(() => markMissing(true));
-  }, [meta, site]);
-  useEffect(() => {
-    let current = true;
-    fail(false);
-    setSurface(undefined);
-    overlay(layer, meta)
-      .then((v) => {
-        if (current) setSurface(v);
+    const controller = new AbortController();
+    let bitmap: ImageBitmap | undefined;
+    picture(meta.images[site], controller.signal)
+      .then((image) => {
+        if (controller.signal.aborted) {
+          image.close();
+          return;
+        }
+        bitmap = image;
+        setBase(image);
       })
       .catch(() => {
-        if (current) fail(true);
+        if (!controller.signal.aborted) markMissing(true);
       });
     return () => {
-      current = false;
+      controller.abort();
+      bitmap?.close();
     };
-  }, [layer, meta]);
+  }, [meta, site, baseAttempt]);
+  useEffect(() => {
+    const controller = new AbortController();
+    let bitmap: ImageBitmap | undefined;
+    fail(false);
+    setOverlay(undefined);
+    overlay(layer, meta, controller.signal)
+      .then((image) => {
+        if (image instanceof ImageBitmap) bitmap = image;
+        if (controller.signal.aborted) {
+          bitmap?.close();
+          return;
+        }
+        setOverlay({ layer, image });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) fail(true);
+      });
+    return () => {
+      controller.abort();
+      bitmap?.close();
+    };
+  }, [layer, meta, attempt]);
   const marks = useMemo(() => {
     const bins = new Map<
       number,
@@ -265,7 +296,7 @@ export function SeaMap({
         onPointerUp={(ev) => {
           const [i, j] = drag.current;
           drag.current = [];
-          if (Math.hypot(i - ev.clientX, j - ev.clientY) > 5) return;
+          if (!base || Math.hypot(i - ev.clientX, j - ev.clientY) > 5) return;
           if (world) {
             const [lon, lat] = project(
               ev.nativeEvent.offsetX,
@@ -308,9 +339,30 @@ export function SeaMap({
         }}
       />
       {failed || missing ? (
-        <span className="mapstatus glass" role="alert">
-          Layer unavailable · check data pack
-        </span>
+        <div className="mapstatus mapFailure glass" role="alert">
+          <b>{missing ? "Relief" : layer} unavailable</b>
+          <span>
+            {missing
+              ? "The background map could not be verified."
+              : world
+                ? "Only relief is shown."
+                : "Relief and survey points are still available."}
+          </span>
+          <Retry
+            name="map"
+            action={() => {
+              if (missing) {
+                markMissing(false);
+                retryBase((i) => i + 1);
+              }
+              if (failed) {
+                fail(false);
+                retry((i) => i + 1);
+              }
+              ref.current?.focus({ preventScroll: true });
+            }}
+          />
+        </div>
       ) : (
         (!base || surface === undefined) && (
           <span className="mapstatus glass" role="status">
@@ -362,9 +414,15 @@ export function SeaMap({
       <div className="readout">
         <span>{cursor || sites[site].ocean}</span>
         <span>
-          {layer === "Confidence" || layer === "Habitat"
-            ? "EMODnet · EUSeaMap 2025"
-            : "GEBCO 2026 · WMS"}
+          {missing
+            ? "Map unavailable"
+            : !base || (surface === undefined && !failed)
+              ? "Checking map…"
+              : failed
+                ? "GEBCO 2026 · Relief"
+                : layer === "Confidence" || layer === "Habitat"
+                  ? "EMODnet · EUSeaMap 2025"
+                  : "GEBCO 2026 · WMS"}
         </span>
         <span>
           {world ? "World atlas" : `${sites[site].provider} · Selected records`}

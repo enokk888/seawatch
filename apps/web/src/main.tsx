@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useState, useRef } from "react";
-import { createRoot } from "react-dom/client";
 import {
   BookOpen,
   AudioLines,
@@ -24,11 +23,9 @@ import {
   Radar,
   X,
 } from "lucide-react";
-import "@fontsource-variable/manrope";
-import "@fontsource/ibm-plex-mono/400.css";
 import {
   credits,
-  load,
+  type load,
   statusLabels,
   type Row,
   type Status,
@@ -39,6 +36,8 @@ import { Depth } from "./Depth";
 import { useCoverage } from "./useCoverage";
 import {
   utm,
+  descriptions,
+  lookup,
   depthBands,
   matchesDepth,
   validView,
@@ -49,7 +48,6 @@ import {
 import { Atlas, colors, coords, home, type Camera, type Layer } from "./Atlas";
 import { Launch } from "./notebook/Launch";
 import { capture } from "./notebook/capture";
-import "./style.css";
 
 const params = new URLSearchParams(location.search);
 const statuses = Object.keys(statusLabels) as Status[];
@@ -215,7 +213,33 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
     move(centered(key));
     if (small) dismiss();
   }
-  const comparisons = cells.map((c) => bins?.get(c) ?? summarize([]));
+  const narrowed = rows.length !== pack.rows.length;
+  const unfiltered = useCoverage(
+    pack.rows,
+    grid,
+    narrowed && layer === "Coverage" && !metric && cells.length > 0,
+  );
+  const reference = narrowed ? unfiltered : bins;
+  const comparisons = cells.map((key) => {
+    const point = lookup(pack, centered(key));
+    const stats = bins?.get(key) ?? summarize([]);
+    const total = reference?.get(key)?.records ?? 0;
+    const excluded = total - stats.records;
+    return {
+      ...stats,
+      point,
+      context:
+        reference === null
+          ? "Unfiltered total unavailable"
+          : !reference
+            ? "Checking filters…"
+            : !total
+              ? "No records in this release for this cell"
+              : excluded > 0
+                ? `${fmt(excluded)} of ${fmt(total)} hidden by filters`
+                : "All records in this cell shown",
+    };
+  });
   useEffect(() => {
     paginate(0);
     setGroup([]);
@@ -730,6 +754,15 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
                                   )}
                                 </small>
                               )}
+                              {bins && <small>{c.context}</small>}
+                              {c.point && (
+                                <small>
+                                  Seabed at centre · TID {c.point.tid}
+                                  <br />
+                                  {descriptions[c.point.tid] ??
+                                    "Unknown source type"}
+                                </small>
+                              )}
                             </div>
                           ))}
                         </div>
@@ -986,9 +1019,13 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
                 <a href="https://doi.org/10.12681/mms.40914">
                   published methods
                 </a>{" "}
-                describe non-detections in video intervals with visible seabed.
-                The archive and the study use different dive selections. This
-                atlas counts the downloadable file.
+                describe non-detections in video intervals with visible seabed.{" "}
+                <a href="https://api.crossref.org/works/10.12681/mms.40914">
+                  Citation metadata
+                </a>{" "}
+                · DOI 10.12681/mms.40914. The archive and the study use
+                different dive selections. This atlas counts the downloadable
+                file.
               </p>
               {pack.qc && (
                 <div className="comparison">
@@ -1162,112 +1199,14 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
     </>
   );
 }
-const container = document.getElementById("root");
-if (!container) throw Error("Missing root");
-const root = createRoot(container);
-root.render(
-  <div className="loading">
-    <Waves />
-    {params.has("explore") ? "Loading the atlas…" : "Loading the canyon…"}
-  </div>,
-);
-if (params.get("view") === "sound") {
-  import("./sound/Sound")
-    .then((m) => m.sound())
-    .then((view) => root.render(view))
-    .catch(() =>
-      root.render(
-        <div className="loading">
-          <Waves />
-          <h1>Sound map unavailable</h1>
-          <p>
-            Check the station link or run <code>pnpm data:sound</code> locally.
-          </p>
-          <a href="?explore=world">Return to World</a>
-        </div>,
-      ),
-    );
-} else if (params.get("view") === "notebook") {
-  document.title = "SeaWatch · Research notebook";
-  import("./notebook/Notebook")
-    .then(({ Notebook }) => root.render(<Notebook />))
-    .catch(() =>
-      root.render(
-        <div className="loading">
-          Notebook unavailable. Reconnect and reload.
-        </div>,
-      ),
-    );
-} else if (params.get("view") === "expedition") {
-  Promise.all([load(), import("./expedition/Log")])
-    .then(([pack, { Log }]) => root.render(<Log pack={pack} />))
-    .catch(() =>
-      root.render(
-        <div className="loading">
-          <h1>Expedition unavailable</h1>
-          <p>Check the canyon release.</p>
-          <a href="/">Return to canyon</a>
-        </div>,
-      ),
-    );
-} else if (params.get("view") === "dive") {
-  Promise.all([load(), import("./dive/Dive")])
-    .then(([pack, m]) => m.dive(pack))
-    .then((view) => root.render(view))
-    .catch(() =>
-      root.render(
-        <div className="loading">
-          <Waves />
-          <h2>Dive unavailable</h2>
-          <p>
-            Check the canyon and water releases. Run pnpm data:pilot and pnpm
-            data:dive locally.
-          </p>
-          <a href="/">Return to canyon</a>
-        </div>,
-      ),
-    );
-} else if (params.has("explore")) {
-  import("./life/Explore")
-    .then((m) => m.explore())
-    .then((view) => root.render(view))
-    .catch(() =>
-      root.render(
-        <div className="loading">
-          <Waves />
-          <h2>Expedition unavailable</h2>
-          <p>
-            Check your connection or run <code>pnpm data:life</code> locally.
-          </p>
-          <a href="/">Return to the canyon</a>
-        </div>,
-      ),
-    );
-} else
-  load()
-    .then((pack) =>
-      root.render(
-        validView(params, pack) ? (
-          <App pack={pack} />
-        ) : (
-          <div className="loading">
-            <h2>Invalid map link</h2>
-            <p>A filter, location or record in this link is unavailable.</p>
-            <a href={`?release=${pack.revision}`}>Reset this snapshot</a>
-          </div>
-        ),
-      ),
-    )
-    .catch(() =>
-      root.render(
-        <div className="loading">
-          <Waves />
-          <h2>Release unavailable</h2>
-          <a href="?view=notebook">Open local notebook</a>
-          <p>
-            Check your connection or run <code>pnpm data:pilot</code> locally.
-          </p>
-          <a href="/">Load latest release</a>
-        </div>,
-      ),
-    );
+export function canyon(pack: Awaited<ReturnType<typeof load>>) {
+  return validView(params, pack) ? (
+    <App pack={pack} />
+  ) : (
+    <div className="loading">
+      <h2>Invalid map link</h2>
+      <p>A filter, location or record in this link is unavailable.</p>
+      <a href={`?release=${pack.revision}`}>Reset this snapshot</a>
+    </div>
+  );
+}

@@ -43,6 +43,7 @@ export function readScene(params: URLSearchParams) {
 export function useWorld(meta: Manifest, enabled: boolean) {
   const [pack, set] = useState<Awaited<ReturnType<typeof worldData>>>();
   const [failed, fail] = useState(false);
+  const [attempt, again] = useState(0);
   useEffect(() => {
     if (!enabled || !meta.world) return;
     let live = true;
@@ -56,9 +57,15 @@ export function useWorld(meta: Manifest, enabled: boolean) {
     return () => {
       live = false;
     };
-  }, [meta, enabled]);
+  }, [meta, enabled, attempt]);
   return {
     pack,
+    retry: failed
+      ? () => {
+          fail(false);
+          again((i) => i + 1);
+        }
+      : null,
     message: !meta.world
       ? "This snapshot has no numeric world grid."
       : failed

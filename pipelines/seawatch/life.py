@@ -1,5 +1,6 @@
 """Reproducible, bounded regional extracts. No browser calls to upstream services."""
 
+import argparse
 import csv
 import gzip
 import hashlib
@@ -417,7 +418,32 @@ def validate(data, kind):
     )
 
 
-def main():
+def promote(out, manifest, reviewed=None):
+    """Stage by content hash before moving the local pointer."""
+    filename = asset(out, encode(manifest), "json")
+    latest = out / "latest.json"
+    if reviewed is not None and reviewed != filename:
+        raise ValueError(f"Candidate differs from reviewed manifest. Staged {filename}")
+    if latest.exists():
+        previous = json.loads(latest.read_bytes())["file"]
+        if not re.fullmatch(r"[a-f0-9]{64}\.json", previous):
+            raise ValueError("Invalid Life pointer")
+        raw = (out / previous).read_bytes()
+        if hashlib.sha256(raw).hexdigest() != previous[:-5]:
+            raise ValueError("Damaged previous Life manifest")
+        images = json.loads(raw)["images"]
+        changed = sorted(k for k in images.keys() | manifest["images"].keys()
+                         if images.get(k) != manifest["images"].get(k))
+        if changed and reviewed is None:
+            raise ValueError(f"Changed layers {changed}. Staged {filename}. "
+                             "Latest unchanged. Review images before using --reviewed.")
+    tmp = out / "latest.tmp"
+    tmp.write_bytes(encode({"file": filename}))
+    tmp.replace(latest)
+    print("Life snapshot", filename)
+
+
+def main(reviewed=None):
     CACHE.mkdir(exist_ok=True, parents=True)
     out = Path("data/public/life")
     out.mkdir(exist_ok=True, parents=True)
@@ -439,13 +465,10 @@ def main():
     from . import world
     manifest["world"] = world.build(get, lambda raw: asset(out, raw, "bin"), encode, validate)
     validate(manifest, "manifest")
-    content = encode(manifest)
-    filename = asset(out, content, "json")
-    tmp = out / "latest.tmp"
-    tmp.write_bytes(encode({"file": filename}))
-    tmp.replace(out / "latest.json")
-    print("Life snapshot", filename)
+    promote(out, manifest, reviewed)
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--reviewed", help="Exact staged manifest filename after layer review")
+    main(parser.parse_args().reviewed)

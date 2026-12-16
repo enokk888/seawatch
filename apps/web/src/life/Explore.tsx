@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, useRef } from "react";
 import {
   History,
   AudioLines,
@@ -30,6 +30,7 @@ import {
   sites,
   type Site,
 } from "../../../../packages/science/life";
+import { HabitatKey, Retry } from "./Recovery";
 import { openSite } from "./load";
 import { SeaMap, type Layer } from "./Map";
 import { Finder, Reading, Terrain, readScene, useWorld } from "./World";
@@ -86,7 +87,7 @@ function Guide({
   const [layer, change] = useState(
     modes.find((x) => x === params.get("layer")) ?? modes[0],
   );
-  const { pack, message } = useWorld(meta, site === "world");
+  const { pack, message, retry } = useWorld(meta, site === "world");
   const [center, point] = useState<Position>(
     () => coordinate(params.get("at") || "") ?? { lat: 28, lon: -42 },
   );
@@ -114,6 +115,44 @@ function Guide({
   const [id, choose] = useState(Number(params.get("taxon")));
   const [keyOpen, setKeyOpen] = useState(false);
   const [drawer, open] = useState(false);
+  const [small, resize] = useState(
+    () => matchMedia("(max-width:740px)").matches,
+  );
+  const returnTo = useRef<HTMLElement | null>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const covered = small && drawer;
+  useEffect(() => {
+    const media = matchMedia("(max-width:740px)");
+    const update = () => resize(media.matches);
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  function reveal() {
+    if (!drawer && small && document.activeElement instanceof HTMLElement)
+      returnTo.current = document.activeElement;
+    open(true);
+  }
+  useEffect(() => {
+    if (!covered) return;
+    closeButton.current?.focus({ preventScroll: true });
+    function closeOnEscape(e: KeyboardEvent) {
+      if (e.key === "Escape") open(false);
+    }
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("keydown", closeOnEscape);
+      const target = returnTo.current;
+      returnTo.current = null;
+      if (
+        closeButton.current?.offsetWidth ||
+        !matchMedia("(max-width:740px)").matches
+      )
+        return;
+      if (target?.isConnected && target.offsetWidth)
+        target.focus({ preventScroll: true });
+      else document.querySelector<HTMLElement>(".life .filters")?.focus();
+    };
+  }, [covered]);
   const [credit, showCredits] = useState(false);
   const [near, inspect] = useState<Occurrence[]>(
     () => region?.rows.filter((r) => r.id === params.get("record")) ?? [],
@@ -206,7 +245,7 @@ function Guide({
       search("");
       filter("All");
     }
-    open(true);
+    reveal();
   }
   useEffect(() => {
     const q = new URLSearchParams({ explore: site, snapshot: revision, layer });
@@ -280,7 +319,7 @@ function Guide({
             onClick={() => {
               reset();
               showCredits(true);
-              open(true);
+              reveal();
             }}
           >
             <BookOpen />
@@ -307,6 +346,7 @@ function Guide({
         <aside onFocus={() => play(false)} className={drawer ? "open" : ""}>
           <button
             type="button"
+            ref={closeButton}
             aria-label="Close guide"
             className="mobile close"
             onClick={() => open(false)}
@@ -440,7 +480,10 @@ function Guide({
                   )}
                 </>
               ) : (
-                <p>{message}</p>
+                <>
+                  <p>{message}</p>
+                  {retry && <Retry action={retry} name="world data" />}
+                </>
               )}
               <a className="expedition" href="?view=sound">
                 <AudioLines />
@@ -706,7 +749,7 @@ function Guide({
             </button>
           </footer>
         </aside>
-        <div className="lifeStage">
+        <div className="lifeStage" inert={covered}>
           <section className="map">
             {!region && meta.synthetic && (
               <span className="worldDemo">Synthetic demo</span>
@@ -749,6 +792,7 @@ function Guide({
               ) : (
                 <p className="terrainError" role="status">
                   {message}
+                  {retry && <Retry action={retry} name="terrain" />}
                 </p>
               )
             ) : layer === "Globe" ? (
@@ -777,7 +821,7 @@ function Guide({
                 pick={(group) => {
                   reset();
                   inspect(group);
-                  if (group.length) open(true);
+                  if (group.length) reveal();
                 }}
               />
             )}
@@ -807,13 +851,7 @@ function Guide({
                 )}
                 <div className={keyOpen ? "keyOpen" : "keyBody"}>
                   {layer === "Habitat" ? (
-                    <details>
-                      <summary>Predicted habitats · Key</summary>
-                      <img
-                        src={`/life/${meta.images.legend}`}
-                        alt="MSFD benthic broad habitat types legend"
-                      />
-                    </details>
+                    <HabitatKey file={meta.images.legend} />
                   ) : layer === "Confidence" ? (
                     <>
                       <b>Model confidence</b>
@@ -865,7 +903,7 @@ function Guide({
               browse={() => {
                 reset();
                 inspect(rows.filter((r) => r.year === year));
-                open(true);
+                reveal();
                 requestAnimationFrame(() =>
                   document
                     .querySelector<HTMLButtonElement>(".life aside .link")
@@ -883,10 +921,11 @@ function Guide({
         <button
           type="button"
           className="mobile filters glass"
+          hidden={covered}
           onClick={() => {
             play(false);
             showCredits(false);
-            open(true);
+            reveal();
           }}
         >
           {region
@@ -935,6 +974,7 @@ export async function explore() {
   const target = params.get("taxon"),
     record = params.get("record");
   if (
+    (group !== "All" && !data.region?.taxa.some((t) => t.group === group)) ||
     (target && !data.region?.taxa.some((t) => String(t.id) === target)) ||
     (record &&
       !data.region?.rows.some(

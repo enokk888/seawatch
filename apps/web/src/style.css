@@ -998,3 +998,53 @@ button.logLink {
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
+.opening,
+.recovery {
+  background: radial-gradient(ellipse at 50% 20%, #123d4c, #071924 65%);
+  padding: 20px;
+}
+.recovery section {
+  width: min(390px, 100%);
+  padding: clamp(20px, 5vw, 32px);
+  background: #0a1e2c;
+  border: 1px solid #264a59;
+  border-radius: 20px;
+  box-shadow: 0 12px 50px #00131e80;
+}
+.recovery .eyebrow svg {
+  height: 25px;
+  width: 25px;
+}
+.recovery h1 {
+  font-size: clamp(21px, 5vw, 27px);
+  line-height: 1.2;
+}
+.recovery p {
+  font-size: 14px;
+  line-height: 1.6;
+  color: #c1d5df;
+}
+.recovery .action {
+  background: var(--cyan);
+  color: #082732;
+  min-height: 46px;
+  margin: 22px 0 8px;
+}
+.recovery .action svg {
+  height: 17px;
+  width: 17px;
+  color: inherit;
+}
+.recoveryLinks {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.recoveryLinks a {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  font-weight: 650;
+}

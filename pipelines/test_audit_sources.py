@@ -105,3 +105,16 @@ class AuditTest(unittest.TestCase):
         self.assertEqual(differences(old, old, "life"), [])
         del new["grid"]
         self.assertEqual(differences(old, new, "life"), ["life.grid", "life.images.habitat"])
+
+    def test_render_review_keeps_sources_separate_and_pixels_north_first(self):
+        from tools.review_habitat import compare
+        groups = {"a": [{"lon": 3, "lat": 42.8}, {"lon": 3.9, "lat": 42.25}],
+                  "b": [{"lon": 4, "lat": 42.8}, {"lon": 3.1, "lat": 42.3}]}
+        original = bytes(16)
+        result = compare(original, bytes([0, 0, 0, 255]) + bytes(12), groups, (2, 2))
+        self.assertEqual(result["changedPixels"], 1)
+        self.assertEqual(result["alphaChanges"], 1)
+        self.assertEqual(result["a"], {"rowsInside": 2, "changedAtPoint": 1})
+        self.assertEqual(result["b"], {"rowsInside": 1, "changedAtPoint": 0})
+        with self.assertRaises(ValueError):
+            compare(original, bytes(4), groups, (2, 2))

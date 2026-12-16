@@ -27,10 +27,12 @@ self.addEventListener("fetch",e=>{
  if(!notebook&&!url.pathname.startsWith("/assets/"))return
  const target=notebook?"/index.html":url.pathname
  if(!files.includes(target))return
- e.respondWith(fetch(e.request).catch(async()=>{
- const hit=await (await caches.open(name)).match(target)
- return hit||Response.error()
- }))
+ e.respondWith((async()=>{
+   const cache=await caches.open(name)
+   const hit=await cache.match(target)
+   if(hit)return hit
+   return fetch(e.request)
+ })())
 })
 `;
 await writeFile(root + "/notebook-worker.js", script);

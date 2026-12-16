@@ -92,10 +92,12 @@ test("a review-only observation remains distinguishable from an empty cell", asy
   await expect(page.getByText("Survey coverage")).toBeVisible();
   await page.locator("canvas").click();
   await expect(page.locator(".comparison")).toContainText("Review only");
+  await expect(page.locator(".comparison")).toContainText("TID 17");
   await page.getByPlaceholder("Search").fill("missing-dive");
   await expect(page.locator(".comparison")).toContainText(
     "No matching records",
   );
+  await expect(page.locator(".comparison")).toContainText(/hidden by filters/);
 });
 test("overlapping markers can be examined one at a time", async ({ page }) => {
   await page.goto("/?x=3.416&y=42.552&z=0.55");
@@ -103,4 +105,17 @@ test("overlapping markers can be examined one at a time", async ({ page }) => {
   await expect(page.getByText("Nearby records · 1 of 3")).toBeVisible();
   await page.getByRole("button", { name: "Next" }).click();
   await expect(page.getByText("Nearby records · 2 of 3")).toBeVisible();
+});
+
+test("an empty cell has no release records and a separate terrain source", async ({
+  page,
+}) => {
+  await page.goto("/?layer=Coverage&x=3.55&y=42.5");
+  await page.locator("canvas").press("Enter");
+  await expect(page.locator(".comparison")).toContainText(
+    "No records in this release for this cell",
+  );
+  await expect(page.locator(".comparison")).toContainText(
+    "Seabed at centre · TID 17",
+  );
 });

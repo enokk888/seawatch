@@ -47,6 +47,8 @@ export function relief(pack: Pack, source: boolean) {
         u - j,
       );
   }
+  // Deterministic sub-pixel grain without a trigonometric call per pixel.
+  let seed = 137;
   for (let i = 0; i < z.length; i++) {
     const y = Math.floor(i / w),
       x = i % w,
@@ -57,11 +59,13 @@ export function relief(pack: Pack, source: boolean) {
     const shade = Math.tanh((dx * 0.85 + dy * 0.65) / 5);
     const t = Math.max(0, Math.min(1, (depth - 55) / 850)),
       v = (1 - t) ** 2;
-    const iso = Math.abs(depth - 25 * Math.round(depth / 25));
+    const line = Math.round(depth / 25);
+    const iso = Math.abs(depth - 25 * line);
     const contour =
-      Math.max(0, 1 - iso / (0.1 + Math.hypot(dx, dy) * 0.56)) *
-      (Math.round(depth / 25) % 4 === 0 ? 36 : 14);
-    const noise = ((Math.sin(i * 12.98) * 12345) % 1) * 3;
+      Math.max(0, 1 - iso / (0.1 + Math.sqrt(dx * dx + dy * dy) * 0.56)) *
+      (line % 4 === 0 ? 36 : 14);
+    seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
+    const noise = seed * (3 / 2147483648);
     const light = shade * 38 + contour + noise;
     let r = 4 + 14 * v,
       g = 24 + 83 * v,

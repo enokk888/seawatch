@@ -44,3 +44,29 @@ class LifeTest(unittest.TestCase):
         self.assertEqual(life.depth("0"), 0)
         for v in [None, "NaN", "-999", ""]:
             self.assertIsNone(life.depth(v))
+
+
+class RefreshTest(unittest.TestCase):
+    def test_image_changes_require_exact_manifest_before_pointer_moves(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        import hashlib
+        import json
+
+        with TemporaryDirectory() as folder:
+            out = Path(folder)
+            old = {"images": {"habitat": "first"}}
+            new = {"images": {"habitat": "second"}}
+            pointer = out / "latest.json"
+            life.promote(out, old)
+            before = pointer.read_bytes()
+            candidate = hashlib.sha256(life.encode(new)).hexdigest() + ".json"
+            with self.assertRaisesRegex(ValueError, "habitat"):
+                life.promote(out, new)
+            self.assertEqual(pointer.read_bytes(), before)
+            self.assertEqual(json.loads((out / candidate).read_bytes()), new)
+            with self.assertRaisesRegex(ValueError, "differs"):
+                life.promote(out, new, "different.json")
+            self.assertEqual(pointer.read_bytes(), before)
+            life.promote(out, new, candidate)
+            self.assertEqual(json.loads(pointer.read_bytes())["file"], candidate)

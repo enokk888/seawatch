@@ -122,3 +122,25 @@ it("retains each nearby record while keeping evidence classes separate", () => {
   expect(nearby(symbols, r.lon, r.lat).map((p) => p.id)).toEqual([1, 3, 4]);
   expect(nearby(symbols, 40, 40)).toEqual([]);
 });
+
+it("rejects links whose selected evidence would silently disappear or change", () => {
+  const pack = {
+    rows: [r],
+    tid: Array(34560).fill(17),
+    elevation: Array(34560).fill(-400),
+  };
+  const key = cell(r, 500);
+  const link = `layer=Coverage&frontier=visits&candidate=${key}`;
+  for (const q of [
+    "id=1&depth=mid",
+    "show=absence&id=1",
+    "id=1&dive=missing",
+    `${link}&show=review`,
+    `${link}&scope=picked`,
+  ]) {
+    expect(validView(new URLSearchParams(q), pack)).toBe(false);
+  }
+  expect(
+    validView(new URLSearchParams(`${link}&scope=picked&cell=${key}`), pack),
+  ).toBe(true);
+});

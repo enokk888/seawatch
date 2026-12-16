@@ -51,6 +51,8 @@ Each box is an independently verifiable ticket. Dependencies appear in parenthes
 - [x] **D05 · Time machine · M** (B02, D03). Animate accumulation of dated records and survey visits, separate publication from observation dates and expose effort changes. Test that an increase in observations is never described as population growth.
 - [x] **D06 · Source readiness · M** (B05, C04, D01–D05). [Audit complete, integration gaps recorded](decisions/013-source-readiness.md). Run live smoke tests for all ten providers and Ifremer. Maintain a ledger for verified data, link-only, credentials pending, rights pending and failed integrations. Record all remaining gaps. Only claim full data integration when each intended artifact has passed its live gate.
 
+[Local release hardening, remaining gates and independent walkthrough](decisions/014-release-hardening.md)
+
 ## E · Scale and future experiments
 
 Prioritize from pilot feedback and measurements. Each experiment starts with a benchmark or validation dataset and ends with a recorded go/no-go decision.

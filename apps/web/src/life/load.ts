@@ -1,3 +1,7 @@
+import {
+  download,
+  verifiedBytes,
+} from "../../../../packages/contracts/download";
 import { decodeGrid } from "../../../../packages/science/world";
 import {
   lifeManifest,
@@ -6,29 +10,21 @@ import {
   type Manifest,
 } from "../../../../packages/contracts/life";
 import type { Site } from "../../../../packages/science/life";
-async function payload(name: string) {
+export async function payload(name: string, signal?: AbortSignal) {
   if (!/^[a-f0-9]{64}\.(?:png|jpg|json|bin)$/.test(name))
     throw Error("Invalid snapshot");
-  const response = await fetch(`/life/${name}`);
-  if (!response.ok) throw Error("Missing asset");
-  const data = await response.arrayBuffer();
-  const digest = Array.from(
-    new Uint8Array(await crypto.subtle.digest("SHA-256", data)),
-    (b) => b.toString(16).padStart(2, "0"),
-  ).join("");
-  if (!name.startsWith(digest)) throw Error("Damaged asset");
-  return data;
+  return verifiedBytes(`/life/${name}`, signal);
 }
-export async function picture(name: string) {
-  const bitmap = await createImageBitmap(new Blob([await payload(name)]));
-  return bitmap;
+export async function picture(name: string, signal?: AbortSignal) {
+  return createImageBitmap(new Blob([await payload(name, signal)]));
 }
 export async function openSite(site: Site) {
   const pinned = new URLSearchParams(location.search).get("snapshot");
-  const file: string = pinned
-    ? `${pinned}.json`
-    : (await (await fetch("/life/latest.json", { cache: "no-store" })).json())
-        .file;
+  const file: string =
+    pinned !== null
+      ? `${pinned}.json`
+      : (await (await download("/life/latest.json", { pointer: true })).json())
+          .file;
   const meta = lifeManifest.parse(
     JSON.parse(new TextDecoder().decode(await payload(file))),
   );

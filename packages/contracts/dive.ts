@@ -1,3 +1,4 @@
+import { download, verifiedBytes } from "./download.ts";
 import { z } from "zod";
 const hash = z.string().regex(/^[a-f0-9]{64}$/);
 const axis = (min: number, max: number) =>
@@ -56,14 +57,9 @@ export const water = z
 export type Water = z.infer<typeof water>;
 export async function readWater(synthetic: boolean) {
   const id = hash.parse(
-    await (await fetch("/dive/latest.json", { cache: "no-store" })).json(),
+    await (await download("/dive/latest.json", { pointer: true })).json(),
   );
-  const bytes = await (await fetch(`/dive/${id}.json`)).arrayBuffer();
-  const digest = Array.from(
-    new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
-    (b) => b.toString(16).padStart(2, "0"),
-  ).join("");
-  if (id !== digest) throw Error("Corrupt water snapshot");
+  const bytes = await verifiedBytes(`/dive/${id}.json`);
   const data = water.parse(JSON.parse(new TextDecoder().decode(bytes)));
   if (data.synthetic !== synthetic) throw Error("Incompatible releases");
   return { ...data, id };

@@ -260,3 +260,109 @@
     white-space: normal;
   }
 }
+.life .mapFailure {
+  z-index: 2;
+  transform: translate(-50%, -50%);
+  display: grid;
+  justify-items: start;
+  width: min(280px, calc(100% - 32px));
+  border-color: #c3a269;
+  border-radius: 14px;
+  padding: 16px;
+  white-space: normal;
+  gap: 9px;
+  background: #0b2130f7;
+  box-shadow: 0 10px 40px #02131c70;
+}
+.mapFailure b {
+  font-size: 15px;
+  color: #ffda92;
+}
+.mapFailure span {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.55;
+  color: #d0e5ec;
+}
+.life .retryAsset {
+  background: #1a4350;
+  border: 1px solid #33717a;
+  border-radius: 8px;
+  padding: 8px 14px;
+  font-size: 13px;
+  min-height: 44px;
+  color: #a0f4e3;
+}
+.life .legend summary {
+  padding: 6px 0;
+}
+.life .legend summary:focus-visible {
+  outline: 2px solid #ffc379;
+  outline-offset: 2px;
+}
+.life .filters[hidden] {
+  display: none;
+}
+.life .legend:has(.habitatKey[open]) {
+  width: 345px;
+  max-height: calc(100% - 130px);
+  pointer-events: auto;
+  z-index: 2;
+  background: #071b28fa;
+}
+.habitatKey .keyTools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--muted);
+}
+.habitatKey .link {
+  min-height: 36px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.habitatKey input {
+  margin: 0 0 6px;
+}
+.habitatKey ul,
+.originalKey {
+  max-height: min(32dvh, 310px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: 0;
+  margin: 0;
+}
+.habitatKey ul:focus-visible {
+  outline: 2px solid #ffc379;
+  outline-offset: 1px;
+}
+.habitatKey li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-top: 1px solid #234553;
+  padding: 9px 5px;
+  line-height: 1.4;
+  font-size: 13px;
+  color: #f0f7fc;
+  font-weight: 550;
+}
+.habitatKey li span {
+  flex: 0 0 13px;
+  height: 13px;
+  background-color: white;
+  transform: scale(1.23);
+  image-rendering: pixelated;
+  outline: 1px solid #ffffff50;
+}
+.life .originalKey img {
+  width: auto;
+  max-width: none;
+  margin: 0;
+}
+
+/* Never show an interpretation key for an unavailable layer. */
+.life .map:has(.mapstatus) .legend {
+  display: none;
+}

@@ -11,6 +11,7 @@ import {
   clampLat,
   type Position,
 } from "../../../../packages/science/world";
+import { Retry } from "./Recovery";
 import { picture } from "./load";
 
 export function Globe({
@@ -28,13 +29,19 @@ export function Globe({
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [pixels, set] = useState<ImageData>();
+  const [attempt, again] = useState(0);
   const [error, fail] = useState(false);
   const center = useMemo(() => [origin.lon, origin.lat], [origin]);
   const drag = useRef<number[]>([]);
   const [moving, move] = useState(false);
   useEffect(() => {
-    picture(asset)
+    const controller = new AbortController();
+    picture(asset, controller.signal)
       .then((img) => {
+        if (controller.signal.aborted) {
+          img.close();
+          return;
+        }
         const c = document.createElement("canvas");
         c.width = img.width;
         c.height = img.height;
@@ -44,8 +51,11 @@ export function Globe({
         img.close();
         set(ctx.getImageData(0, 0, c.width, c.height));
       })
-      .catch(() => fail(true));
-  }, [asset]);
+      .catch(() => {
+        if (!controller.signal.aborted) fail(true);
+      });
+    return () => controller.abort();
+  }, [asset, attempt]);
   useEffect(() => {
     const canvas = ref.current,
       ctx = canvas?.getContext("2d");
@@ -87,7 +97,17 @@ export function Globe({
   return (
     <div className="orbit">
       {error ? (
-        <p>Globe unavailable</p>
+        <div role="alert">
+          <p>Globe unavailable</p>
+          <Retry
+            name="globe"
+            action={() => {
+              fail(false);
+              again((i) => i + 1);
+              requestAnimationFrame(() => ref.current?.focus());
+            }}
+          />
+        </div>
       ) : (
         <div className="sphere">
           <canvas

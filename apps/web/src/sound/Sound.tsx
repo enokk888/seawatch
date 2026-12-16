@@ -1,3 +1,7 @@
+import {
+  download,
+  verifiedBytes,
+} from "../../../../packages/contracts/download";
 import { useEffect, useRef, useState } from "react";
 import {
   Waves,
@@ -24,26 +28,15 @@ import {
 import "./sound.css";
 
 async function verified(file: string, signal?: AbortSignal) {
-  const response = await fetch(`/sound/${file}`, { signal });
-  if (!response.ok) throw Error("Unavailable");
-  const bytes = await response.arrayBuffer();
-  const digest = Array.from(
-    new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
-    (v) => v.toString(16).padStart(2, "0"),
-  ).join("");
-  if (digest !== file.split(".")[0]) throw Error("Corrupt sound asset");
-  return bytes;
+  return verifiedBytes(`/sound/${file}`, signal);
 }
 export async function sound() {
   const params = new URLSearchParams(location.search);
   const file = soundFile.parse(
     params.has("snapshot")
       ? `${params.get("snapshot")}.json`
-      : (
-          await (
-            await fetch("/sound/latest.json", { cache: "no-store" })
-          ).json()
-        ).file,
+      : (await (await download("/sound/latest.json", { pointer: true })).json())
+          .file,
   );
   const release = soundRelease.parse(
     JSON.parse(new TextDecoder().decode(await verified(file))),
