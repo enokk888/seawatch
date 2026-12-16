@@ -1,3 +1,4 @@
+import { AxeBuilder } from "@axe-core/playwright";
 import { test, expect } from "@playwright/test";
 import { createHash } from "node:crypto";
 import { gzipSync } from "node:zlib";
@@ -49,7 +50,34 @@ test.beforeEach(async ({ page }) => {
       gzipSync(
         JSON.stringify({
           taxa: [t],
-          rows: [r],
+          rows:
+            group === "Sponges"
+              ? [
+                  r,
+                  {
+                    ...r,
+                    id: "early",
+                    year: 1998,
+                    date: "1998",
+                    event: "visit-a",
+                  },
+                  {
+                    ...r,
+                    id: "late",
+                    year: 2000,
+                    date: "2000",
+                    event: "visit-b",
+                  },
+                  {
+                    ...r,
+                    id: "repeat",
+                    year: 2000,
+                    date: "2000",
+                    event: "visit-b",
+                  },
+                  { ...r, id: "missing", year: 2002, date: "2002", event: "" },
+                ]
+              : [r],
           sources: {
             sample: {
               title: "Synthetic",
@@ -135,4 +163,109 @@ test("mobile expedition controls", async ({ page }) => {
   await page.getByRole("button", { name: /Field guide/ }).click();
   await expect(page.getByText("Sample plant")).toBeVisible();
   expect(await page.evaluate(() => document.body.scrollWidth)).toBe(390);
+});
+test("timeline separates observation years, sampling visits and publication", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/?explore=monterey");
+  await page.getByRole("button", { name: "Time machine" }).click();
+  const slider = page.getByRole("slider", { name: "Observation year" });
+  await expect(slider).toBeFocused();
+  await expect(slider).toHaveValue("1998");
+  const audit = await new AxeBuilder({ page })
+    .include(".timeMachine")
+    .analyze();
+  expect(audit.violations.map((v) => v.id)).toEqual([]);
+  await slider.press("ArrowRight");
+  await expect(page.getByText(/No records this year/)).toBeVisible();
+  await page.getByRole("button", { name: "Next sampled year" }).click();
+  await expect(slider).toHaveValue("2000");
+  await expect(page.locator(".timeStats b")).toHaveText(["3", "2"]);
+  await expect(page.getByText("3 selected NOAA records")).toBeVisible();
+  await expect(page.locator(".timeMachine")).toContainText(
+    "1 undated excluded",
+  );
+  await expect(page.locator(".timeMachine")).toContainText(
+    "Counts cannot establish population trends",
+  );
+  await expect(page.locator(".timeMachine")).not.toContainText(
+    /population (growth|increase)|more animals/i,
+  );
+  await page.getByText("Timeline methods").click();
+  await expect(
+    page.getByText(/Publication dates are unavailable/),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Browse 2000" }).click();
+  await expect(page).toHaveURL(/through=2000&record=late/);
+  await page.reload();
+  await expect(slider).toHaveValue("2000");
+  await expect(page.getByText("Source name · Sample sponge")).toBeVisible();
+  await slider.press("Home");
+  await expect(page).not.toHaveURL(/record=/);
+  await page.getByRole("button", { name: "Close time machine" }).click();
+  await expect(
+    page.getByRole("button", { name: "Time machine" }),
+  ).toBeFocused();
+  await expect(page.getByText("5 selected NOAA records")).toBeVisible();
+});
+test.describe("touch playback", () => {
+  test.use({ hasTouch: true, viewport: { width: 320, height: 640 } });
+  test("timeline pauses and replays only sampled years on touch screens", async ({
+    page,
+  }) => {
+    await page.goto("/?explore=monterey&through=2002");
+    const slider = page.getByRole("slider");
+    await page.getByRole("button", { name: "Replay timeline" }).tap();
+    await expect(slider).toHaveValue("1998");
+    await page.getByRole("button", { name: "Pause timeline" }).tap();
+    await page.getByRole("button", { name: "Play timeline" }).tap();
+    await expect(slider).toHaveValue("2000");
+    await expect(slider).toHaveValue("2002");
+    await expect(
+      page.getByRole("button", { name: "Replay timeline" }),
+    ).toBeVisible();
+    await expect(page.locator(".timeStats b")).toHaveText(["4", "2"]);
+    expect(
+      await page
+        .locator(".timeMachine")
+        .evaluate((el) => el.scrollWidth <= el.clientWidth),
+    ).toBe(true);
+    await page.getByRole("button", { name: "Browse 2002" }).tap();
+    await expect(page.getByText("Source name · Sample sponge")).toBeVisible();
+  });
+});
+test("missing and incompatible observation dates cannot reveal future records", async ({
+  page,
+}) => {
+  await page.goto("/?explore=lion");
+  await expect(
+    page.getByRole("button", { name: "No dated records" }),
+  ).toBeDisabled();
+  await page.goto("/?explore=monterey&through=1998&record=late");
+  await expect(
+    page.getByText("Record unavailable in this region"),
+  ).toBeVisible();
+  await page.goto("/?explore=monterey&through=2042");
+  await expect(page.getByText("Observation year unavailable")).toBeVisible();
+});
+
+test("timeline filters and shared record IDs respect the same selection", async ({
+  page,
+}) => {
+  await page.goto("/?explore=monterey&through=2000");
+  const input = page.getByLabel("Search species");
+  await input.fill("no matches");
+  await expect(page.locator(".timeStats b")).toHaveText(["0", "0"]);
+  await expect(
+    page.getByRole("button", { name: "Browse 2000" }),
+  ).toBeDisabled();
+  await input.fill("old name");
+  await expect(page.locator(".timeStats b")).toHaveText(["3", "2"]);
+  await page.getByRole("button", { name: /Sample sponge/ }).click();
+  await expect(page.getByText("3 regional records")).toBeVisible();
+  await page.goto("/?explore=monterey&through=2000&record=late&group=Corals");
+  await expect(
+    page.getByText("Record unavailable in this region"),
+  ).toBeVisible();
 });

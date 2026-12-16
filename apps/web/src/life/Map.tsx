@@ -18,6 +18,7 @@ type Props = {
   meta: Manifest;
   layer: Layer;
   rows: Occurrence[];
+  year: number | null;
   taxa: Map<number, Species>;
   pick: (rows: Occurrence[]) => void;
   selected?: Occurrence;
@@ -72,6 +73,7 @@ export function SeaMap({
   meta,
   layer,
   rows,
+  year,
   taxa,
   pick,
   selected,
@@ -183,6 +185,19 @@ export function SeaMap({
       ctx.arc(a, b, Math.min(10, 4 + Math.log2(group.length)), 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
+      if (year !== null && group.some((r) => r.year === year)) {
+        ctx.strokeStyle = "#ffda82";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(
+          a,
+          b,
+          Math.min(10, 4 + Math.log2(group.length)) + 3,
+          0,
+          Math.PI * 2,
+        );
+        ctx.stroke();
+      }
     }
     if (selected) {
       ctx.strokeStyle = "white";
@@ -191,7 +206,7 @@ export function SeaMap({
       ctx.arc(x(selected.lon), y(selected.lat), 14, 0, Math.PI * 2);
       ctx.stroke();
     }
-  }, [base, surface, marks, center, width, height, selected, layer]);
+  }, [base, surface, marks, center, width, height, selected, layer, year]);
   function update(a: number, b: number, zoom: number) {
     const limit = (v: number, dim: number, len: number) => {
       const m = Math.min(0.5, dim / (2 * len));

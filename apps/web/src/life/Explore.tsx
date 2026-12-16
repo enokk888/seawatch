@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  History,
   Waves,
   ArrowDownToLine,
   Globe2,
@@ -32,6 +33,12 @@ import { openSite } from "./load";
 import { SeaMap, type Layer } from "./Map";
 import { Globe } from "./Globe";
 import "./life.css";
+import { TimeMachine } from "./TimeMachine";
+import {
+  calendar,
+  historySeries,
+  through,
+} from "../../../../packages/science/history";
 
 const params = new URLSearchParams(location.search);
 const route = params.get("explore");
@@ -55,7 +62,12 @@ function SymbolIcon({ t }: { t: Species }) {
   );
 }
 
-function Guide({ meta, region, revision }: Data) {
+function Guide({
+  meta,
+  region,
+  revision,
+  axis,
+}: Data & { axis: ReturnType<typeof calendar> }) {
   const modes: (Layer | "Globe")[] =
     site === "world"
       ? ["Globe", "Relief", "Origins"]
@@ -68,6 +80,7 @@ function Guide({ meta, region, revision }: Data) {
   const [term, search] = useState(params.get("q") || "");
   const [group, filter] = useState(params.get("group") || "All");
   const [id, choose] = useState(Number(params.get("taxon")));
+  const [keyOpen, setKeyOpen] = useState(false);
   const [drawer, open] = useState(false);
   const [credit, showCredits] = useState(false);
   const [near, inspect] = useState<Occurrence[]>(
@@ -81,36 +94,66 @@ function Guide({ meta, region, revision }: Data) {
     [region],
   );
   const species = taxa.get(id);
+
+  const [year, setYear] = useState<number | null>(() =>
+    params.has("through") ? Number(params.get("through")) : null,
+  );
+  const [playing, play] = useState(false);
+  const seek = useCallback((value: number | null) => {
+    inspect([]);
+    step(0);
+    setYear(value);
+    if (value === null)
+      requestAnimationFrame(() =>
+        document.querySelector<HTMLButtonElement>(".timeLaunch")?.focus(),
+      );
+  }, []);
+  const regional = useMemo(
+    () => region?.rows.filter((r) => through(r, year)) ?? [],
+    [region, year],
+  );
   const totals = useMemo(() => {
     const m = new Map<number, Occurrence[]>();
-    for (const r of region?.rows ?? []) {
+    for (const r of regional) {
       if (!m.has(r.taxon)) m.set(r.taxon, []);
       m.get(r.taxon)?.push(r);
     }
     return m;
-  }, [region]);
+  }, [regional]);
   const groups = ["All", ...new Set(region?.taxa.map((t) => t.group))];
+  const matching = useMemo(
+    () =>
+      Array.from(taxa.values()).filter((t) =>
+        species
+          ? t === species
+          : (group === "All" || group === t.group) && match(t, term),
+      ),
+    [taxa, term, group, species],
+  );
   const visible = useMemo(
     () =>
-      Array.from(taxa.values())
-        .filter((t) =>
-          species
-            ? t === species
-            : (group === "All" || group === t.group) && match(t, term),
-        )
-        .sort(
-          (a, b) =>
-            (totals.get(b.id)?.length || 0) - (totals.get(a.id)?.length || 0),
-        ),
-    [taxa, term, group, species, totals],
+      [...matching].sort(
+        (a, b) =>
+          (totals.get(b.id)?.length || 0) - (totals.get(a.id)?.length || 0),
+      ),
+    [matching, totals],
   );
+  const active = year !== null;
   const rows = useMemo(
     () => visible.flatMap((t) => totals.get(t.id) ?? []),
     [visible, totals],
   );
+  const series = useMemo(() => {
+    if (!region || !active) return null;
+    const ids = new Set(matching.map((t) => t.id));
+    return historySeries(
+      axis,
+      region.rows.filter((r) => ids.has(r.taxon)),
+    );
+  }, [axis, region, matching, active]);
   const together = useMemo(
-    () => (species && region ? cooccurring(region.rows, species.id) : []),
-    [species, region],
+    () => (species && region ? cooccurring(regional, species.id) : []),
+    [species, region, regional],
   );
   const records = selected ? taxa.get(selected.taxon) : null;
   const source = selected && region?.sources[selected.source];
@@ -118,6 +161,7 @@ function Guide({ meta, region, revision }: Data) {
     return `?explore=${key}&snapshot=${revision}`;
   }
   function reset() {
+    play(false);
     inspect([]);
     step(0);
     showCredits(false);
@@ -139,11 +183,12 @@ function Guide({ meta, region, revision }: Data) {
       q.set("q", term);
       q.set("group", group);
     }
+    if (year !== null) q.set("through", String(year));
     if (selected) q.set("record", selected.id);
     document.title = `SeaWatch · ${species?.name ?? area.title}`;
     history.replaceState(null, "", `?${q}`);
     copy("");
-  }, [species, region, term, group, revision, layer, selected]);
+  }, [species, region, term, group, revision, layer, selected, year]);
   return (
     <div className="life">
       <header>
@@ -200,7 +245,7 @@ function Guide({ meta, region, revision }: Data) {
         </button>
       </header>
       <main>
-        <aside className={drawer ? "open" : ""}>
+        <aside onFocus={() => play(false)} className={drawer ? "open" : ""}>
           <button
             type="button"
             aria-label="Close guide"
@@ -227,6 +272,11 @@ function Guide({ meta, region, revision }: Data) {
                 Monterey Bay
               </a>
             </div>
+          )}
+          {year !== null && (
+            <p className="timeScope">
+              Observations through {year} · {fmt(rows.length)} records
+            </p>
           )}
           {credit ? (
             <section>
@@ -441,7 +491,9 @@ function Guide({ meta, region, revision }: Data) {
               <button
                 type="button"
                 className="action"
+                disabled={!rows.length}
                 onClick={() => {
+                  play(false);
                   inspect(rows);
                   step(0);
                 }}
@@ -554,89 +606,155 @@ function Guide({ meta, region, revision }: Data) {
             </button>
           </footer>
         </aside>
-        <section className="map">
-          {layer === "Globe" ? (
-            <Globe asset={meta.images.world} link={link} />
-          ) : (
-            <SeaMap
-              site={site}
-              meta={meta}
-              layer={layer}
-              rows={rows}
-              taxa={taxa}
-              selected={selected}
-              link={link}
-              pick={(group) => {
+        <div className="lifeStage">
+          <section className="map">
+            {region && year === null && (
+              <button
+                className="glass timeLaunch"
+                type="button"
+                disabled={!Number.isFinite(axis.first)}
+                onClick={() => {
+                  const dates = rows.flatMap((r) =>
+                    r.year === null ? [] : [r.year],
+                  );
+                  seek(
+                    selected?.year ??
+                      (dates.length ? Math.min(...dates) : axis.first),
+                  );
+                  requestAnimationFrame(() =>
+                    document
+                      .querySelector<HTMLInputElement>(".timePlot input")
+                      ?.focus({ preventScroll: true }),
+                  );
+                }}
+              >
+                <History />
+                {Number.isFinite(axis.first)
+                  ? "Time machine"
+                  : "No dated records"}
+              </button>
+            )}
+            {layer === "Globe" ? (
+              <Globe asset={meta.images.world} link={link} />
+            ) : (
+              <SeaMap
+                site={site}
+                meta={meta}
+                layer={layer}
+                year={year}
+                rows={rows}
+                taxa={taxa}
+                selected={selected}
+                link={link}
+                pick={(group) => {
+                  reset();
+                  inspect(group);
+                  if (group.length) open(true);
+                }}
+              />
+            )}
+            <div className="modes glass">
+              {modes.map((m) => (
+                <button
+                  type="button"
+                  key={m}
+                  aria-pressed={m === layer}
+                  onClick={() => change(m)}
+                >
+                  {m}
+                </button>
+              ))}
+            </div>
+            {layer !== "Globe" && (
+              <div className="legend glass">
+                {year !== null && layer === "Relief" && (
+                  <button
+                    className="keyToggle"
+                    type="button"
+                    aria-expanded={keyOpen}
+                    onClick={() => setKeyOpen(!keyOpen)}
+                  >
+                    Map key {keyOpen ? "−" : "+"}
+                  </button>
+                )}
+                <div className={keyOpen ? "keyOpen" : "keyBody"}>
+                  {layer === "Habitat" ? (
+                    <details>
+                      <summary>Predicted habitats · Key</summary>
+                      <img
+                        src={`/life/${meta.images.legend}`}
+                        alt="MSFD benthic broad habitat types legend"
+                      />
+                    </details>
+                  ) : layer === "Confidence" ? (
+                    <>
+                      <b>Model confidence</b>
+                      <div className="levels">
+                        <span>Low</span>
+                        <span>Moderate</span>
+                        <span>High</span>
+                      </div>
+                    </>
+                  ) : layer === "Origins" ? (
+                    "Black · measured inputs (TID 10–17 and 44). Other areas may be inferred or mixed."
+                  ) : region ? (
+                    <>
+                      <b>{species?.name || "Observed marine life"}</b>
+                      <div className="dots">
+                        {Array.from(new Set(visible.map((t) => t.group))).map(
+                          (g) => (
+                            <span key={g}>
+                              <i style={{ background: pigments[g] }} />
+                              {g}
+                            </span>
+                          ),
+                        )}
+                        {visible.length > 1 && (
+                          <span>
+                            <i style={{ background: "white" }} />
+                            Mixed
+                          </span>
+                        )}
+                      </div>
+                      Marker size shows records grouped on screen.
+                      {year !== null && (
+                        <div className="yearRing">
+                          Gold ring · {year} records
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    "Two study regions · select a pin to explore"
+                  )}
+                </div>
+              </div>
+            )}
+          </section>
+          {series && year !== null && (
+            <TimeMachine
+              browse={() => {
                 reset();
-                inspect(group);
-                if (group.length) open(true);
+                inspect(rows.filter((r) => r.year === year));
+                open(true);
+                requestAnimationFrame(() =>
+                  document
+                    .querySelector<HTMLButtonElement>(".life aside .link")
+                    ?.focus(),
+                );
               }}
+              series={series}
+              year={year}
+              playing={playing}
+              play={play}
+              seek={seek}
             />
           )}
-          <div className="modes glass">
-            {modes.map((m) => (
-              <button
-                type="button"
-                key={m}
-                aria-pressed={m === layer}
-                onClick={() => change(m)}
-              >
-                {m}
-              </button>
-            ))}
-          </div>
-          {layer !== "Globe" && (
-            <div className="legend glass">
-              {layer === "Habitat" ? (
-                <details>
-                  <summary>Predicted habitats · Key</summary>
-                  <img
-                    src={`/life/${meta.images.legend}`}
-                    alt="MSFD benthic broad habitat types legend"
-                  />
-                </details>
-              ) : layer === "Confidence" ? (
-                <>
-                  <b>Model confidence</b>
-                  <div className="levels">
-                    <span>Low</span>
-                    <span>Moderate</span>
-                    <span>High</span>
-                  </div>
-                </>
-              ) : layer === "Origins" ? (
-                "Black · measured inputs (TID 10–17 and 44). Other areas may be inferred or mixed."
-              ) : region ? (
-                <>
-                  <b>{species?.name || "Observed marine life"}</b>
-                  <div className="dots">
-                    {Array.from(new Set(visible.map((t) => t.group))).map(
-                      (g) => (
-                        <span key={g}>
-                          <i style={{ background: pigments[g] }} />
-                          {g}
-                        </span>
-                      ),
-                    )}
-                    {visible.length > 1 && (
-                      <span>
-                        <i style={{ background: "white" }} />
-                        Mixed
-                      </span>
-                    )}
-                  </div>
-                  Marker size shows records grouped on screen.
-                </>
-              ) : (
-                "Two study regions · select a pin to explore"
-              )}
-            </div>
-          )}
-        </section>
+        </div>
         <button
           type="button"
           className="mobile filters glass"
           onClick={() => {
+            play(false);
             showCredits(false);
             open(true);
           }}
@@ -649,13 +767,40 @@ function Guide({ meta, region, revision }: Data) {
 }
 export async function explore() {
   const data = await openSite(site);
+  const year = params.has("through") ? Number(params.get("through")) : null;
+  const axis = calendar(data.region?.rows ?? []);
+  if (
+    year !== null &&
+    (!Number.isInteger(year) || year < axis.first || year > axis.last)
+  ) {
+    return (
+      <div className="loading">
+        <h2>Observation year unavailable</h2>
+        <a href={`?explore=${site}&snapshot=${data.revision}`}>
+          Open the field guide
+        </a>
+      </div>
+    );
+  }
+  const group = params.get("group") || "All";
+  const term = params.get("q") || "";
   const target = params.get("taxon"),
     record = params.get("record");
   if (
     (target && !data.region?.taxa.some((t) => String(t.id) === target)) ||
     (record &&
       !data.region?.rows.some(
-        (r) => r.id === record && (!target || String(r.taxon) === target),
+        (r) =>
+          through(r, year) &&
+          r.id === record &&
+          (target
+            ? String(r.taxon) === target
+            : data.region?.taxa.some(
+                (t) =>
+                  t.id === r.taxon &&
+                  (group === "All" || group === t.group) &&
+                  match(t, term),
+              )),
       ))
   )
     return (
@@ -667,5 +812,5 @@ export async function explore() {
       </div>
     );
 
-  return <Guide {...data} />;
+  return <Guide {...data} axis={axis} />;
 }

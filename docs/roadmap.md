@@ -48,7 +48,7 @@ Each box is an independently verifiable ticket. Dependencies appear in parenthes
 - [ ] **D02 · Sound map · M** (B04). Add ONC station, recording details and accessible opt-in playback if licensed. Verify unavailable audio and muted state. Track metadata-only access separately from playback readiness.
 - [x] **D03 · Notebook · M** (A07). Save areas, hypotheses, record IDs, source versions and notes locally. Export and reimport a versioned investigation. Verify offline persistence, migration, missing release handling and explicit sharing.
 - [ ] **D04 · Frontier Finder · L** (B02–B05, D03). Rank selected ocean cells by a user-selected metric such as time since latest survey or fewest distinct visits within a habitat. Show scope, exclusions, tie rules, grid sensitivity and record links. Save candidates as questions. Test that unavailable coverage cannot rank first.
-- [ ] **D05 · Time machine · M** (B02, D03). Animate accumulation of dated records and survey visits, separate publication from observation dates and expose effort changes. Test that an increase in observations is never described as population growth.
+- [x] **D05 · Time machine · M** (B02, D03). Animate accumulation of dated records and survey visits, separate publication from observation dates and expose effort changes. Test that an increase in observations is never described as population growth.
 - [ ] **D06 · Source readiness · M** (B05, C04, D01–D05). Run live smoke tests for all ten providers and Ifremer. Maintain a ledger for verified data, link-only, credentials pending, rights pending and failed integrations. Record all remaining gaps. Only claim full data integration when each intended artifact has passed its live gate.
 
 ## E · Scale and future experiments

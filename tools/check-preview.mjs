@@ -93,6 +93,19 @@ try {
     ).toBeVisible();
     console.log("Loaded", url);
   }
+  for (const [site, records, visits] of [
+    ["lion", "1,442", "288"],
+    ["monterey", "20,656", "1,071"],
+  ]) {
+    await page.goto(base + "?explore=" + site + "&through=2009");
+    const stats = page.locator(".timeStats b");
+    await expect(stats).toHaveText(
+      site === "lion" ? ["1,083", "115"] : ["15,947", "910"],
+    );
+    await page.getByRole("slider", { name: "Observation year" }).press("End");
+    await expect(stats).toHaveText([records, visits]);
+    console.log("Verified observation years and event counts", site);
+  }
   await page.goto(base + "?view=expedition");
   await page.setViewportSize({ width: 320, height: 740 });
   const launch = page.getByRole("button", { name: "Notebook" });
