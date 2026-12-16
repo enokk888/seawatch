@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   Waves,
+  ArrowDownToLine,
   Globe2,
   Map as MapIcon,
   Fish,
@@ -165,6 +166,10 @@ function Guide({ meta, region, revision }: Data) {
           >
             <Fish />
             Life
+          </a>
+          <a href="?view=dive">
+            <ArrowDownToLine />
+            Dive
           </a>
           <button
             type="button"

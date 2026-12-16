@@ -17,6 +17,7 @@ import {
   SlidersHorizontal,
   Table2,
   Waves,
+  ArrowDownToLine,
   Globe2,
   Fish,
   X,
@@ -255,6 +256,10 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
           <a href="?explore=lion">
             <Fish />
             Life
+          </a>
+          <a href="?view=dive">
+            <ArrowDownToLine />
+            Dive
           </a>
           {["Atlas", "Observations", "Sources"].map((name, i) => (
             <button
@@ -829,7 +834,24 @@ root.render(
     {params.has("explore") ? "Loading the atlas…" : "Loading the canyon…"}
   </div>,
 );
-if (params.has("explore")) {
+if (params.get("view") === "dive") {
+  Promise.all([load(), import("./dive/Dive")])
+    .then(([pack, m]) => m.dive(pack))
+    .then((view) => root.render(view))
+    .catch(() =>
+      root.render(
+        <div className="loading">
+          <Waves />
+          <h2>Dive unavailable</h2>
+          <p>
+            Check the canyon and water releases. Run pnpm data:pilot and pnpm
+            data:dive locally.
+          </p>
+          <a href="/">Return to canyon</a>
+        </div>,
+      ),
+    );
+} else if (params.has("explore")) {
   import("./life/Explore")
     .then((m) => m.explore())
     .then((view) => root.render(view))

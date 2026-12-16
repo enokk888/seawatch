@@ -10,11 +10,13 @@
     "test:e2e": "playwright test",
     "data:pilot": "python3 -m pipelines.seawatch",
     "format": "prettier --write apps/web/src packages tests *.ts *.json",
-    "data:life": "python3 -m pipelines.seawatch.life"
+    "data:life": "python3 -m pipelines.seawatch.life",
+    "data:dive": "data/dive/env/bin/python -m pipelines.seawatch.dive"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "5.3.2",
     "@fontsource/ibm-plex-mono": "5.3.2",
+    "geographiclib-geodesic": "2.2.0",
     "lucide-react": "1.92.0",
     "proj4": "2.23.0",
     "react": "^19.3.1",

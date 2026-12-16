@@ -17,6 +17,20 @@ pnpm dev
 
 Open the local address printed by Vite. The first command for data retrieves pinned SEANOE and CEDA extracts. The second builds the World and Life views from WoRMS, OBIS, NOAA, GEBCO and EMODnet. Allow several minutes for downloads. Each importer caches files under the ignored data directory. No API tokens or database are needed. A checksum failure stops the import. To use a downloaded original CSV run `python3 -m pipelines.seawatch --csv /path/to/canyon.csv`. For a clearly labelled offline demo run `python3 -m pipelines.seawatch --fixture` followed by `SYNTHETIC=1 pnpm dev`.
 
+## Add the Dive view
+
+After `pnpm data:pilot`, use Python 3.13 for the scientific importer and run these commands before starting Vite or building the static preview.
+
+```sh
+python3.13 -m venv data/dive/env
+data/dive/env/bin/python -m pip install -r pipelines/requirements-dive.txt
+pnpm data:dive
+```
+
+Open `/?view=dive`. Choose an Argo float and cycle to match the model day, then change the day to compare offsets. Use Draw line and place two endpoints or open Endpoint coordinates. Move along the section with the distance slider and descend through the sampled levels. The CSV contains the seabed and nearby survey rows. Sources & methods links the water data separately. See [coverage, methods and checks](docs/decisions/004-dive.md).
+
+For an offline Dive demo also run `python3 -m pipelines.seawatch.dive --fixture` before starting the synthetic server.
+
 ## Explore
 
 - **World** opens an orthographic globe. Drag or use arrow keys to rotate it. Pick an expedition pin, switch to flat relief to pan and zoom, or view the global GEBCO measurement mask in Origins.
