@@ -1,0 +1,440 @@
+.acoustic {
+  height: 100dvh;
+  overflow: auto;
+  background:
+    radial-gradient(ellipse at 30% 0%, #103346, transparent 58%), #061621;
+  color: #ecf6fb;
+}
+.acoustic header {
+  gap: 26px;
+}
+.acoustic header a,
+.acEyebrow,
+.acTime,
+.acControls,
+.acSpectrumKey,
+.acKey {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.acoustic header a {
+  margin-left: auto;
+  font-weight: 650;
+}
+.acoustic .share {
+  margin-left: 0;
+}
+.acoustic main {
+  height: auto;
+  max-width: 1360px;
+  margin: auto;
+  padding: 30px 4vw 50px;
+  display: block;
+}
+.acEyebrow {
+  font:
+    12px "IBM Plex Mono",
+    monospace;
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+  color: var(--cyan);
+}
+.acoustic h1 {
+  font-size: clamp(28px, 3vw, 40px);
+  margin: 7px 0;
+  letter-spacing: -1.3px;
+}
+.acoustic p {
+  font-size: 14px;
+  line-height: 1.55;
+  color: #b8cdda;
+  margin: 6px 0;
+}
+.acLayout {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 24px;
+  margin-top: 24px;
+}
+.acLayout section {
+  min-width: 0;
+}
+.acCoast {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1600/1024;
+  overflow: hidden;
+  border-radius: 16px;
+  border: 1px solid #335164;
+  background: #0a2331;
+}
+.acCoast img {
+  width: 100%;
+  height: 100%;
+  filter: brightness(0.63) saturate(0.9);
+}
+.acCoast button,
+.acList b {
+  display: grid;
+  place-items: center;
+  border: 1px solid #d5faff;
+  background: #071e2e;
+  border-radius: 50%;
+  font:
+    600 14px "IBM Plex Mono",
+    monospace;
+}
+.acCoast button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 44px;
+  height: 44px;
+  box-shadow: 0 3px 12px #0007;
+}
+.acCoast button[aria-pressed="true"],
+.acList button[aria-pressed="true"] b {
+  color: #05212a;
+  background: var(--cyan);
+  border-color: #b1fff3;
+  box-shadow:
+    0 0 0 6px #68e0ce44,
+    0 0 0 13px #68e0ce22;
+}
+.acCoast > span {
+  position: absolute;
+  bottom: 10px;
+  left: 12px;
+  padding: 5px 8px;
+  color: #d4ede8;
+  background: #041823df;
+  border-radius: 5px;
+  font-size: 11px;
+}
+.acList {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 14px 0;
+}
+.acList button {
+  padding: 14px;
+  min-height: 76px;
+  text-align: left;
+  background: #0b2231;
+  border: 1px solid #254150;
+  border-radius: 10px;
+  font-size: 13px;
+  gap: 12px;
+}
+.acList button[aria-pressed="true"] {
+  background: #10343c;
+  border-color: var(--cyan);
+}
+.acList b {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-color: #446476;
+}
+.acList button[aria-pressed="true"] b {
+  box-shadow: none;
+}
+.acList svg {
+  margin-left: auto;
+  color: var(--cyan);
+}
+.acList small,
+.acCredit small {
+  display: block;
+  color: #a6c1d1;
+  font-size: 12px;
+  margin: 4px 0 0;
+  line-height: 1.45;
+}
+.acoustic .acNote {
+  font-size: 12px;
+  color: #9eb9c8;
+}
+.acEvidence {
+  background: #0b212e;
+  border: 1px solid #264251;
+  border-radius: 16px;
+  padding: 24px;
+}
+.acEvidence h2 {
+  font-size: 25px;
+  margin: 9px 0 3px;
+  letter-spacing: -0.6px;
+}
+.acTime,
+.acKey,
+.acControls code {
+  font:
+    12px "IBM Plex Mono",
+    monospace;
+  color: #c1d6e0;
+  justify-content: space-between;
+}
+.acTime {
+  margin: 21px 0 10px;
+}
+.acTime b {
+  color: var(--cyan);
+  font-weight: 500;
+}
+.acSpec {
+  position: relative;
+  display: grid;
+  grid-template-columns: 45px 1fr;
+}
+.acSpec > div:first-child {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  color: #a5c2d1;
+  font:
+    11px "IBM Plex Mono",
+    monospace;
+}
+.acPlot {
+  position: relative;
+  height: clamp(140px, 18vh, 210px);
+  display: grid;
+  place-items: center;
+  background: #041420;
+  border: 1px solid #345365;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.acPlot img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+}
+.acPlot i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #ffe19b;
+  box-shadow: 0 0 5px #000;
+}
+.acSpec input {
+  grid-column: 2;
+  width: calc(100% + 14px);
+  margin: -8px -7px -9px;
+  height: 34px;
+  padding: 0;
+  accent-color: #ffe19b;
+  cursor: pointer;
+  z-index: 1;
+}
+.acKey {
+  margin: 3px 0 0 45px;
+  color: #a5c2d1;
+  font-size: 11px;
+}
+.acControls {
+  margin-top: 16px;
+  gap: 12px;
+}
+.acControls button {
+  min-height: 44px;
+  padding: 0 12px;
+  justify-content: center;
+  border: 1px solid #355667;
+  border-radius: 9px;
+  font-size: 14px;
+}
+.acControls .acPlay {
+  color: #031d2b;
+  background: var(--cyan);
+  min-width: 98px;
+}
+.acControls code {
+  margin-left: auto;
+}
+.acEvidence .acStatus {
+  font-size: 12px;
+  color: #a5c2d1;
+}
+.acEvidence .warning {
+  color: #ffdc95;
+}
+.acEvidence .acDescribe {
+  margin-top: 17px;
+  color: #ecf4ff;
+}
+.acSpectrumKey {
+  color: #b4cad8;
+  font-size: 11px;
+  margin: 9px 0 0;
+}
+.acSpectrumKey i {
+  height: 7px;
+  width: 96px;
+  background: linear-gradient(
+    to right,
+    #041120,
+    #0e234b,
+    #2e4691,
+    #13aab3,
+    #70ebcb,
+    #ffd877
+  );
+  border-radius: 3px;
+}
+.acCredit {
+  border-top: 1px solid #284353;
+  margin-top: 18px;
+  padding-top: 5px;
+  overflow-wrap: anywhere;
+}
+.acCredit > a,
+.acCredit summary {
+  display: block;
+  font-weight: 650;
+  font-size: 13px;
+  margin-top: 12px;
+  color: var(--cyan);
+}
+.acCredit svg {
+  height: 14px;
+}
+.acCredit summary {
+  display: list-item;
+  cursor: pointer;
+  padding: 7px 0;
+}
+.acCredit p {
+  font-size: 13px;
+}
+.acEmpty {
+  margin: 22px 0;
+  padding: 24px;
+  background: #081b27;
+  border-radius: 10px;
+}
+.acEmpty h3 {
+  margin: 4px 0;
+}
+@media (max-width: 1050px) {
+  .acoustic main {
+    padding-inline: 20px;
+  }
+  .acLayout {
+    grid-template-columns: 1fr 1.1fr;
+    gap: 16px;
+  }
+  .acList button {
+    padding: 10px;
+    gap: 8px;
+  }
+  .acList button svg {
+    display: none;
+  }
+  .acEvidence {
+    padding: 17px;
+  }
+}
+@media (max-width: 800px) {
+  .acLayout {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    margin-top: 15px;
+  }
+  .acoustic main {
+    padding: 18px 12px 40px;
+    max-width: 620px;
+  }
+  .acoustic header {
+    height: 62px;
+    padding: 0 12px;
+    gap: 12px;
+    flex-wrap: nowrap;
+  }
+  .acoustic .brand {
+    gap: 7px;
+    font-size: 18px;
+  }
+  .acoustic .brand svg {
+    width: 24px;
+  }
+  .acoustic header a {
+    font-size: 13px;
+    gap: 5px;
+  }
+  .acoustic .share {
+    padding: 6px 9px;
+  }
+  .acEyebrow {
+    letter-spacing: 0.6px;
+    font-size: 11px;
+  }
+  .acList {
+    gap: 7px;
+    margin: 9px 0;
+  }
+  .acList button {
+    min-height: 62px;
+    font-size: 12px;
+  }
+  .acList small {
+    font-size: 10px;
+  }
+  .acList b {
+    height: 23px;
+    width: 23px;
+    font-size: 12px;
+  }
+  .acControls {
+    gap: 6px;
+  }
+  .acControls button {
+    font-size: 13px;
+    gap: 5px;
+    padding: 0 8px;
+  }
+  .acControls .acPlay {
+    min-width: 78px;
+  }
+  .acTime,
+  .acControls code {
+    font-size: 11px;
+  }
+  .acoustic .acNote {
+    font-size: 11px;
+    margin-bottom: 9px;
+  }
+}
+@media (max-width: 370px) {
+  .acoustic .brand svg,
+  .acoustic header a svg {
+    display: none;
+  }
+  .acEvidence {
+    padding: 12px;
+  }
+  .acTime {
+    font-size: 10px;
+  }
+  .acList button {
+    padding: 6px;
+  }
+  .acCoast button {
+    width: 36px;
+    height: 36px;
+  }
+  .acSpectrumKey i {
+    width: 54px;
+  }
+}
+.acLayout section[tabindex] {
+  scroll-margin-top: 12px;
+}
+.acLayout section[tabindex]:focus-visible {
+  outline: 2px solid #ffc379;
+  border-radius: 16px;
+}

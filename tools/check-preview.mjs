@@ -110,6 +110,33 @@ try {
   console.log(
     "Verified gazetteer, GEBCO signed sample and source type, reload and flat contours",
   );
+  await page.goto(base + "?view=sound");
+  for (const name of [
+    "Folger Deep",
+    "ODP 1364A",
+    "Strait of Georgia Central",
+  ]) {
+    await page.getByRole("button", { name: "Map · " + name }).click();
+    const audio = page.locator("audio");
+    await expect(page.getByRole("heading", { name })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Play", exact: true }),
+    ).toBeEnabled();
+    await expect(audio).toHaveJSProperty("muted", true);
+    await expect(audio).toHaveJSProperty("paused", true);
+    await expect(audio).toHaveJSProperty("duration", 15);
+    await expect(audio).toHaveJSProperty("playbackRate", 1);
+    await expect(page.locator(".acPlot img")).toBeVisible();
+    await page.getByRole("button", { name: "Play", exact: true }).click();
+    await expect
+      .poll(() => audio.evaluate((a) => a.currentTime))
+      .toBeGreaterThan(0.1);
+  }
+  await page.getByRole("button", { name: "Map · Upper Slope South" }).click();
+  await expect(page.locator("audio")).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByText("Station metadata only")).toBeVisible();
+  console.log("Verified three muted recordings and a metadata-only deployment");
   for (const [site, records, visits] of [
     ["lion", "1,442", "288"],
     ["monterey", "20,656", "1,071"],

@@ -11,6 +11,7 @@
     "data:pilot": "python3 -m pipelines.seawatch",
     "format": "prettier --write apps/web/src packages tests *.ts *.json",
     "data:life": "python3 -m pipelines.seawatch.life",
+    "data:sound": "data/dive/env/bin/python -m pipelines.seawatch.sound",
     "data:dive": "data/dive/env/bin/python -m pipelines.seawatch.dive"
   },
   "dependencies": {

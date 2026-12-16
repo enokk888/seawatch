@@ -18,7 +18,7 @@ def bundle():
         return json.loads(path.read_bytes())
 
     def checked(folder, name, compressed=False):
-        if not re.fullmatch(r"[a-f0-9]{64}\.(bin|json|jpg|png)", name):
+        if not re.fullmatch(r"[a-f0-9]{64}\.(bin|json|jpg|png|wav)", name):
             raise ValueError(f"Unexpected asset name {name}")
         path = folder / name
         payload = path.read_bytes()
@@ -47,6 +47,16 @@ def bundle():
         checked(life, name)
     for name in guide["images"].values():
         checked(life, name)
+
+    sound = DIST / "sound"
+    index = read(checked(sound, read(sound / "latest.json")["file"]))
+    if index["synthetic"]:
+        raise ValueError("Build the real sound release")
+    checked(sound, index["coast"])
+    for station in index["stations"]:
+        if station["clip"]:
+            checked(sound, station["clip"]["wav"])
+            checked(sound, station["clip"]["spectrum"])
 
     OUT.parent.mkdir(exist_ok=True)
     tmp = OUT.with_suffix(".tmp")

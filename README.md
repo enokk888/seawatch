@@ -33,6 +33,16 @@ Choose **Immersive dive** above the map to descend at the section cursor. Scroll
 
 For an offline Dive demo also run `python3 -m pipelines.seawatch.dive --fixture` before starting the synthetic server.
 
+## Add the Ocean sound map
+
+Use the Python environment created for Dive above and install FFmpeg with ffprobe on PATH. The sound import uses NumPy from that environment, downloads three licensed FLAC files and builds the local listening excerpts, spectrograms and station map.
+
+```sh
+pnpm data:sound
+```
+
+Open `/?view=sound` or follow **Ocean sound map** from the canyon or World. Select a pin or station, choose **Play** and **Unmute**, then use the slider to seek. Station changes stop playback and restore mute. Three stations include 15-second excerpts and one shows deployment metadata only. See [licences, deployment links and processing](docs/decisions/011-sound.md).
+
 ## Explore
 
 - **[CALADU expedition log](docs/decisions/007-expedition-log.md)** opens from the canyon filters or `/?view=expedition`. Choose a July 2021 date, zoom to its survey points and follow the atlas link for individual records. On 15 July, the two sequence cards link to Ifremer report pages. Film rights and exact synchronization remain unverified.
@@ -77,7 +87,7 @@ node tools/check-preview.mjs
 
 Extract `output/seawatch-preview.zip` and serve the extracted directory with `python3 -m http.server 4195 --bind 127.0.0.1`. Open [the local atlas](http://127.0.0.1:4195/). Keep the ZIP local. The [pilot review](docs/decisions/006-pilot.md) covers the rollback exercise and limits of automated accessibility checks.
 
-Browser tests create their own synthetic pack in data/test. Run all three real data imports before building a complete preview. See [field guide provenance](docs/decisions/003-field-guides.md) for the selection rules, dates and limitations. Serve apps/web/dist from the root of a localhost or HTTPS origin for Web Crypto. Keep previous snapshot files when preserving older links. [Implementation notes](docs/decisions/001-regional-preview.md) describe scope and open pilot gates.
+Browser tests create their own synthetic pack in data/test. Run all four real data imports before building a complete preview. See [field guide provenance](docs/decisions/003-field-guides.md) for the selection rules, dates and limitations. Serve apps/web/dist from the root of a localhost or HTTPS origin for Web Crypto. Keep previous snapshot files when preserving older links. [Implementation notes](docs/decisions/001-regional-preview.md) describe scope and open pilot gates.
 
 ## First expedition
 

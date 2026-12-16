@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   History,
+  AudioLines,
   Waves,
   ArrowDownToLine,
   Globe2,
@@ -441,6 +442,14 @@ function Guide({
               ) : (
                 <p>{message}</p>
               )}
+              <a className="expedition" href="?view=sound">
+                <AudioLines />
+                <span>
+                  <b>Ocean sound map</b>
+                  <small>Pacific hydrophones · ONC</small>
+                </span>
+                <ChevronRight />
+              </a>
               <h2>Expeditions</h2>
               <p>
                 Pick a region to explore its recorded marine life. The rest of

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
   BookOpen,
+  AudioLines,
   CalendarDays,
   ChartNoAxesColumn,
   ChevronRight,
@@ -452,6 +453,13 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
                 <ChevronRight />
               </a>
             )}
+          {panel === "Atlas" && !selected && (
+            <a className="logLink" href="?view=sound">
+              <AudioLines />
+              Ocean sound map
+              <ChevronRight />
+            </a>
+          )}
           {pack.latest !== pack.revision && (
             <p className="warning" role="status">
               {pack.latest
@@ -1055,7 +1063,23 @@ root.render(
     {params.has("explore") ? "Loading the atlas…" : "Loading the canyon…"}
   </div>,
 );
-if (params.get("view") === "notebook") {
+if (params.get("view") === "sound") {
+  import("./sound/Sound")
+    .then((m) => m.sound())
+    .then((view) => root.render(view))
+    .catch(() =>
+      root.render(
+        <div className="loading">
+          <Waves />
+          <h1>Sound map unavailable</h1>
+          <p>
+            Check the station link or run <code>pnpm data:sound</code> locally.
+          </p>
+          <a href="?explore=world">Return to World</a>
+        </div>,
+      ),
+    );
+} else if (params.get("view") === "notebook") {
   document.title = "SeaWatch · Research notebook";
   import("./notebook/Notebook")
     .then(({ Notebook }) => root.render(<Notebook />))
