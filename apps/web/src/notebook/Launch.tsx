@@ -4,7 +4,13 @@ import type { Entry } from "../../../../packages/contracts/notebook";
 const Notebook = lazy(() =>
   import("./Notebook").then((m) => ({ default: m.Notebook })),
 );
-export function Launch({ capture }: { capture: () => Entry }) {
+export function Launch({
+  capture,
+  label = "Notebook",
+}: {
+  label?: string;
+  capture: () => Entry;
+}) {
   const [item, select] = useState<Entry>();
   const close = useCallback(() => select(undefined), []);
   const [error, warn] = useState(false);
@@ -13,7 +19,7 @@ export function Launch({ capture }: { capture: () => Entry }) {
       <button
         type="button"
         className="launchNotes"
-        aria-label="Notebook"
+        aria-label={label}
         title="Research notebook"
         onClick={() => {
           try {
@@ -25,7 +31,7 @@ export function Launch({ capture }: { capture: () => Entry }) {
         }}
       >
         <NotebookPen />
-        <span>Notebook</span>
+        <span>{label}</span>
       </button>
       {error && (
         <span role="alert">Cannot capture this view. Check filter length.</span>

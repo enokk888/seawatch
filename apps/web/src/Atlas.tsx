@@ -43,6 +43,7 @@ type Props = {
   layer: Layer;
   change: (l: Layer) => void;
   grid: number;
+  candidate?: string;
   cells: string[];
   compare: (key: string) => void;
 };
@@ -59,6 +60,7 @@ export function Atlas({
   change,
   grid,
   cells,
+  candidate,
   compare,
 }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -183,6 +185,24 @@ export function Atlas({
           }
         }
       }
+      if (candidate) {
+        const [i, j] = candidate.split(",").map(Number);
+        const [lon, lat] = utm.inverse([(i + 0.5) * grid, (j + 0.5) * grid]);
+        ctx.beginPath();
+        ctx.arc(
+          X(lon),
+          Y(lat),
+          Math.max(11, ((grid * scale) / 111000) * 0.76),
+          0,
+          Math.PI * 2,
+        );
+        ctx.strokeStyle = "#09212e";
+        ctx.lineWidth = 5;
+        ctx.stroke();
+        ctx.strokeStyle = "#ffca78";
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+      }
     } else {
       ctx.strokeStyle = "#032535";
       ctx.lineWidth = 0.85;
@@ -221,7 +241,19 @@ export function Atlas({
         ctx.stroke();
       }
     }
-  }, [surface, w, h, camera, symbols, selected, bins, layer, cells, grid]);
+  }, [
+    surface,
+    w,
+    h,
+    camera,
+    symbols,
+    selected,
+    bins,
+    layer,
+    cells,
+    grid,
+    candidate,
+  ]);
   function zoom(factor: number, p: Point = camera) {
     const z = Math.max(0.55, Math.min(25, camera.zoom * factor)),
       d = camera.zoom / z;

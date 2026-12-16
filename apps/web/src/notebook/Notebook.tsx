@@ -550,12 +550,14 @@ export function Notebook({
                 }}
               >
                 <Plus /> Add{" "}
-                {selection.record
-                  ? "observation"
-                  : selection.query.cruise === "CALADU_2021" &&
-                      selection.query.dive
-                    ? "dive"
-                    : "map view"}
+                {selection.query.frontier && selection.annotation
+                  ? "question"
+                  : selection.record
+                    ? "observation"
+                    : selection.query.cruise === "CALADU_2021" &&
+                        selection.query.dive
+                      ? "dive"
+                      : "map view"}
               </button>
             )}
           </div>

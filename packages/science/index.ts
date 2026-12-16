@@ -118,8 +118,23 @@ export function aggregate(rows: Row[], size: number) {
     if (group) group.push(r);
     else groups.set(key, [r]);
   }
-  const bins = new Map<string, ReturnType<typeof summarize>>();
-  for (const [key, group] of groups) bins.set(key, summarize(group));
+  const bins = new Map<
+    string,
+    ReturnType<typeof summarize> & { anchor: number | null }
+  >();
+  for (const [key, group] of groups) {
+    const stats = summarize(group);
+    let anchor: number | null = null;
+    for (const row of group) {
+      if (
+        row.status !== "review" &&
+        row.date === stats.latest &&
+        (anchor === null || row.id < anchor)
+      )
+        anchor = row.id;
+    }
+    bins.set(key, { ...stats, anchor });
+  }
   return bins;
 }
 export type Bins = ReturnType<typeof aggregate>;
@@ -150,6 +165,18 @@ export function validView(q: URLSearchParams, pack: Pack) {
     !q.has(key) || values.includes(q.get(key) ?? "");
   if (
     !allowed("layer", ["Relief", "Origins", "Coverage"]) ||
+    !allowed("frontier", ["oldest", "visits", "records"]) ||
+    !allowed("scope", ["picked"]) ||
+    (q.has("frontier") && q.get("layer") !== "Coverage") ||
+    (q.has("scope") && !q.has("frontier")) ||
+    (q.has("candidate") &&
+      (!q.has("frontier") ||
+        !/^\d+,\d+$/.test(q.get("candidate") ?? "") ||
+        !studyCell(
+          pack,
+          q.get("candidate") ?? "",
+          Number(q.get("grid") ?? 500),
+        ))) ||
     !allowed("grid", ["500", "1000"]) ||
     !allowed(
       "depth",

@@ -914,3 +914,87 @@ header.pilot .share {
     display: none;
   }
 }
+button.logLink {
+  width: 100%;
+  color: var(--cyan);
+}
+.frontier p,
+.frontier details,
+.frontier [role="status"] {
+  font-size: 12px;
+  line-height: 1.55;
+  color: #b1c9d2;
+  margin: 10px 0;
+}
+.frontier article {
+  border: 1px solid #29616b;
+  border-radius: 12px;
+  padding: 10px 13px 14px;
+  background: linear-gradient(145deg, #133844, #0f2736);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.frontier article b {
+  color: #ffca78;
+}
+.frontier article b:before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  vertical-align: -1px;
+  margin-right: 8px;
+}
+.candidates select {
+  min-width: 0;
+  margin: 0;
+  padding: 0 4px;
+  font-size: 12px;
+}
+.frontNumbers {
+  display: flex;
+  justify-content: space-between;
+  color: #b1c9d2;
+  font-size: 11px;
+  margin: 12px 0 2px;
+}
+.frontNumbers strong {
+  display: block;
+  font-size: 16px;
+  color: white;
+  font-variant-numeric: tabular-nums;
+}
+.frontier small {
+  border-top: 1px solid #325464;
+  margin-top: 3px;
+  padding-top: 10px;
+}
+.frontier small + p {
+  margin: 2px 0 14px;
+  color: #daeff6;
+}
+.frontier summary {
+  cursor: pointer;
+  padding: 9px 0;
+  color: var(--cyan);
+}
+.frontier .launchNotes {
+  margin-top: 12px;
+  background: var(--cyan);
+  color: #082732;
+  border-radius: 7px;
+  width: 100%;
+  height: 40px;
+}
+.frontier article > strong {
+  font-size: 15px;
+  letter-spacing: -0.2px;
+  line-height: 1.4;
+}
+.frontier .candidates select {
+  text-align: center;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}

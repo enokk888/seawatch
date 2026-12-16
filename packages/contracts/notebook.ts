@@ -16,6 +16,12 @@ const query = z.strictObject({
   depth: z.enum(["all", "known", "shallow", "mid", "deep", "floor", "unknown"]),
   show: z.array(observation.shape.status).max(3),
   grid: z.union([z.literal(500), z.literal(1000)]),
+  frontier: z.enum(["oldest", "visits", "records"]).optional(),
+  scope: z.literal("picked").optional(),
+  candidate: z
+    .string()
+    .regex(/^\d{1,8},\d{1,8}$/)
+    .optional(),
   cells: z.array(z.string().regex(/^\d{1,8},\d{1,8}$/)).max(2),
 });
 const count = z.int().nonnegative();

@@ -21,6 +21,7 @@ import {
   ArrowDownToLine,
   Globe2,
   Fish,
+  Radar,
   X,
 } from "lucide-react";
 import "@fontsource-variable/manrope";
@@ -32,9 +33,12 @@ import {
   type Row,
   type Status,
 } from "../../../packages/contracts";
+import { Frontiers, useFrontiers } from "./Frontiers";
+import type { Metric } from "../../../packages/science/frontier";
 import { Depth } from "./Depth";
 import { useCoverage } from "./useCoverage";
 import {
+  utm,
   depthBands,
   matchesDepth,
   validView,
@@ -136,7 +140,7 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
   const [group, setGroup] = useState<Row[]>([]);
   const [id, choose] = useState(Number(params.get("id")));
   const [panel, show] = useState("Atlas"),
-    [drawer, open] = useState(params.has("id")),
+    [drawer, open] = useState(params.has("id") || params.has("frontier")),
     [page, paginate] = useState(0);
   const [grid, resolution] = useState(
     params.get("grid") === "1000" ? 1000 : 500,
@@ -185,6 +189,32 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
     [filtered],
   );
   const bins = useCoverage(rows, grid, layer === "Coverage");
+  const [ranking, rank] = useState<Metric | null>(
+    params.get("frontier") as Metric | null,
+  );
+  const [picked, scope] = useState(params.has("scope"));
+  const [candidate, pick] = useState(params.get("candidate"));
+  const metric = layer === "Coverage" ? ranking : null;
+  const front = useFrontiers(
+    pack,
+    rows,
+    bins,
+    grid,
+    metric,
+    picked ? cells : undefined,
+    candidate,
+  );
+  const current = front.item?.key;
+  function centered(key: string) {
+    const [i, j] = key.split(",").map(Number);
+    const [lon, lat] = utm.inverse([(i + 0.5) * grid, (j + 0.5) * grid]);
+    return { lon, lat, zoom: grid === 500 ? 3 : 1.6 };
+  }
+  function locate(key: string) {
+    pick(key);
+    move(centered(key));
+    if (small) dismiss();
+  }
   const comparisons = cells.map((c) => bins?.get(c) ?? summarize([]));
   useEffect(() => {
     paginate(0);
@@ -204,6 +234,11 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
       layer,
       grid: String(grid),
     });
+    if (metric) {
+      q.set("frontier", metric);
+      if (picked) q.set("scope", "picked");
+      if (current) q.set("candidate", current);
+    }
     if (selected) q.set("id", String(selected.id));
     for (const c of cells) q.append("cell", c);
     history.replaceState(null, "", `?${q}`);
@@ -218,6 +253,9 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
     grid,
     cells,
     selected,
+    metric,
+    picked,
+    current,
     band,
   ]);
   const [small, resize] = useState(
@@ -265,14 +303,19 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
       else document.querySelector("canvas")?.focus();
     });
   }
+  const fromFrontier = useRef<number | null>(null);
   function closeRecord() {
     choose(0);
-    if (fromList.current !== null) {
+    if (fromFrontier.current === id && ranking) {
+      change("Coverage");
+      focusPanel();
+    } else if (fromList.current !== null) {
       show("Observations");
       focusPanel(`#record-${fromList.current}`);
     } else if (overlay) dismiss();
     else if (returnTo.current?.tagName === "CANVAS") returnTo.current.focus();
     else focusPanel();
+    fromFrontier.current = null;
     fromList.current = null;
   }
   useEffect(() => {
@@ -285,6 +328,39 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
     document.addEventListener("keydown", handleEscape);
     return () => document.removeEventListener("keydown", handleEscape);
   });
+  function snapshot(center?: Camera) {
+    const view = center ?? camera;
+    const canvas = document.querySelector(".map canvas");
+    return capture(
+      pack,
+      {
+        x: view.lon,
+        y: view.lat,
+        z: view.zoom,
+        layer,
+        cruise,
+        year,
+        dive: query,
+        depth: band.id,
+        show: active,
+        grid: grid === 1000 ? 1000 : 500,
+        cells,
+        ...(metric
+          ? {
+              frontier: metric,
+              ...(current ? { candidate: current } : {}),
+              ...(picked ? { scope: "picked" as const } : {}),
+            }
+          : {}),
+      },
+      rows,
+      selected ? `Observation #${selected.id}` : `${layer} · ${coords(view)}`,
+      selected,
+      canvas
+        ? visibleArea(view, canvas.clientWidth, canvas.clientHeight, rows)
+        : null,
+    );
+  }
   function reset() {
     setCruise("");
     setYear("");
@@ -359,40 +435,7 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
             </button>
           ))}
         </nav>
-        <Launch
-          capture={() => {
-            const canvas = document.querySelector(".map canvas");
-            return capture(
-              pack,
-              {
-                x: camera.lon,
-                y: camera.lat,
-                z: camera.zoom,
-                layer,
-                cruise,
-                year,
-                dive: query,
-                depth: band.id,
-                show: active,
-                grid: grid === 1000 ? 1000 : 500,
-                cells,
-              },
-              rows,
-              selected
-                ? `Observation #${selected.id}`
-                : `${layer} · ${coords(camera)}`,
-              selected,
-              canvas
-                ? visibleArea(
-                    camera,
-                    canvas.clientWidth,
-                    canvas.clientHeight,
-                    rows,
-                  )
-                : null,
-            );
-          }}
-        />
+        <Launch capture={snapshot} />
         <button
           type="button"
           className="share"
@@ -441,7 +484,23 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
             </span>
           </div>
           {pack.synthetic && <p className="warning">Synthetic demo data</p>}
+          {panel === "Atlas" && !selected && !metric && (
+            <button
+              className="logLink"
+              type="button"
+              onClick={() => {
+                rank("oldest");
+                change("Coverage");
+                focusPanel();
+              }}
+            >
+              <Radar />
+              Frontier Finder
+              <ChevronRight />
+            </button>
+          )}
           {panel === "Atlas" &&
+            !metric &&
             !selected &&
             cruises.includes("CALADU_2021") && (
               <a
@@ -453,7 +512,7 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
                 <ChevronRight />
               </a>
             )}
-          {panel === "Atlas" && !selected && (
+          {panel === "Atlas" && !metric && !selected && (
             <a className="logLink" href="?view=sound">
               <AudioLines />
               Ocean sound map
@@ -578,12 +637,13 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
                 {layer === "Coverage" && (
                   <section>
                     <div className="spread">
-                      <h2>Compare cells</h2>
+                      <h2>{metric ? "Frontier Finder" : "Compare cells"}</h2>
                       <select
                         aria-label="Cell size"
                         value={grid}
                         onChange={(e) => {
                           resolution(+e.target.value);
+                          pick(null);
                           setCells([]);
                         }}
                       >
@@ -591,47 +651,90 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
                         <option value="1000">1 km</option>
                       </select>
                     </div>
-                    <p>
-                      Pick two grid cells or focus the map and use arrows and
-                      Enter. Empty cells have no matching observations under the
-                      current filters. Select a cell again to clear it. Counts
-                      apply to sampled points only.
-                    </p>
-                    <div aria-live="polite" aria-atomic="true">
-                      {comparisons.map((c, i) => (
-                        <div className="comparison" key={cells[i]}>
-                          <b>
-                            {i ? "B" : "A"} · {cells[i]}
-                          </b>
-                          <br />
-                          {bins === null
-                            ? "Unavailable"
-                            : !bins
-                              ? "Computing…"
-                              : !c.records
-                                ? "No matching records"
-                                : c.records === c.review
-                                  ? "Review only"
-                                  : c.events +
-                                    " dives · " +
-                                    c.detected +
-                                    " with detections"}
-                          {bins && c.records > 0 && (
-                            <small>
-                              {fmt(c.records)} records · {c.review} in review
+                    {metric ? (
+                      <>
+                        <button
+                          className="link"
+                          type="button"
+                          onClick={() => {
+                            rank(null);
+                            focusPanel();
+                          }}
+                        >
+                          Back to cell comparison
+                        </button>
+                        <Frontiers
+                          data={front}
+                          metric={metric}
+                          grid={grid}
+                          picked={picked}
+                          setMetric={(m) => {
+                            rank(m);
+                            pick(null);
+                          }}
+                          setScope={(v) => {
+                            scope(v);
+                            pick(null);
+                          }}
+                          focus={locate}
+                          inspect={(r) => {
+                            fromFrontier.current = r.id;
+                            fromList.current = null;
+                            select(r);
+                            change("Relief");
+                            move({ lon: r.lon, lat: r.lat, zoom: 3 });
+                          }}
+                          snapshot={() =>
+                            snapshot(current ? centered(current) : undefined)
+                          }
+                        />
+                      </>
+                    ) : (
+                      <>
+                        <p>
+                          Pick two grid cells or focus the map and use arrows
+                          and Enter. Empty cells have no matching observations
+                          under the current filters. Select a cell again to
+                          clear it. Counts apply to sampled points only.
+                        </p>
+                        <div aria-live="polite" aria-atomic="true">
+                          {comparisons.map((c, i) => (
+                            <div className="comparison" key={cells[i]}>
+                              <b>
+                                {i ? "B" : "A"} · {cells[i]}
+                              </b>
                               <br />
-                              {fmt(c.missing)} without depth
-                              {c.latest && (
-                                <>
+                              {bins === null
+                                ? "Unavailable"
+                                : !bins
+                                  ? "Computing…"
+                                  : !c.records
+                                    ? "No matching records"
+                                    : c.records === c.review
+                                      ? "Review only"
+                                      : c.events +
+                                        " dives · " +
+                                        c.detected +
+                                        " with detections"}
+                              {bins && c.records > 0 && (
+                                <small>
+                                  {fmt(c.records)} records · {c.review} in
+                                  review
                                   <br />
-                                  Latest accepted · {c.latest}
-                                </>
+                                  {fmt(c.missing)} without depth
+                                  {c.latest && (
+                                    <>
+                                      <br />
+                                      Latest accepted · {c.latest}
+                                    </>
+                                  )}
+                                </small>
                               )}
-                            </small>
-                          )}
+                            </div>
+                          ))}
                         </div>
-                      ))}
-                    </div>
+                      </>
+                    )}
                   </section>
                 )}
                 <section>
@@ -1025,6 +1128,7 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
             select(r[0], r);
           }}
           grid={grid}
+          candidate={current}
           cells={cells}
           compare={(k) => {
             setCells(
@@ -1047,8 +1151,12 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
           <SlidersHorizontal />
           {pack.latest !== pack.revision ? "Pinned snapshot · " : ""}
           {pack.synthetic ? "Synthetic demo · " : ""}
-          {layer === "Coverage" ? "Compare cells" : "Filters"} ·{" "}
-          {fmt(rows.length)}
+          {metric
+            ? "Frontier Finder"
+            : layer === "Coverage"
+              ? "Compare cells"
+              : "Filters"}{" "}
+          · {fmt(rows.length)}
         </button>
       </main>
     </>

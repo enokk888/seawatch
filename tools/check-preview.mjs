@@ -74,6 +74,20 @@ try {
   await expect(page.getByText("56, 57", { exact: true })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.locator("#record-56")).toBeFocused();
+  await page.goto(base + "?layer=Coverage&frontier=oldest");
+  await expect(page.getByLabel("Ranked cell")).toHaveValue("1065,9422");
+  await expect(page.locator(".frontier article b")).toHaveText("Rank 1 of 90");
+  await expect(page.locator(".frontNumbers strong")).toHaveText([
+    "1",
+    "945",
+    "2008-11-06",
+  ]);
+  await expect(page.locator(".frontier article")).toContainText(
+    "2 dives · 1096 accepted · 2008-11-07",
+  );
+  await page.getByRole("button", { name: "Next candidate" }).press("Enter");
+  await expect(page.getByLabel("Ranked cell")).not.toHaveValue("1065,9422");
+  console.log("Verified real 500 m frontier and 1 km sensitivity");
   await page.goto(base + "?view=expedition");
   await expect(page.locator(".dates button")).toHaveCount(8);
   await expect(page.locator(".lognotes > a")).toHaveCount(2);
