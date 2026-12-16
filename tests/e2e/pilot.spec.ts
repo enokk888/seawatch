@@ -140,3 +140,61 @@ test("retry keeps a pinned link intact and never swaps in the latest release", a
   await expect(page.getByText("Observation #1")).toBeVisible();
   await expect(page).toHaveURL(pinned);
 });
+
+test("first visit explains symbols and follows the current evidence by keyboard", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const start = page.getByRole("button", { name: "Start here" });
+  await start.press("Enter");
+  const guide = page.getByRole("dialog", { name: "Reading the canyon map" });
+  await expect(guide).toContainText("Synthetic demo");
+  await checkPage(page);
+  await page.keyboard.press("Escape");
+  await expect(start).toBeFocused();
+  await start.press("Enter");
+  await guide.getByRole("button", { name: /spot coral/ }).press("Enter");
+  await expect(
+    page.getByRole("heading", { name: "Observation #1" }),
+  ).toBeFocused();
+  await start.press("Enter");
+  await page.keyboard.press("Escape");
+  await expect(
+    page.getByRole("heading", { name: "Observation #1" }),
+  ).toBeVisible();
+  await page.goto("/?show=review");
+  await start.click();
+  await expect(guide).toContainText("No coral detections match");
+  await guide.getByRole("button", { name: /survey records/ }).click();
+  await expect(
+    page.getByText("Survey coverage", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText(/Try a surveyed/)).toHaveCount(0);
+});
+
+test("touch guide compares a detection with a gap and keeps both when filtered", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({
+    hasTouch: true,
+    viewport: { width: 320, height: 640 },
+  });
+  const page = await context.newPage();
+  await page.goto("/");
+  await page.getByRole("button", { name: "Start here" }).tap();
+  const guide = page.getByRole("dialog");
+  expect(await guide.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+  await guide.getByRole("button", { name: /survey records/ }).tap();
+  await page.getByText(/Try a surveyed/).tap();
+  const cells = page.locator(".comparison");
+  await expect(cells.first()).toContainText("1 with detections");
+  await expect(cells.last()).toContainText("No records in this release");
+  await page.getByLabel("Dive ID").fill("Fixture 2");
+  await expect(cells.first()).toContainText("hidden by filters");
+  await expect(cells.last()).toContainText("No records in this release");
+  await page.getByRole("button", { name: "Clear comparison" }).tap();
+  await expect(cells).toHaveCount(0);
+  await context.close();
+});

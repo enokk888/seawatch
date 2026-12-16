@@ -20,6 +20,7 @@ import {
   type Point,
   type Bins,
 } from "../../../packages/science";
+import { MapGuide } from "./MapGuide";
 import { relief } from "./terrain";
 export type Camera = Point & { zoom: number };
 export const home = { lon: 3.443, lat: 42.537, zoom: 1 };
@@ -32,6 +33,10 @@ export const coords = (p: Point) =>
   `${p.lat.toFixed(4)}° N   ${p.lon.toFixed(4)}° E`;
 export type Layer = "Relief" | "Coverage" | "Origins";
 type Props = {
+  guide: Pick<
+    React.ComponentProps<typeof MapGuide>,
+    "inspect" | "compare" | "frontier" | "synthetic"
+  >;
   obscured: boolean;
   pack: Pack;
   bins: Bins | null | undefined;
@@ -48,6 +53,7 @@ type Props = {
   compare: (key: string) => void;
 };
 export function Atlas({
+  guide,
   obscured,
   pack,
   bins,
@@ -403,8 +409,24 @@ export function Atlas({
         </button>
       </div>
       <div className="legend glass">
+        <MapGuide {...guide} rows={rows} />
         {layer === "Relief" ? (
           <>
+            <div className="pointKey">
+              <strong>Lacaze-Duthiers Canyon</strong>
+              <div>
+                <i className="positive" />
+                Coral detected
+              </div>
+              <div>
+                <i className="absence" />
+                Neither coral reported
+              </div>
+              <div>
+                <i className="review" />
+                Needs review
+              </div>
+            </div>
             Seafloor depth <div className="bar" />
             <div className="spread">
               <span>0 m</span>

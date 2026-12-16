@@ -4,6 +4,8 @@ An ocean atlas for investigating what lives somewhere, how we know, and what the
 
 **Atlas preview** · Rotate the world globe, explore the Gulf of Lion and Monterey Bay field guides, or inspect the original Lacaze-Duthiers canyon surveys. The app combines the [SEANOE coral survey](https://doi.org/10.17882/105454) with shaded relief and source types derived from the [GEBCO Bathymetric Compilation Group 2026 (2026) GEBCO_2026 Grid](https://doi.org/10.5285/4f68d5c7-45eb-f999-e063-7086abc036fa). For research and exploration only. Unsuitable for navigation.
 
+**First visit** · Choose **Start here** in the canyon map key. Follow a coral detection, compare survey coverage, find a site to revisit or explore predicted habitats. For a usability session see the [walkthrough](docs/pilot-walkthrough.md) and [developer results](docs/decisions/015-first-visit.md).
+
 ## Run locally
 
 Requires Node 22.11+ (with TypeScript stripping), pnpm 10.31.0, Python 3.10+ and curl. From the repository root on macOS or Linux run

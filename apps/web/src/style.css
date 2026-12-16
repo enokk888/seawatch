@@ -1048,3 +1048,104 @@ button.logLink {
   min-height: 40px;
   font-weight: 650;
 }
+.startGuide {
+  width: 100%;
+  color: var(--cyan);
+  margin: -5px 0 7px;
+  min-height: 36px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.startGuide svg:last-child {
+  margin-left: auto;
+}
+.pointKey {
+  padding-bottom: 7px;
+  margin-bottom: 7px;
+  border-bottom: 1px solid var(--line);
+}
+.pointKey strong {
+  font-size: 11px;
+  letter-spacing: normal;
+  display: none;
+}
+.mapGuide {
+  background: var(--bg);
+  color: inherit;
+  font:
+    500 14px/1.55 "Manrope Variable",
+    sans-serif;
+  border: 1px solid #335865;
+  border-radius: 16px;
+  width: min(460px, 94vw);
+  max-height: 90dvh;
+  padding: 12px clamp(16px, 4vw, 26px);
+  overscroll-behavior: contain;
+}
+.mapGuide::backdrop {
+  background: #021018b5;
+}
+.mapGuide .spread button {
+  width: 44px;
+  height: 44px;
+  justify-content: center;
+}
+.mapGuide h2 {
+  font-size: 22px;
+  line-height: 1.2;
+  margin: 5px 0;
+}
+.mapGuide h3 {
+  margin-bottom: 6px;
+}
+.mapGuide ul {
+  list-style: none;
+  padding: 0;
+}
+.mapGuide li {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 6px 0;
+}
+.mapGuide > button,
+.mapGuide > a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  min-height: 46px;
+  padding: 8px 0;
+  width: 100%;
+  gap: 10px;
+  border-top: 1px solid var(--line);
+  color: var(--cyan);
+  font-weight: 700;
+}
+.rowExplanation {
+  padding: 10px;
+  background: #11323d;
+  border-left: 3px solid var(--cyan);
+}
+@media (max-width: 740px) {
+  .pointKey strong {
+    display: block;
+    margin-bottom: 4px;
+  }
+}
+@media (max-height: 700px) {
+  .pointKey div {
+    display: none;
+  }
+}
+@media (max-height: 500px) {
+  .pilot .legend {
+    bottom: 38px;
+    padding: 4px 8px;
+  }
+  .pilot .legend .pointKey,
+  .pilot .legend .bar,
+  .pilot .legend > .spread {
+    display: none;
+  }
+}

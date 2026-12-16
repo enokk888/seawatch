@@ -35,6 +35,7 @@ import type { Metric } from "../../../packages/science/frontier";
 import { Depth } from "./Depth";
 import { useCoverage } from "./useCoverage";
 import {
+  studyCell,
   utm,
   descriptions,
   lookup,
@@ -220,6 +221,23 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
     narrowed && layer === "Coverage" && !metric && cells.length > 0,
   );
   const reference = narrowed ? unfiltered : bins;
+  // Only suggest a blank neighbour when we have the full, unfiltered grid.
+  const example = useMemo(() => {
+    if (!bins || narrowed || cells.length || metric) return;
+    for (const [key, stats] of bins) {
+      if (!stats.detected || !studyCell(pack, key, grid)) continue;
+      const [x, y] = key.split(",").map(Number);
+      for (const neighbour of [
+        `${x + 1},${y}`,
+        `${x - 1},${y}`,
+        `${x},${y + 1}`,
+        `${x},${y - 1}`,
+      ]) {
+        if (!bins.has(neighbour) && studyCell(pack, neighbour, grid))
+          return [key, neighbour];
+      }
+    }
+  }, [bins, narrowed, cells, metric, pack, grid]);
   const comparisons = cells.map((key) => {
     const point = lookup(pack, centered(key));
     const stats = bins?.get(key) ?? summarize([]);
@@ -420,6 +438,13 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
     document.querySelector("aside")?.scrollTo(0, 0);
     if (name === "Atlas") choose(0);
   }
+  function openCoverage(mode: Metric | null) {
+    rank(mode);
+    change("Coverage");
+    show("Atlas");
+    choose(0);
+    reveal();
+  }
   const yearsLabel =
     years.length === 1 ? years[0] : `${years[0]} – ${years.at(-1)}`;
   return (
@@ -512,11 +537,7 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
             <button
               className="logLink"
               type="button"
-              onClick={() => {
-                rank("oldest");
-                change("Coverage");
-                focusPanel();
-              }}
+              onClick={() => openCoverage("oldest")}
             >
               <Radar />
               Frontier Finder
@@ -602,6 +623,12 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
                     Back to observations
                   </button>
                 )}
+                {selected.members.length > 1 && (
+                  <p className="rowExplanation">
+                    Original rows {selected.members.join(", ")} are identical.
+                    We count them once as observation #{selected.id}.
+                  </p>
+                )}
                 <p>{selected.description}</p>
                 {selected.status === "absence" && (
                   <p>
@@ -635,6 +662,10 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
                     </React.Fragment>
                   ))}
                 </dl>
+                <p>
+                  MADREP and LOPH are the two coral flags. A 1 means the survey
+                  recorded that coral. A 0 alone cannot prove absence.
+                </p>
                 <code>{coords(selected)}</code>
                 <p>
                   <a
@@ -716,11 +747,37 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
                     ) : (
                       <>
                         <p>
-                          Pick two grid cells or focus the map and use arrows
-                          and Enter. Empty cells have no matching observations
-                          under the current filters. Select a cell again to
-                          clear it. Counts apply to sampled points only.
+                          Pick two squares on the map, or focus the map and use
+                          the arrow keys and Enter. Select a square again to
+                          clear it. An empty square means no matching records.
+                          Coral could still live there.
                         </p>
+                        {example && (
+                          <button
+                            className="link"
+                            type="button"
+                            onClick={() => {
+                              setCells(example);
+                              move(centered(example[0]));
+                              focusPanel();
+                            }}
+                          >
+                            Try a surveyed square beside an empty one{" "}
+                            <ChevronRight />
+                          </button>
+                        )}
+                        {cells.length > 0 && (
+                          <button
+                            className="link"
+                            type="button"
+                            onClick={() => {
+                              setCells([]);
+                              focusPanel();
+                            }}
+                          >
+                            Clear comparison
+                          </button>
+                        )}
                         <div aria-live="polite" aria-atomic="true">
                           {comparisons.map((c, i) => (
                             <div className="comparison" key={cells[i]}>
@@ -737,13 +794,16 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
                                     : c.records === c.review
                                       ? "Review only"
                                       : c.events +
-                                        " dives · " +
+                                        (c.events === 1
+                                          ? " dive · "
+                                          : " dives · ") +
                                         c.detected +
                                         " with detections"}
                               {bins && c.records > 0 && (
                                 <small>
-                                  {fmt(c.records)} records · {c.review} in
-                                  review
+                                  {fmt(c.records)}{" "}
+                                  {c.records === 1 ? "record" : "records"} ·{" "}
+                                  {c.review} in review
                                   <br />
                                   {fmt(c.missing)} without depth
                                   {c.latest && (
@@ -1146,6 +1206,12 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
           </footer>
         </aside>
         <Atlas
+          guide={{
+            synthetic: pack.synthetic,
+            inspect: inspectRecord,
+            compare: () => openCoverage(null),
+            frontier: () => openCoverage("oldest"),
+          }}
           obscured={overlay}
           pack={pack}
           bins={bins}

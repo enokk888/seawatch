@@ -72,9 +72,24 @@ try {
     page.getByRole("heading", { name: "Observation #56" }),
   ).toBeVisible();
   await expect(page.getByText("56, 57", { exact: true })).toBeVisible();
+  await expect(page.locator(".rowExplanation")).toContainText(
+    "Original rows 56, 57 are identical",
+  );
   await page.keyboard.press("Escape");
   await expect(page.locator("#record-56")).toBeFocused();
-  await page.goto(base + "?layer=Coverage&frontier=oldest");
+  const start = page.getByRole("button", { name: "Start here" });
+  await start.click();
+  await page.getByRole("button", { name: /survey records/ }).click();
+  await page.getByText(/Try a surveyed/).click();
+  const compared = page.locator("aside .comparison");
+  await expect(compared.first()).toContainText("with detections");
+  await expect(compared.last()).toContainText("No records in this release");
+  await page.getByLabel("Dive ID").fill("R2K_P01");
+  await expect(compared.first()).toContainText("hidden by filters");
+  await expect(compared.last()).toContainText("No records in this release");
+  await page.goto(base);
+  await start.click();
+  await page.getByRole("button", { name: /sites could we revisit/ }).click();
   await expect(page.getByLabel("Ranked cell")).toHaveValue("1065,9422");
   await expect(page.locator(".frontier article b")).toHaveText("Rank 1 of 90");
   await expect(page.locator(".frontNumbers strong")).toHaveText([
@@ -85,6 +100,17 @@ try {
   await expect(page.locator(".frontier article")).toContainText(
     "2 dives · 1096 accepted · 2008-11-07",
   );
+  await page.getByRole("button", { name: "Save as question" }).click();
+  await page.getByLabel("Investigation title").fill("Pilot revisit");
+  await page.getByRole("button", { name: "Add question" }).click();
+  await page.getByRole("button", { name: "Save investigation" }).click();
+  await expect(page.getByText("Saved on this device.")).toBeVisible();
+  await page.getByRole("button", { name: /Open pinned map/ }).click();
+  await expect(page).toHaveURL(new RegExp("release=" + current.revision));
+  await expect(page.getByLabel("Ranked cell")).toHaveValue("1065,9422");
+  await page.getByRole("button", { name: /Latest record/ }).click();
+  await expect(page.locator(".detail")).toContainText("2008-11-06");
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Next candidate" }).press("Enter");
   await expect(page.getByLabel("Ranked cell")).not.toHaveValue("1065,9422");
   console.log("Verified real 500 m frontier and 1 km sensitivity");
@@ -107,7 +133,10 @@ try {
     ).toBeVisible();
     console.log("Loaded", url);
   }
-  await page.goto(base + "?explore=lion");
+  await page.goto(base);
+  await start.click();
+  await page.getByRole("link", { name: /habitats does the model/ }).click();
+  await expect(page.getByText("Predicted habitats · Key")).toBeVisible();
   for (const layer of ["Habitat", "Confidence"]) {
     await page.getByRole("button", { name: layer, exact: true }).click();
     await expect(page.locator(".mapstatus")).toHaveCount(0);
