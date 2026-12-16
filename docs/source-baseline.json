@@ -1,0 +1,41 @@
+{
+  "dive": "8419a147227fde80dd9b3edd0a951f84057dc7a7da9726da2d7e699653c473c1",
+  "life": {
+    "grid": "5d0079782faabb33bfff7073a5431c66869e2d3c0d070aa4c0771f2f37730a52",
+    "images": {
+      "confidence": "c0ee86bf2d6cfb28b12471daab9b8625f6dfb35f47610588911ce9829665bb11.png",
+      "habitat": "70742fad479b911a864c4e635f10d65b49d5b5b1751ce0d2a6e66240de867203.png",
+      "legend": "e6192f4f053c3cbe7cd83e9ea26dfde47d36d93f7de541ab4e8f502768ac9f98.png",
+      "lion": "4270d77a837254177686845e7b7c6d35b8d04332790e9ac0e8a74ec4bafcea07.png",
+      "monterey": "44b98e8fe215c7c3f01007dd77157ce9679eacfb8495c54a58c53f90fc6bac85.png",
+      "origins": "325a37ff1c5e37b94bed537c357a4e60fcc6207e32a7a92a4250f0f3ccb92bea.png",
+      "world": "9fd64f0881d928efb5f8090161f90f3f19cf1a9f0183ebea04e062c1d8d42fd2.jpg"
+    },
+    "lion": {
+      "accepted": 1447,
+      "creditsSha": "dd9bb3b1a2b6f3ec40a5fed81e9554241cd5a3f9ef7dec7658e5253fd37bd7b2",
+      "excluded": {
+        "outsideSelection": 1,
+        "rights": 4054
+      },
+      "raw": 5502,
+      "rowsSha": "85b22851ff70cb6c1f5bfa51ff0796703250990e0d9194cab71ccb7a3549534e",
+      "sources": 16,
+      "taxaSha": "cd8d92af251e4e2fd5d55895d7e603d618d8571a2e801252fb8612105e784efb"
+    },
+    "monterey": {
+      "accepted": 20656,
+      "creditsSha": "b62fa945d6b2ef83ade31e97e6ad6c76c17dbe4714afffa6b070415eebd7e295",
+      "excluded": {
+        "outsideSelection": 59894
+      },
+      "raw": 80550,
+      "rowsSha": "d5ee4fa5a610eb050de526ce8fc4ee936709fcd69bc0c5afabf010ffb38538a9",
+      "sources": 25,
+      "taxaSha": "1f46e94a7615a47d6d5723117009b797d58d67f2542e653dbd18c6e00b3c101d"
+    },
+    "places": "23d8fdfb384c559d0e0047cff8e0f3ebce528a20342f0e17151780c7c9579ca5"
+  },
+  "pilot": "357a5ec1975f7d5b96d7920a8c8b337bf119b6c9f41b21505deca922fc8a413a",
+  "sound": "3a766342202a87ba66f975d870e79561dbd03991466256f87dc47f2d569abf6d.json"
+}

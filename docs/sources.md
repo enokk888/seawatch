@@ -1,6 +1,6 @@
 # Source integration register
 
-All ten proposed providers and the Ifremer expedition material have a delivery ticket. Live integration results for the canyon are recorded in [decision 002](decisions/002-release-checks.md) and for the field guides in [decision 003](decisions/003-field-guides.md). The remaining rows are integration specifications based on provider documentation. Verify endpoints, current terms and sample payloads when starting each adapter.
+The [16 December 2026 readiness ledger](decisions/013-source-readiness.md) records the current live checks, remaining access gaps and changes against the [reviewed baseline](source-baseline.json). Use the [audit command](../README.md#live-source-audit) before refreshing snapshots. The register below describes provider requirements and proposed refresh schedules.
 
 ## Common adapter checklist
 

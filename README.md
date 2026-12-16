@@ -69,6 +69,12 @@ Saves use this browser on this exact origin, including the port. Clearing site d
 
 For offline use, open the built preview online once and wait for **Open offline notebook** under **Files & privacy**. Bookmark [the notebook](http://127.0.0.1:4195/?view=notebook) on the same origin. Saved evidence and writing remain available offline. Reopening maps requires the matching release. See [notebook design and checks](docs/decisions/008-notebook.md).
 
+## Live source audit
+
+See the [source readiness ledger](docs/decisions/013-source-readiness.md) for what passed, what changed and which credentials and rights remain pending. With the dependencies above installed, run `pnpm audit:sources` from the repository root. This opt-in check downloads several hundred MB into a new ignored directory under `data/audits/`. It leaves the atlas cache and release pointers untouched. No provider account is required for these public checks.
+
+The command prints the directory containing the import logs and `report.json`. Exit 1 means a failed check or a difference from [the reviewed baseline](docs/source-baseline.json). Inspect the named fields before accepting any new data. For an offline comparison run `python3 -m tools.audit_sources --compare data/audits/RUN/report.json`, substituting the printed run directory. This compares saved evidence without repeating downloads. Manual link checks and footage rights are separate. A successful import alone cannot establish publication readiness.
+
 ## Verify and build
 
 ```sh

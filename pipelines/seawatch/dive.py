@@ -34,11 +34,12 @@ LEVELS = [
 
 
 def fetch(name, url):
+    CACHE.mkdir(parents=True, exist_ok=True)
     path = CACHE / name
     if not path.exists():
         tmp = path.with_suffix(".part-" + name)
         subprocess.run(
-            ["curl", "-fsSL", "--retry", "2", url, "-o", str(tmp)], check=True
+            ["curl", "-fsSL", "--retry", "2", "--max-time", "120", url, "-o", str(tmp)], check=True
         )
         tmp.replace(path)
     return path.read_bytes()

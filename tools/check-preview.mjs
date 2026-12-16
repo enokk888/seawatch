@@ -107,6 +107,31 @@ try {
     ).toBeVisible();
     console.log("Loaded", url);
   }
+  await page.goto(base + "?explore=lion");
+  for (const layer of ["Habitat", "Confidence"]) {
+    await page.getByRole("button", { name: layer, exact: true }).click();
+    await expect(page.locator(".mapstatus")).toHaveCount(0);
+    await expect(page.getByText("1,447 selected OBIS records")).toBeVisible();
+    if (layer === "Habitat") {
+      await page.getByText("Predicted habitats · Key").click();
+      await expect
+        .poll(() =>
+          page
+            .getByAltText("MSFD benthic broad habitat types legend")
+            .evaluate((img) => img.naturalWidth),
+        )
+        .toBeGreaterThan(0);
+    } else {
+      await expect(page.getByText("Model confidence")).toBeVisible();
+    }
+  }
+  await page.getByLabel("Search species").fill("Lophelia pertusa");
+  await page.getByRole("button", { name: /Desmophyllum pertusum/ }).click();
+  await page.getByText("Taxonomic source").click();
+  await expect(
+    page.getByRole("link", { name: /WoRMS · 1245747/ }),
+  ).toHaveAttribute("href", /taxdetails&id=1245747/);
+  console.log("Verified habitat, confidence, legend and local WoRMS synonym");
   await page.goto(base + "?explore=world");
   await page.getByLabel("Find a seafloor feature").fill("Challenger Deep");
   await page.getByRole("button", { name: "Challenger Deep" }).click();

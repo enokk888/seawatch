@@ -75,10 +75,11 @@ def get(name, url):
     path = CACHE / name
     if not path.exists():
         tmp = path.with_suffix(".part")
-        subprocess.run(
+        # Let curl retry HTTP 429/5xx before checking the final response.
+        response = subprocess.run(
             [
-                "curl",
-                "-gfsSL",
+                "curl", "-q",
+                "-gsSL", "--write-out", "%{http_code}",
                 "--retry",
                 "3",
                 "--max-time",
@@ -87,8 +88,10 @@ def get(name, url):
                 "-o",
                 str(tmp),
             ],
-            check=True,
+            check=True, stdout=subprocess.PIPE,
         )
+        if response.stdout != b"200":
+            raise ValueError(f"{name}: unexpected HTTP status {response.stdout!r}")
         if name.endswith(".json"):
             json.loads(tmp.read_bytes())
         if name.endswith(".png") and not tmp.read_bytes().startswith(b"\x89PNG"):
