@@ -5,6 +5,28 @@ from pipelines.seawatch import life
 
 
 class LifeTest(unittest.TestCase):
+    def test_flight_relief_requests(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from urllib.parse import parse_qs, urlsplit
+        with TemporaryDirectory() as folder, patch.object(life, "get") as get:
+            cached = Path(folder) / "fixture"
+            cached.write_bytes(b"\xff\xd8fixture")
+            get.return_value = cached
+            images = life.images(Path(folder))
+            urls = {call.args[0]: parse_qs(urlsplit(call.args[1]).query)
+                    for call in get.call_args_list}
+            for key, bbox, width, height in [
+                ("basin", "-10,34,18,50", "2800", "1600"),
+                ("gulf", "1.5,41.3,5.5,43.7", "1200", "720"),
+            ]:
+                params = urls[key + ".jpg"]
+                self.assertEqual(params["bbox"], [bbox])
+                self.assertEqual(params["srs"], ["EPSG:4326"])
+                self.assertEqual(params["layers"], ["GEBCO_LATEST"])
+                self.assertEqual((params["width"], params["height"]), ([width], [height]))
+                self.assertEqual((Path(folder) / images[key]).read_bytes(), cached.read_bytes())
+
     def test_exact_synonyms_resolve_without_rewriting(self):
         target = {"valid_AphiaID": 7, "status": "accepted", "rank": "Species"}
         records = {1: {"valid_AphiaID": 7}, 2: {"valid_AphiaID": 7}, 7: target}

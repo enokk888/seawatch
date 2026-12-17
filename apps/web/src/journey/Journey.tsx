@@ -23,15 +23,24 @@ import {
 } from "lucide-react";
 import type { Row } from "../../../../packages/contracts";
 import type { Release } from "../notebook/capture";
-import { Globe } from "../life/Globe";
-import { openSite } from "../life/load";
+import { Planet } from "./Planet";
+import { orbit } from "../../../../packages/science/orbit";
 import { Evidence, Gaps } from "./Survey";
+import { Water } from "./Water";
+import { Seafloor, bedDepth } from "./Seafloor";
 import hero from "./hybrid.webp";
 import dive from "./cinematic.webp";
 import "./journey.css";
 
-const scenes = ["life", "world", "depth", "evidence", "unknown"] as const;
-import { Water } from "./Water";
+const scenes = [
+  "life",
+  "world",
+  "depth",
+  "floor",
+  "evidence",
+  "unknown",
+] as const;
+
 function current() {
   return scenes.find((s) => location.hash === `#${s}`) ?? "life";
 }
@@ -42,94 +51,97 @@ const dock = [
   ["unknown", "Unknown", CircleDashed],
 ] as const;
 
-function Planet({
-  synthetic,
-  center,
-  move,
+function Descent({
+  target: survey,
+  pack,
+  row,
+  full,
 }: {
-  synthetic: boolean;
-  center: { lon: number; lat: number };
-  move: (p: { lon: number; lat: number }) => void;
+  target: number;
+  pack: Release;
+  row: Row;
+  full: boolean;
 }) {
-  const [asset, set] = useState<string>();
-  const [attempt, retry] = useState(0);
-  useEffect(() => {
-    let alive = true;
-    openSite("world")
-      .then(({ meta }) => {
-        if (meta.synthetic !== synthetic) throw Error();
-        if (alive) set(meta.images.world);
-      })
-      .catch(() => {
-        if (alive) set("");
-      });
-    return () => {
-      alive = false;
-    };
-  }, [synthetic, attempt]);
-  return (
-    <div className="planet">
-      {asset ? (
-        <Globe
-          asset={asset}
-          center={center}
-          onMove={move}
-          link={(site) => (site === "lion" ? "#life" : `?explore=${site}`)}
-        />
-      ) : asset === "" ? (
-        <div role="alert">
-          Globe unavailable{" "}
-          <button
-            type="button"
-            onClick={() => {
-              set(undefined);
-              retry((n) => n + 1);
-            }}
-          >
-            Retry globe
-          </button>
-        </div>
-      ) : (
-        <span role="status">Mapping the ocean…</span>
-      )}
-    </div>
-  );
-}
-
-function Descent({ target }: { target: number }) {
+  const bed = bedDepth(pack, row);
+  const [continueDown, extend] = useState(full);
+  const target = continueDown && bed !== null && bed > survey ? bed : survey;
   const [depth, set] = useState(0);
+  const atCoral = depth === survey && target > survey;
   const [playing, play] = useState(
     () => !matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
   useEffect(() => {
     if (!playing) return;
+    if (atCoral) {
+      const hold = setTimeout(() => set(Math.min(survey + 0.01, target)), 2700);
+      return () => clearTimeout(hold);
+    }
     let last = performance.now();
     const id = setInterval(() => {
       const now = performance.now(),
         delta = Math.min(100, now - last);
       last = now;
-      set((d) => Math.min(target, d + (delta * target) / 8500));
+      if (!document.hidden && !document.querySelector("dialog[open]"))
+        set((d) =>
+          Math.min(
+            d < survey ? survey : target,
+            d + (delta * survey) / (d >= survey ? 13500 : 8500),
+          ),
+        );
     }, 40);
     return () => clearInterval(id);
-  }, [playing, target]);
+  }, [playing, target, survey, atCoral]);
   useEffect(() => {
     if (depth === target) play(false);
   }, [depth, target]);
   const done = depth === target;
+  const below = depth > survey;
+  const next = done && !below && bed !== null && bed > survey;
+  useEffect(() => {
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    const pause = () => play(false);
+    motion.addEventListener("change", pause);
+    return () => motion.removeEventListener("change", pause);
+  }, []);
   return (
     <>
-      <Water progress={depth / target} />
+      <Water progress={Math.min(1, depth / survey)} />
+      {below && (
+        <Seafloor
+          pack={pack}
+          row={row}
+          z={depth}
+          opacity={Math.min(
+            1,
+            (depth - survey) / Math.min(35, target - survey),
+          )}
+        />
+      )}
       <div className="story">
         <div className="overline">Lacaze-Duthiers Canyon</div>
         <h1 tabIndex={-1}>
-          Gardens in
-          <br />
-          <em>the dark</em>
+          {below ? (
+            <>
+              Canyon
+              <br />
+              <em>floor</em>
+            </>
+          ) : (
+            <>
+              Gardens in
+              <br />
+              <em>the dark</em>
+            </>
+          )}
         </h1>
         <p>
-          {done
-            ? "At the survey depth. See what the team recorded here."
-            : "Follow the descent to a cold-water coral sighting."}
+          {atCoral
+            ? `Coral recorded at ${survey} m. The mapped floor lies deeper, at ${bed} m.`
+            : below
+              ? `GEBCO places the seabed at ${bed} m in this grid cell. The coral survey recorded ${survey} m.`
+              : done
+                ? "At the survey depth. See what the team recorded here."
+                : "Follow the descent to a cold-water coral sighting."}
         </p>
         <div className="depthLine">
           <button
@@ -176,7 +188,20 @@ function Descent({ target }: { target: number }) {
               Skip to {target} m <ArrowDown />
             </button>
           )}
-          <a className={done ? "mint" : ""} href="#evidence">
+          {next && (
+            <button
+              type="button"
+              className="mint"
+              onClick={() => {
+                extend(true);
+                set(Math.min(survey + 0.01, bed));
+                play(true);
+              }}
+            >
+              Floor · {bed} m <ArrowDown />
+            </button>
+          )}
+          <a className={done && !next ? "mint" : ""} href="#evidence">
             View evidence <ArrowUpRight />
           </a>
         </div>
@@ -285,7 +310,7 @@ function Directory({
 }
 
 export function Journey({ pack }: { pack: Release }) {
-  const [center, move] = useState({ lon: 0, lat: 34 });
+  const [center, move] = useState(orbit);
   const [scene, go] = useState(current);
   const [panel, show] = useState<"search" | "menu">();
   const [artError, fail] = useState(false);
@@ -314,21 +339,7 @@ export function Journey({ pack }: { pack: Release }) {
         document.startViewTransition &&
         !matchMedia("(prefers-reduced-motion: reduce)").matches
       ) {
-        const pin = root.current
-          ?.querySelector('.sitepin[href="#life"]')
-          ?.getBoundingClientRect();
-        const flight = pin && current() === "life";
-        const doc = document.documentElement;
-        if (flight) {
-          doc.style.setProperty(
-            "--destination",
-            `${pin.left + pin.width / 2}px ${pin.bottom}px`,
-          );
-          doc.classList.add("flying");
-        }
-        const transition = document.startViewTransition(update);
-        if (flight)
-          transition.finished.finally(() => doc.classList.remove("flying"));
+        document.startViewTransition(update);
       } else update();
     }
     window.addEventListener("hashchange", change);
@@ -347,9 +358,9 @@ export function Journey({ pack }: { pack: Release }) {
   });
   const life = scene === "life",
     world = scene === "world",
-    depth = scene === "depth";
+    depth = scene === "depth" || scene === "floor";
   return (
-    <main className={`journey j-${scene}`} ref={root}>
+    <main className={`journey j-${depth ? "depth" : scene}`} ref={root}>
       <div className="jtop">
         <a href="#world" className="jbrand">
           <Waves />
@@ -433,23 +444,15 @@ export function Journey({ pack }: { pack: Release }) {
             </a>
           </>
         )}
-        {depth && <Descent target={row.depth} />}
-        {world && (
-          <>
-            <Planet center={center} move={move} synthetic={pack.synthetic} />
-            <div className="story">
-              <div className="overline">Mediterranean</div>
-              <h1 tabIndex={-1}>Gulf of Lion</h1>
-              <p>
-                Journey into a submarine canyon off the coast of southern
-                France.
-              </p>
-              <a href="#life" className="mint">
-                Fly to canyon <ArrowUpRight />
-              </a>
-            </div>
-          </>
+        {depth && (
+          <Descent
+            target={row.depth}
+            row={row}
+            pack={pack}
+            full={scene === "floor"}
+          />
         )}
+        {world && <Planet pack={pack} row={row} camera={center} move={move} />}
         {scene === "evidence" && <Evidence pack={pack} anchor={row} />}
         {scene === "unknown" && <Gaps pack={pack} anchor={row} />}
       </div>
@@ -459,7 +462,7 @@ export function Journey({ pack }: { pack: Release }) {
             key={key}
             href={`#${key}`}
             aria-current={
-              (scene === "evidence" ? "life" : scene) === key
+              (scene === "evidence" ? "life" : depth ? "depth" : scene) === key
                 ? "page"
                 : undefined
             }

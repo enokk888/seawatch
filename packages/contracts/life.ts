@@ -6,6 +6,8 @@ export const lifeManifest = z.object({
   world: z.object({ grid: asset, places: asset }).optional(),
   images: z.object({
     world: asset,
+    basin: asset.optional(),
+    gulf: asset.optional(),
     origins: asset,
     lion: asset,
     monterey: asset,

@@ -61,13 +61,24 @@ try {
     .poll(() => page.locator(".backdrop").evaluate((img) => img.naturalWidth))
     .toBeGreaterThan(0);
   await page.getByRole("link", { name: "Explore", exact: true }).click();
-  await page.getByRole("link", { name: "Gulf of Lion", exact: true }).click();
+  await page.getByRole("button", { name: "Gulf of Lion", exact: true }).click();
+  await page.getByRole("button", { name: "Gulf", exact: true }).click();
+  await expect(page.getByLabel("Flight progress")).toHaveValue("620");
+  await page.getByRole("button", { name: "Canyon", exact: true }).click();
+  await expect(page.getByText("Coral · 258 m")).toBeVisible();
+  await page.getByRole("link", { name: "Skip flight" }).click();
   await page.getByRole("link", { name: "Dive here" }).click();
   await page.getByLabel("Illustrative depth in metres").press("End");
   await expect(page.locator("output")).toHaveText("258 m");
   await expect
     .poll(() => page.locator(".backdrop").evaluate((img) => img.naturalWidth))
     .toBeGreaterThan(0);
+  await page.getByRole("button", { name: /Floor · 326 m/ }).click();
+  await page.getByLabel("Illustrative depth in metres").press("End");
+  await expect(page.locator("output")).toHaveText("326 m");
+  await expect(page.getByText(/GEBCO places the seabed/)).toContainText(
+    "survey recorded 258 m",
+  );
   await page.getByRole("link", { name: "View evidence" }).click();
   await expect(page.locator(".sheet")).toContainText("ACH_P02");
   await page.getByRole("button", { name: "Zoom in on survey" }).click();

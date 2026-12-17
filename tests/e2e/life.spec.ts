@@ -96,6 +96,8 @@ test.beforeEach(async ({ page }) => {
   const images = Object.fromEntries(
     [
       "world",
+      "basin",
+      "gulf",
       "lion",
       "monterey",
       "habitat",
@@ -482,4 +484,71 @@ test("an empty snapshot never loads the latest field guide", async ({
   await page.goto("/?explore=lion&snapshot=");
   await expect(page.getByText("Expedition unavailable")).toBeVisible();
   expect(requests).toEqual([]);
+});
+
+test("guided flight pauses on the canyon and can be scrubbed and cancelled", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/#world");
+  const earth = page.getByLabel(/^Earth\. Drag/);
+  const inspect = page.getByRole("link", { name: "Inspect terrain" });
+  await expect(inspect).toBeVisible({ timeout: 15000 });
+  await earth.press("ArrowRight");
+  await expect(inspect).not.toHaveAttribute("href", /at=30.000000,-9.000000/);
+  await earth.press("Home");
+  await expect(inspect).toHaveAttribute("href", /at=30.000000,-9.000000/);
+  await page.getByRole("button", { name: "Full descent" }).press("Enter");
+  const range = page.getByLabel("Flight progress");
+  await expect(range).toHaveValue("1000");
+  await expect(page.getByText("Coral · 310 m")).toBeVisible();
+  await range.press("Home");
+  await expect(range).toHaveValue("0");
+  await page.getByRole("button", { name: "Gulf", exact: true }).click();
+  await expect(range).toHaveValue("620");
+  await page.getByText("Cancel flight").click();
+  await expect(earth).toBeFocused();
+  await page.getByRole("button", { name: "Fly to canyon" }).click();
+  await page.getByRole("link", { name: "Skip flight" }).click();
+  await expect(page.getByText("Practice observation")).toBeVisible();
+});
+test("disabled WebGL preserves the basic globe and a direct route to the story", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
+      value: function (kind: string, ...args: unknown[]) {
+        return kind === "webgl2"
+          ? null
+          : Reflect.apply(original, this, [kind, ...args]);
+      },
+    });
+  });
+  await page.goto("/#world");
+  await expect(page.getByText(/Detailed flight unavailable/)).toBeVisible();
+  await expect(page.getByLabel(/^Ocean globe/)).toBeVisible();
+  await page.getByRole("link", { name: "Fly to canyon" }).click();
+  await expect(page.getByText("Practice observation")).toBeVisible();
+});
+test.describe("touch planet", () => {
+  test.use({ hasTouch: true, viewport: { width: 375, height: 740 } });
+  test("tap changes the terrain target and a paused flight can restart", async ({
+    page,
+  }) => {
+    await page.goto("/#world");
+    const link = page.getByRole("link", { name: "Inspect terrain" });
+    await expect(link).toBeVisible({ timeout: 15000 });
+    const original = await link.getAttribute("href");
+    await page
+      .getByLabel(/^Earth\. Drag/)
+      .tap({ position: { x: 140, y: 276 } });
+    expect(await link.getAttribute("href")).not.toEqual(original);
+    await page.getByRole("button", { name: "Zoom in", exact: true }).tap();
+    await page.getByRole("button", { name: "Full descent" }).tap();
+    await page.getByRole("button", { name: "Pause flight" }).tap();
+    await page.getByRole("button", { name: "Canyon", exact: true }).tap();
+    await page.getByRole("button", { name: "Resume flight" }).tap();
+    await expect(page.getByLabel("Illustrative depth in metres")).toBeVisible();
+  });
 });

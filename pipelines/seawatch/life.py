@@ -173,6 +173,8 @@ def monterey():
 HABITAT = "eusm2025_msfd_full"
 CONFIDENCE = "eusm2025_msfd_bbht_and_eunis2019_conf"
 EXTENTS = {
+    "basin": [-10, 34, 18, 50],
+    "gulf": [1.5, 41.3, 5.5, 43.7],
     "lion": [3, 42.2, 4, 42.8],
     "monterey": [-122.5, 36.4, -121.65, 37],
     "world": [-180, -90, 180, 90],
@@ -230,6 +232,8 @@ def images(out):
         f"{WMS}?service=WMS&version=1.1.1&format=image/png&request=GetLegendGraphic&layer={HABITAT}",
     )
     return {
+        "basin": layer("basin.jpg", "GEBCO_LATEST", "basin", 2800, 1600),
+        "gulf": layer("gulf.jpg", "GEBCO_LATEST", "gulf", 1200, 720),
         "world": layer("world.jpg", "GEBCO_LATEST", "world", 2880, 1440),
         "origins": layer("tidworld.png", "GEBCO_LATEST_TID", "world", 2880, 1440, True),
         "lion": layer("med.png", "GEBCO_LATEST", "lion", 1500, 900),

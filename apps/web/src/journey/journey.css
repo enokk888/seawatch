@@ -865,27 +865,3 @@
     right: 8px;
   }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .flying ::view-transition-old(chapter) {
-    transform-origin: var(--destination);
-    animation: fly 0.8s cubic-bezier(0.47, 0, 0.4, 1) both;
-  }
-  .flying ::view-transition-new(chapter) {
-    animation: land 0.8s ease both;
-  }
-  @keyframes fly {
-    to {
-      transform: scale(4);
-      opacity: 0;
-    }
-  }
-  @keyframes land {
-    from,
-    25% {
-      opacity: 0;
-    }
-    to {
-      opacity: 1;
-    }
-  }
-}

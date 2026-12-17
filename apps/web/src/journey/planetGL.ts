@@ -1,0 +1,172 @@
+import type { Camera, frame } from "../../../../packages/science/orbit";
+import { picture } from "../life/load";
+import type { Manifest } from "../../../../packages/contracts/life";
+import { relief } from "../terrain";
+import type { Pack } from "../../../../packages/contracts";
+
+// The full-screen triangle samples a north-up orthographic Earth. DOM pins
+// use the forward transform of this same projection in science/orbit.
+const vertex = `#version 300 es
+void main(){
+ vec2 uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
+ gl_Position=vec4(uv*2.-1.,0.,1.);
+}`;
+const fragment = `#version 300 es
+precision highp float;
+uniform vec2 centre,origin;
+uniform float radius,zoom;
+uniform sampler2D earth,basin,gulf,canyon;
+out vec4 color;
+float noise(vec2 p){
+ vec3 v=fract(p.xyx*vec3(.1031,.1030,.0973));
+ v+=dot(v,v.yzx+33.33);
+ return fract((v.x+v.y)*v.z);
+}
+vec3 layer(vec3 base,sampler2D tex,vec2 uv,float amount){
+ vec2 edge=min(uv,1.-uv);
+ return mix(base,texture(tex,uv).rgb,amount*smoothstep(0.,.1,min(edge.x,edge.y)));
+}
+void main(){
+ vec2 p=(gl_FragCoord.xy-centre)/radius;
+ float r=length(p);
+ vec2 light=vec2(.52,.855);
+ float dawn=length(p-light);
+ if(r>1.){
+   float stars=noise(floor(gl_FragCoord.xy/1.6));
+   float sparkle=smoothstep(.997,1.,stars);
+   vec3 space=vec3(.003,.018,.042)+sparkle*vec3(.44,.55,.72);
+   space+=vec3(.04,.31,.52)*exp(-17.*(r-1.));
+   space+=vec3(.44,.85,1.)*exp(-190.*(r-1.));
+   space+=vec3(1.,.52,.23)*(.35*exp(-6.*dawn)+2.*exp(-48.*dawn));
+   color=vec4(space,1.);return;
+ }
+ float z=sqrt(max(0.,1.-dot(p,p)));
+ float lat=radians(origin.y);
+ float c=cos(lat),s=sin(lat);
+ float lon=atan(p.x,z*c-p.y*s);
+ float north=asin(clamp(p.y*c+z*s,-1.,1.));
+ // Avoid loss of angular precision in mobile inverse trig near the target.
+ if(r<.04 && abs(origin.y)<75.){
+   float e=p.x/(z*c-p.y*s);
+   lon=e-e*e*e/3.;
+   float n=p.y-s*c*e*e*.5;
+   north=lat+n+n*n*n/6.;
+ }
+ vec2 ll=vec2(origin.x+degrees(lon),degrees(north));
+ ll.x=mod(ll.x+180.,360.)-180.;
+ vec3 rgb=texture(earth,vec2(.5+ll.x/360.,.5-ll.y/180.)).rgb;
+ rgb=layer(rgb,basin,(ll-vec2(-10.,50.))/vec2(28.,-16.),smoothstep(1.7,3.8,zoom));
+ rgb=layer(rgb,gulf,(ll-vec2(1.5,43.7))/vec2(4.,-2.4),smoothstep(4.4,6.6,zoom));
+ float ocean=smoothstep(-.05,.17,rgb.b-rgb.r);
+ vec3 land=pow(rgb,vec3(1.72,1.72,1.72))*vec3(1.03,.96,.8);
+ vec3 sea=pow(rgb,vec3(2.4,2.,1.85))*vec3(.3,1.,1.11);
+ vec3 base=mix(land,sea,ocean);
+ base=mix(vec3(dot(base,vec3(.21,.72,.07))),base,.76);
+ vec3 normal=vec3(p,z);
+ float sun=max(0.,dot(normal,normalize(vec3(.44,.69,.66))));
+ base*=.28+1.04*sun;
+ float atmosphere=pow(1.-z,3.);
+ base+=atmosphere*vec3(.12,.57,.95);
+ base+=vec3(.96,.57,.31)*(.27*exp(-6.*dawn)+1.4*exp(-48.*dawn));
+ base=layer(base,canyon,(ll-vec2(3.,42.8))/vec2(1.,-.6),smoothstep(6.6,8.5,zoom));
+ color=vec4(base,1.);
+}`;
+
+export function renderer(canvas: HTMLCanvasElement) {
+  const gl = canvas.getContext("webgl2", { alpha: false, antialias: false });
+  if (!gl || gl.getParameter(gl.MAX_TEXTURE_SIZE) < 2880)
+    throw Error("GPU unavailable");
+  const program = gl.createProgram();
+  if (!program) throw Error("No program");
+  for (const [type, source] of [
+    [gl.VERTEX_SHADER, vertex],
+    [gl.FRAGMENT_SHADER, fragment],
+  ] as const) {
+    const shader = gl.createShader(type);
+    if (!shader) throw Error("No shader");
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    gl.attachShader(program, shader);
+    gl.deleteShader(shader);
+  }
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS))
+    throw Error(gl.getProgramInfoLog(program) ?? "No shader");
+  gl.useProgram(program);
+  const uniform = (name: string) => gl.getUniformLocation(program, name);
+  const u = {
+    centre: uniform("centre"),
+    origin: uniform("origin"),
+    radius: uniform("radius"),
+    zoom: uniform("zoom"),
+  };
+  const textures: WebGLTexture[] = [];
+  function upload(name: string, source: TexImageSource) {
+    const tex = gl?.createTexture();
+    if (!gl || !tex) throw Error("No texture");
+    gl.activeTexture(gl.TEXTURE0 + textures.length);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texParameteri(
+      gl.TEXTURE_2D,
+      gl.TEXTURE_WRAP_S,
+      name === "earth" ? gl.REPEAT : gl.CLAMP_TO_EDGE,
+    );
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+    gl.uniform1i(uniform(name), textures.length);
+    textures.push(tex);
+    if (gl.getError() !== gl.NO_ERROR) throw Error("Texture upload");
+  }
+  return {
+    async load(images: Manifest["images"], pack: Pack, signal: AbortSignal) {
+      if (!images.basin || !images.gulf) throw Error("No approach imagery");
+      await Promise.all(
+        (
+          [
+            ["earth", images.world],
+            ["basin", images.basin],
+            ["gulf", images.gulf],
+          ] as const
+        ).map(async ([name, file]) => {
+          const image = await picture(file, signal);
+          try {
+            if (!signal.aborted) upload(name, image);
+          } finally {
+            image.close();
+          }
+        }),
+      );
+      if (!signal.aborted) upload("canyon", relief(pack, false));
+    },
+    draw(
+      w: number,
+      h: number,
+      f: ReturnType<typeof frame>,
+      camera: Camera,
+      moving: boolean,
+    ) {
+      const dpi = Math.min(
+        devicePixelRatio,
+        Math.sqrt((moving ? 680000 : 2400000) / (w * h)),
+      );
+      const width = Math.round(w * dpi),
+        height = Math.round(h * dpi);
+      if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width;
+        canvas.height = height;
+      }
+      gl.viewport(0, 0, width, height);
+
+      gl.uniform2f(u.centre, f.x * dpi, height - f.y * dpi);
+      gl.uniform2f(u.origin, camera.lon, camera.lat);
+      gl.uniform1f(u.radius, f.radius * dpi);
+      gl.uniform1f(u.zoom, camera.zoom);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    },
+    dispose() {
+      for (const tex of textures) gl.deleteTexture(tex);
+      gl.deleteProgram(program);
+    },
+  };
+}

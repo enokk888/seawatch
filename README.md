@@ -6,6 +6,8 @@ An ocean atlas for investigating what lives somewhere, how we know, and what the
 
 **First visit** · Open the [ocean journey](docs/decisions/016-ocean-journey.md). Choose **Explore** to rotate the globe, **Life** for the coral story, **Depth** for an illustrated descent or **Unknown** for local survey gaps. **View evidence** follows the selected dive. Search destinations or open the menu for the rest of the atlas.
 
+**[Space to seafloor](docs/decisions/017-orbit.md)** · Open `/#world` and choose **Full descent** to follow the Gulf of Lion survey from orbit to the mapped canyon floor. Use **Fly to canyon** for the shorter journey. Drag to rotate Earth, pinch or scroll to zoom, and tap to centre a location. **Inspect terrain** opens the numeric world viewer at the centre. The detailed flight requires WebGL 2 and a Life pack with both approach maps.
+
 **Research tools** · Open `/?view=atlas` and choose **Start here** in the canyon map key. Follow a coral detection, compare survey coverage, find a site to revisit or explore predicted habitats. For a usability session see the [walkthrough](docs/pilot-walkthrough.md) and [developer results](docs/decisions/015-first-visit.md).
 
 ## Run locally

@@ -39,7 +39,12 @@ export function terrain(pack: Pack, p: Point) {
   });
 }
 type Mesh = ReturnType<typeof terrain>;
-export function paint(canvas: HTMLCanvasElement, mesh: Mesh, z: number) {
+export function paint(
+  canvas: HTMLCanvasElement,
+  mesh: Mesh,
+  z: number,
+  wire = false,
+) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   const w = canvas.width,
@@ -114,6 +119,15 @@ export function paint(canvas: HTMLCanvasElement, mesh: Mesh, z: number) {
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
+      if (wire) {
+        // The lines describe the interpolated mesh, not additional soundings.
+        ctx.strokeStyle = `rgba(99,247,233,${(1 - fog) * 0.23})`;
+        ctx.beginPath();
+        ctx.moveTo(b.x, b.y);
+        ctx.lineTo(a.x, a.y);
+        if (i % 2 === 0) ctx.lineTo(e.x, e.y);
+        ctx.stroke();
+      }
     }
   }
   const beam = ctx.createRadialGradient(
