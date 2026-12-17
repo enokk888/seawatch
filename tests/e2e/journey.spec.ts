@@ -118,3 +118,30 @@ test("lost WebGL on a small touch screen keeps survey access and offers retry", 
   await expect(page).toHaveURL(/#life$/);
   await page.close();
 });
+
+test("free swim discovers a survey, returns from inspection and keeps a keyboard exit", async ({
+  page,
+}) => {
+  await page.route("**/life/latest.json", (r) => r.fulfill({ status: 503 }));
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 800, height: 640 });
+  await page.goto("/#reef");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("Free swim").press("Enter");
+  await expect(page.getByText(/0 \/ 1 discovered/)).toBeVisible();
+  await expect(page.locator(".reefCanvas")).toBeFocused();
+  for (let n = 0; n < 8; n++) await page.keyboard.press("w");
+  await expect(page.getByText(/1 \/ 1 discovered/)).toBeVisible();
+  await expect(page.getByText(/310 m/)).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".reefMarker")).toHaveCSS("opacity", "1");
+  await button("Resume swim").click();
+  await expect(button("Inspect")).toBeVisible();
+  await button("Return to start").click();
+  await expect(button("Find coral")).toBeVisible();
+  await button("Find coral").click();
+  await expect(button("Inspect")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(button("Free swim")).toBeVisible();
+});

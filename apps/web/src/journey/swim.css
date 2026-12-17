@@ -1,0 +1,310 @@
+.journey .swimEntry {
+  position: absolute;
+  top: 12%;
+  left: calc(var(--edge) + 82px);
+  font-size: 14px;
+  border: 1px solid #85f3d488;
+  border-radius: 32px;
+  background: #082938dd;
+  color: var(--sea);
+  padding: 0 16px;
+}
+.swim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    0deg,
+    #00111df5,
+    transparent 36%,
+    transparent 80%,
+    #03142582
+  );
+  font-size: 14px;
+  text-shadow: 0 2px 6px #001729;
+}
+.swim button,
+.swim a {
+  pointer-events: auto;
+}
+.swimTitle {
+  position: absolute;
+  clip-path: inset(100%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.swimBar {
+  position: absolute;
+  top: max(92px, 12%);
+  left: var(--edge);
+  right: var(--edge);
+  display: flex;
+  justify-content: space-between;
+}
+.swimBar div,
+.swimBar > button,
+.swimPad button {
+  background: #041e2fcb;
+  border: var(--rim);
+  border-radius: 40px;
+  backdrop-filter: blur(14px);
+}
+.swimBar div {
+  display: flex;
+  padding: 0 5px;
+}
+.swimBar button,
+.swimPad button {
+  min-width: 44px;
+  justify-content: center;
+}
+.swimBar > button {
+  padding: 0 14px;
+}
+.swimBar [aria-pressed="true"] {
+  color: var(--sea);
+}
+.swimInfo {
+  position: absolute;
+  bottom: 6%;
+  width: 100%;
+  text-align: center;
+  line-height: 1.45;
+}
+.swimInfo strong {
+  font:
+    normal clamp(36px, 4vw, 70px)/1.2 Georgia,
+    serif;
+  letter-spacing: -0.05em;
+  display: block;
+}
+.swimInfo small {
+  color: var(--sea);
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  font-weight: 800;
+}
+.swimActions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-top: 12px;
+  gap: 18px;
+}
+.swimActions .mint {
+  text-shadow: none;
+}
+.swimPad {
+  position: absolute;
+  left: var(--edge);
+  bottom: 6%;
+  display: grid;
+  grid-template-columns: repeat(3, 50px);
+  gap: 5px;
+}
+.swimPad button {
+  height: 50px;
+  touch-action: none;
+  user-select: none;
+  font-size: 17px;
+}
+.swimPad button:active {
+  background: #187967;
+}
+.swimPad .pad-w {
+  grid-column: 2;
+}
+.swimPad .pad-a {
+  grid-column: 1;
+}
+.swimPad .pad-e,
+.swimPad .pad-q {
+  position: absolute;
+  left: calc(100vw - var(--edge) * 2 - 88px);
+  width: 88px;
+  font-size: 14px;
+}
+.pad-q {
+  bottom: 0;
+}
+.swimAim {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  transform: translate(-50%, -50%);
+  border-radius: 100%;
+  background: #c9fff4;
+  box-shadow:
+    0 0 0 6px #9ffdec44,
+    0 0 20px 4px #68ffd3;
+}
+.swimAim span {
+  position: absolute;
+  inset: -40px;
+  text-align: center;
+  color: #98ffde;
+  filter: drop-shadow(0 1px 3px #011525);
+}
+.swimAim svg {
+  width: 24px;
+  height: 24px;
+}
+.swimNote {
+  position: absolute;
+  bottom: 10px;
+  width: 100%;
+  text-align: center;
+  font-size: 11px;
+}
+@media (max-width: 850px) {
+  .swimInfo span {
+    display: none;
+  }
+  .swimInfo {
+    bottom: 160px;
+  }
+  .swimPad {
+    bottom: 36px;
+  }
+  .swimBar {
+    top: 92px;
+  }
+}
+@media (max-width: 719px) {
+  .journey .swimEntry {
+    top: 60px;
+    left: calc(var(--edge) + 66px);
+  }
+  .swimInfo {
+    font-size: 12px;
+    bottom: 146px;
+  }
+  .swimActions {
+    gap: 12px;
+    margin-top: 6px;
+  }
+  .swimBar {
+    font-size: 12px;
+  }
+  .swim {
+    background: linear-gradient(
+      0deg,
+      #00111efa 8%,
+      transparent 54%,
+      transparent 80%,
+      #03142582
+    );
+  }
+}
+@media (max-height: 540px) {
+  .swimInfo {
+    bottom: 28px;
+    font-size: 11px;
+  }
+  .swimInfo strong {
+    font-size: 26px;
+  }
+  .swimInfo span {
+    display: none;
+  }
+  .swimBar,
+  .journey .swimEntry {
+    top: 54px;
+  }
+  .swimPad {
+    grid-template-columns: repeat(3, 44px);
+    gap: 2px;
+    bottom: 26px;
+  }
+  .swimPad button {
+    height: 44px;
+  }
+  .swimActions {
+    gap: 10px;
+    margin-top: 2px;
+  }
+  .swimActions .mint {
+    font-size: 12px;
+    padding: 4px 10px;
+  }
+  .swimNote {
+    bottom: 4px;
+  }
+}
+.swimAim[data-seeking="true"]:after {
+  content: "";
+  position: absolute;
+  inset: -18px;
+  border: 1px solid #86ffdfaa;
+  border-radius: 100%;
+  animation: sonar 2.3s ease-out infinite;
+}
+@keyframes sonar {
+  from {
+    transform: scale(0.3);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.7);
+    opacity: 0;
+  }
+}
+.swimAim[data-paused="true"]:after {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .swimAim[data-seeking="true"]:after {
+    animation: none;
+  }
+}
+@media (max-width: 719px) and (orientation: portrait) {
+  .swimAim {
+    top: 39.5%;
+  }
+}
+@media (max-width: 690px) {
+  .journey.j-reef .jnotice {
+    top: 105px;
+    right: auto;
+    left: var(--edge);
+  }
+  .journey.j-reef:has(.swim) .jnotice {
+    top: 61px;
+  }
+}
+.reefMarker.below span {
+  top: 48px;
+  bottom: auto;
+}
+.reefMarker.below:before {
+  top: 0;
+  bottom: auto;
+}
+@media (max-width: 719px) and (orientation: portrait) {
+  .swimInfo {
+    bottom: 141px;
+  }
+  .swimInfo strong {
+    font-size: min(10vw, 40px);
+  }
+}
+
+@media (max-width: 719px) and (orientation: portrait) {
+  .j-reef:has(.jnotice) .reefFoot [role="alert"] {
+    bottom: calc(100dvh - 190px);
+  }
+  .journey.j-reef:has(.swim) a.jnotice {
+    top: 54px;
+    min-height: 36px;
+  }
+}
+@media (max-height: 540px) {
+  .journey.j-reef:has(.swim) .jnotice {
+    top: 101px;
+    left: auto;
+    right: var(--edge);
+  }
+}

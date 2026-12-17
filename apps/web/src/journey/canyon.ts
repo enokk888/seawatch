@@ -1,3 +1,5 @@
+import { sites } from "../../../../packages/science/swim";
+import type { SwimSession } from "./SwimControls";
 import * as T from "three";
 import type { Pack, Row } from "../../../../packages/contracts";
 import { terrain } from "../dive/scene";
@@ -139,7 +141,50 @@ function landscape(scene: T.Scene, pack: Pack, row: Row) {
     fan.rotation.y = random() - 0.5;
     scene.add(fan);
   }
-  return focus.add(coral.position);
+  // Continue the illustrated shelf behind the starting camera for a full turn.
+  const shelf = new T.Group();
+  const bank = new T.PlaneGeometry(34, 22, 92, 60);
+  bank.rotateX(-Math.PI / 2);
+  bank.translate(0, 0, 19.65);
+  const baseHeight = (x: number, z: number) =>
+    ground(x, z) + Math.max(0, z - 11) * (0.16 + 0.09 * Math.sin(x * 0.88));
+  const coords = bank.getAttribute("position");
+  for (let i = 0; i < coords.count; i++) {
+    const x = coords.getX(i),
+      z = coords.getZ(i);
+    coords.setY(i, baseHeight(x, z) + random() * 0.14);
+  }
+  bank.computeVertexNormals();
+  shelf.add(new T.Mesh(bank, sand.material));
+  const ridge = batch(shelf, new T.IcosahedronGeometry(1, 2), stone);
+  for (let i = 0; i < 170; i++) {
+    const x = random() * 25 - 12.5,
+      z = 12 + random() * 16;
+    const r =
+      0.08 +
+      random() ** 2 * Math.min(1.7, (z - 11) * 0.19, 0.23 + Math.abs(x) * 0.27);
+    ridge.add(
+      new T.Vector3(x, baseHeight(x, z), z),
+      r * 1.35,
+      r * (0.7 + random()),
+      r,
+      new T.Color(random() > 0.6 ? 0x755a4c : 0x34494f),
+    );
+  }
+  ridge.finish();
+  for (const [x, z, r] of [
+    [-2.8, 15, 0.73],
+    [2.5, 14.5, 0.87],
+    [0.4, 17.5, 0.67],
+    [-3.9, 11.6, 0.38],
+  ]) {
+    const fan = small.clone();
+    fan.position.set(x, baseHeight(x, z), z);
+    fan.scale.setScalar(r);
+    shelf.add(fan);
+  }
+  scene.add(shelf);
+  return { coral: focus.add(coral.position), shelf };
 }
 
 // The same shafts fade through distant geometry and open water.
@@ -182,10 +227,10 @@ function ocean(scene: T.Scene) {
   geo.setAttribute(
     "position",
     new T.Float32BufferAttribute(
-      Array.from({ length: 3500 }, () => [
+      Array.from({ length: 4800 }, () => [
         random() * 30 - 15,
         random() * 30 - 3,
-        random() * 22 - 14,
+        random() * 33 - 14,
       ]).flat(),
       3,
     ),
@@ -232,7 +277,7 @@ export function canyon(
   const fog = new T.FogExp2(0x073247, 0.069);
   scene.fog = fog;
   const { light, clock } = ocean(scene);
-  const coral = landscape(scene, pack, row);
+  const { coral, shelf } = landscape(scene, pack, row);
   const pin = new T.Vector3();
   const hake = swimmer(false),
     squid = swimmer(true);
@@ -251,6 +296,7 @@ export function canyon(
     pitch = 0.12,
     zoom = 1;
   const state = {
+    swim: null as SwimSession | null,
     kind: "coral" as Animal,
     yaw,
     pitch,
@@ -286,11 +332,21 @@ export function canyon(
   // Use sustained frame cost, ignoring initial shader compilation and idle frames.
   let budget = 2350000,
     slow = 0;
+  let lastPose = "",
+    wasSwimming = false;
   function draw(now: number) {
     frame = requestAnimationFrame(draw);
     const dt = Math.min(0.14, (now - last) / 1000);
     last = now;
-    if (document.hidden || document.querySelector("dialog[open]")) return;
+    const swim = state.swim;
+    if (document.hidden || document.querySelector("dialog[open]")) {
+      swim?.pose.stop();
+      return;
+    }
+    if (swim) {
+      swim.pose.step(dt, state.reduced || state.paused);
+      swim.update();
+    }
     const target = heights[state.kind];
     const moving =
       Math.abs(level - target) +
@@ -298,7 +354,13 @@ export function canyon(
         Math.abs(pitch - state.pitch) +
         Math.abs(zoom - state.zoom) >
       0.001;
-    if (state.paused && !dirty && !moving) return;
+    if (swim && state.paused) {
+      const { x, y, z, pitch, yaw } = swim.pose;
+      const pose = [x, y, z, pitch, yaw].join(",");
+      if (!dirty && lastPose === pose) return;
+      lastPose = pose;
+    } else lastPose = "";
+    if (state.paused && !dirty && !moving && !swim) return;
     if (!state.paused && budget > 600000) {
       slow = dt > 0.042 ? slow + 1 : Math.max(0, slow - 1);
       if (slow >= 6) {
@@ -325,6 +387,8 @@ export function canyon(
       renderer.getDrawingBufferSize(resolution.value);
       dirty = false;
     }
+    if (wasSwimming && !swim) level = target;
+    wasSwimming = !!swim;
     const a = state.reduced || state.paused ? 1 : 1 - Math.exp(-dt * 6);
     level +=
       (target - level) *
@@ -335,54 +399,79 @@ export function canyon(
     if (!state.paused) clock.value += dt;
     const t = clock.value,
       phone = width < 720 && height > width;
-    light.value = (level - 1.43) / 14.57;
+    const altitude = swim?.pose.y ?? level;
+    light.value = T.MathUtils.clamp((altitude - 1.43) / 14.57, 0, 1);
 
-    const distance =
-      Math.max(6.7, ((phone ? 9 : 13.1) * height) / width) / zoom;
-    const angle = yaw + 0.032 * Math.sin(t * 0.37);
-    const scale = distance * Math.cos(pitch);
-    camera.position.set(
-      scale * Math.sin(angle),
-      level + distance * Math.sin(pitch),
-      scale * Math.cos(angle),
-    );
-    camera.lookAt(0, level, 0);
-    camera.setViewOffset(
-      width,
-      height,
-      phone ? width * 0.046 : -width * 0.155,
-      phone ? height * 0.185 : 0,
-      width,
-      height,
-    );
-    fog.density = 0.49 / distance;
-    lamp.position
-      .copy(camera.position)
-      .sub(new T.Vector3(0, level, 0))
-      .normalize()
-      .multiplyScalar(3.9);
-    lamp.position.y += level + 1.35;
-    lamp.position.x -= 1.75;
+    if (swim) {
+      const pose = swim.pose;
+      camera.clearViewOffset();
+      camera.aspect = width / height;
+      camera.fov = phone ? 94 : 61;
+      if (phone)
+        camera.setViewOffset(width, height, 0, height * 0.105, width, height);
+      camera.updateProjectionMatrix();
+      camera.position.set(pose.x, pose.y, pose.z);
+      camera.rotation.set(pose.pitch, -pose.yaw, 0, "YXZ");
+      fog.density = 0.105;
+      lamp.position
+        .set(-0.6, 0.6, -1.7)
+        .applyQuaternion(camera.quaternion)
+        .add(camera.position);
+    } else {
+      camera.fov = 42;
+      const distance =
+        Math.max(6.7, ((phone ? 9 : 13.1) * height) / width) / zoom;
+      const angle = yaw + 0.032 * Math.sin(t * 0.37);
+      const scale = distance * Math.cos(pitch);
+      camera.position.set(
+        scale * Math.sin(angle),
+        level + distance * Math.sin(pitch),
+        scale * Math.cos(angle),
+      );
+      camera.lookAt(0, level, 0);
+      camera.setViewOffset(
+        width,
+        height,
+        phone ? width * 0.046 : -width * 0.155,
+        phone ? height * 0.185 : 0,
+        width,
+        height,
+      );
+      fog.density = 0.49 / distance;
+      lamp.position
+        .copy(camera.position)
+        .sub(new T.Vector3(0, level, 0))
+        .normalize()
+        .multiplyScalar(3.9);
+      lamp.position.y += level + 1.35;
+      lamp.position.x -= 1.75;
+    }
     lamp.intensity = state.torch ? 68 : 0;
     for (const [model, y] of [
       [hake, 8],
       [squid, 16],
     ] as const) {
+      const key = model === hake ? "hake" : "squid";
+      const site = sites[key];
       model.group.visible =
-        state.available.has(model === hake ? "hake" : "squid") &&
-        Math.abs(level - y) < 6;
+        state.available.has(key) && (!!swim || Math.abs(level - y) < 6);
       if (model.group.visible) {
         model.group.position.y = y + 0.095 * Math.sin(t * 0.9);
         model.animate(t);
+        model.group.position.z = swim ? site.z : 0;
+        if (swim) model.group.position.x += site.x;
       }
     }
+    shelf.visible = !!swim;
     renderer.render(scene, camera);
+    if (swim) return;
     if (state.kind === "coral") pin.copy(coral);
     else (state.kind === "squid" ? squid : hake).locate(pin);
     pin.project(camera);
     const x = ((1 + pin.x) * width) / 2,
       y = ((1 - pin.y) * height) / 2;
     marker.style.transform = `translate3d(${x}px,${y}px,0)`;
+    marker.classList.toggle("below", phone && y < 193);
     marker.style.opacity =
       Math.abs(level - target) < 0.3 &&
       y > 114 &&

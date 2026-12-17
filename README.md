@@ -10,6 +10,8 @@ An ocean atlas for investigating what lives somewhere, how we know, and what the
 
 **[Underwater encounters](docs/decisions/018-encounters.md)** · Choose **Explore in 3D** from Life or the end of the descent, or open `/#reef`. Drag to turn, pinch or scroll to zoom, and tap the scene to reveal a detail. Switch between coral, hake and squid and choose **View record** for each source. These are illustrated views of separate Gulf of Lion observations. The two swimming animals require the regional Life pack. Record links work without WebGL 2.
 
+**[Free swim](docs/decisions/019-free-swim.md)** · In **Explore in 3D**, choose **Free swim**. Drag to look around and hold the on-screen arrows to move, or use WASD, E to rise and Q to dive. Follow the signal or choose **Guide me**. Swim close and face the animal to discover its record. **Inspect** opens the close-up and **Resume swim** returns you to the same spot. Use the circular arrow to return to the start.
+
 **Research tools** · Open `/?view=atlas` and choose **Start here** in the canyon map key. Follow a coral detection, compare survey coverage, find a site to revisit or explore predicted habitats. For a usability session see the [walkthrough](docs/pilot-walkthrough.md) and [developer results](docs/decisions/015-first-visit.md).
 
 ## Run locally

@@ -1,3 +1,5 @@
+import { Swim } from "../../../../packages/science/swim";
+import { SwimControls, type SwimSession } from "./SwimControls";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -9,6 +11,7 @@ import {
   Play,
   RotateCcw,
   Scan,
+  Waves,
   Check,
 } from "lucide-react";
 import type { Row } from "../../../../packages/contracts";
@@ -33,6 +36,8 @@ const defaults = { yaw: 0, pitch: 0.12, zoom: 1 };
 const clamp = (v: number, min: number, max: number) =>
   Math.min(max, Math.max(min, v));
 export function Reef({ pack, row }: { pack: Release; row: Row }) {
+  const [swim, setSwim] = useState<SwimSession | null>(null);
+  const resume = useRef<SwimSession | null>(null);
   const marker = useRef<HTMLSpanElement>(null);
   const ref = useRef<HTMLCanvasElement>(null);
   const engine = useRef<ReturnType<typeof canyon> | null>(null);
@@ -92,6 +97,7 @@ export function Reef({ pack, row }: { pack: Release; row: Row }) {
       engine.current = null;
       if (active) {
         inspect(false);
+        setSwim(null);
         setStatus("failed");
       }
     }
@@ -118,16 +124,28 @@ export function Reef({ pack, row }: { pack: Release; row: Row }) {
     const c = engine.current;
     if (!c) return;
     Object.assign(c.state, {
+      swim,
       kind,
       paused,
       torch,
       available: new Set(extra.map((r) => r.kind)),
     });
     c.refresh();
-  }, [kind, paused, torch, status, extra]);
+  }, [kind, paused, torch, status, extra, swim]);
   function move(dx = 0, dy = 0, z = 1) {
     const s = engine.current?.state;
     if (!s) return;
+    if (swim) {
+      if (dx || dy) swim.pose.turn(-dx, -dy);
+      if (z !== 1) {
+        const code = z > 1 ? "w" : "s";
+        swim.pose.guide = null;
+        swim.pose.held.add(code);
+        swim.pose.step(Math.min(0.3, Math.abs(Math.log(z))));
+        swim.pose.held.delete(code);
+      }
+      return;
+    }
     s.yaw = clamp(s.yaw + dx, -1.34, 1.34);
     s.pitch = clamp(s.pitch + dy, kind === "coral" ? -0.06 : -0.58, 0.78);
     s.zoom = clamp(s.zoom * z, 0.82, 1.82);
@@ -149,6 +167,20 @@ export function Reef({ pack, row }: { pack: Release; row: Row }) {
         zoom: kind === "coral" ? 1.43 : 1.24,
       });
   }
+  function leaveSwim(k: Animal = kind, detail = false) {
+    swim?.pose.stop();
+    resume.current = detail ? swim : null;
+    setSwim(null);
+    pick(k);
+    resetCamera();
+    if (detail && engine.current) {
+      inspect(true);
+      Object.assign(engine.current.state, {
+        zoom: k === "coral" ? 1.43 : 1.24,
+      });
+    }
+    ref.current?.focus({ preventScroll: true });
+  }
   const touches = useRef(new Map<number, [number, number]>());
   const drag = useRef<{
     id: number;
@@ -163,7 +195,11 @@ export function Reef({ pack, row }: { pack: Release; row: Row }) {
         key={version}
         ref={ref}
         className="reefCanvas"
-        aria-label="Underwater illustration. Drag or use arrow keys to rotate, plus and minus to zoom, Enter to inspect."
+        aria-label={
+          swim
+            ? "Free swim. WASD to move, E to rise, Q to dive, arrows to turn, Home to reset, Escape to exit."
+            : "Underwater illustration. Drag or use arrow keys to rotate, plus and minus to zoom, Enter to inspect."
+        }
         tabIndex={ready ? 0 : -1}
         onPointerDown={(e) => {
           if (!ready) return;
@@ -209,10 +245,11 @@ export function Reef({ pack, row }: { pack: Release; row: Row }) {
         }}
         onPointerUp={(e) => {
           const d = drag.current;
-          if (d && e.pointerId === d.id && d.distance < 6) discover();
+          if (!swim && d && e.pointerId === d.id && d.distance < 6) discover();
         }}
         onWheel={(e) => move(0, 0, Math.exp(-e.deltaY * 0.001))}
         onKeyDown={(e) => {
+          if (swim) return;
           switch (e.key) {
             case "ArrowLeft":
               move(-0.15);
@@ -246,8 +283,11 @@ export function Reef({ pack, row }: { pack: Release; row: Row }) {
           e.preventDefault();
         }}
       />
-      <div className="reefShade" />
-      <span className="reefMarker" ref={marker} hidden={!ready || !close}>
+      <span
+        className="reefMarker"
+        ref={marker}
+        hidden={!!swim || !ready || !close}
+      >
         <span>
           {kind === "coral"
             ? "Coral cup"
@@ -256,122 +296,168 @@ export function Reef({ pack, row }: { pack: Release; row: Row }) {
               : "Lateral line"}
         </span>
       </span>
-      <a className="reefBack" href="#life">
-        <ArrowLeft />
-        Life
-      </a>
-      <div className="reefCopy">
-        <div aria-live="polite">
-          <div className="overline">Gulf of Lion · {current.depth} m</div>
-          <h1 tabIndex={-1}>{names[kind]}</h1>
-          <em>{current.name}</em>
-          {close || status === "failed" ? (
-            <p>
-              {pack.synthetic
-                ? "Demo"
-                : kind === "coral"
-                  ? "Coral survey"
-                  : "OBIS"}{" "}
-              · {current.date}
-              {kind !== "coral" && <>· 1 of {current.count} regional records</>}
-            </p>
-          ) : (
-            <p>{detail[kind]}</p>
-          )}
-        </div>
-        {ready ? (
-          <button type="button" className="mint" onClick={discover}>
-            <Scan />
-            {close ? "Full view" : "Look closer"}
-          </button>
-        ) : status === "failed" ? (
-          <div role="alert">
-            3D unavailable.{" "}
-            <button type="button" onClick={() => reset(version + 1)}>
-              Retry 3D
-            </button>
-          </div>
-        ) : (
-          <p>Entering the water…</p>
-        )}
-        <a href={current.href} className="reefSource">
-          View record <ArrowUpRight />
-        </a>
-      </div>
-      {ready && (
-        <div className="reefTools">
-          <button
-            type="button"
-            aria-label="Dive light"
-            title="Dive light"
-            aria-pressed={torch}
-            onClick={() => shine(!torch)}
-          >
-            <Flashlight />
-          </button>
-          <button
-            type="button"
-            aria-label={paused ? "Resume motion" : "Pause motion"}
-            title={paused ? "Resume motion" : "Pause motion"}
-            onClick={() => pause(!paused)}
-          >
-            {paused ? <Play /> : <Pause />}
-          </button>
-          <button
-            type="button"
-            aria-label="Zoom in"
-            title="Zoom in"
-            onClick={() => move(0, 0, 1.16)}
-          >
-            <Plus />
-          </button>
-          <button
-            type="button"
-            aria-label="Zoom out"
-            title="Zoom out"
-            onClick={() => move(0, 0, 1 / 1.16)}
-          >
-            <Minus />
-          </button>
-          <button
-            type="button"
-            aria-label="Reset camera"
-            title="Reset camera"
-            onClick={resetCamera}
-          >
-            <RotateCcw />
-          </button>
-        </div>
-      )}
-      <div className="reefFoot">
-        {error ? (
-          <div role="alert">
-            Guide unavailable.{" "}
-            <button type="button" onClick={() => retry(attempt + 1)}>
-              Retry guide
-            </button>
-          </div>
-        ) : (
-          ready && <span>Drag to rotate · Tap to inspect</span>
-        )}
-        <div className="reefStops">
-          {list.map(({ kind: k }) => (
+      {swim ? (
+        <SwimControls
+          session={swim}
+          canvas={ref.current}
+          stops={list}
+          names={names}
+          torch={torch}
+          shine={() => shine(!torch)}
+          paused={paused}
+          pause={() => pause(!paused)}
+          found={found}
+          synthetic={pack.synthetic}
+          unavailable={error}
+          record={(k) =>
+            save((prev) => (prev.includes(k) ? prev : [...prev, k]))
+          }
+          exit={() => leaveSwim()}
+          inspect={(k) => leaveSwim(k, true)}
+        />
+      ) : (
+        <>
+          <div className="reefShade" />
+          {ready && (
             <button
               type="button"
-              aria-pressed={kind === k}
-              key={k}
+              className="swimEntry"
               onClick={() => {
-                pick(k);
-                resetCamera();
+                inspect(false);
+                setSwim(
+                  resume.current ?? {
+                    pose: new Swim(kind),
+                    target: kind,
+                    update: () => {},
+                  },
+                );
               }}
             >
-              {found.includes(k) && <Check aria-label="Discovered" />}
-              {labels[k]}
+              <Waves />
+              {resume.current ? "Resume swim" : "Free swim"}
             </button>
-          ))}
-        </div>
-        <span>Illustration · Separate sightings</span>
-      </div>
+          )}
+          <a className="reefBack" href="#life">
+            <ArrowLeft />
+            Life
+          </a>
+          <div className="reefCopy">
+            <div aria-live="polite">
+              <div className="overline">Gulf of Lion · {current.depth} m</div>
+              <h1 tabIndex={-1}>{names[kind]}</h1>
+              <em>{current.name}</em>
+              {close || status === "failed" ? (
+                <p>
+                  {pack.synthetic
+                    ? "Demo"
+                    : kind === "coral"
+                      ? "Coral survey"
+                      : "OBIS"}{" "}
+                  · {current.date}
+                  {kind !== "coral" && (
+                    <>· 1 of {current.count} regional records</>
+                  )}
+                </p>
+              ) : (
+                <p>{detail[kind]}</p>
+              )}
+            </div>
+            {ready ? (
+              <button type="button" className="mint" onClick={discover}>
+                <Scan />
+                {close ? "Full view" : "Look closer"}
+              </button>
+            ) : status === "failed" ? (
+              <div role="alert">
+                3D unavailable.{" "}
+                <button type="button" onClick={() => reset(version + 1)}>
+                  Retry 3D
+                </button>
+              </div>
+            ) : (
+              <p>Entering the water…</p>
+            )}
+            <a href={current.href} className="reefSource">
+              View record <ArrowUpRight />
+            </a>
+          </div>
+          {ready && (
+            <div className="reefTools">
+              <button
+                type="button"
+                aria-label="Dive light"
+                title="Dive light"
+                aria-pressed={torch}
+                onClick={() => shine(!torch)}
+              >
+                <Flashlight />
+              </button>
+              <button
+                type="button"
+                aria-label={paused ? "Resume motion" : "Pause motion"}
+                title={paused ? "Resume motion" : "Pause motion"}
+                onClick={() => pause(!paused)}
+              >
+                {paused ? <Play /> : <Pause />}
+              </button>
+              <button
+                type="button"
+                aria-label="Zoom in"
+                title="Zoom in"
+                onClick={() => move(0, 0, 1.16)}
+              >
+                <Plus />
+              </button>
+              <button
+                type="button"
+                aria-label="Zoom out"
+                title="Zoom out"
+                onClick={() => move(0, 0, 1 / 1.16)}
+              >
+                <Minus />
+              </button>
+              <button
+                type="button"
+                aria-label="Reset camera"
+                title="Reset camera"
+                onClick={resetCamera}
+              >
+                <RotateCcw />
+              </button>
+            </div>
+          )}
+          <div className="reefFoot">
+            {error ? (
+              <div role="alert">
+                Guide unavailable.{" "}
+                <button type="button" onClick={() => retry(attempt + 1)}>
+                  Retry guide
+                </button>
+              </div>
+            ) : (
+              ready && <span>Drag to rotate · Tap to inspect</span>
+            )}
+            <div className="reefStops">
+              {list.map(({ kind: k }) => (
+                <button
+                  type="button"
+                  aria-pressed={kind === k}
+                  key={k}
+                  onClick={() => {
+                    resume.current = null;
+                    pick(k);
+                    resetCamera();
+                  }}
+                >
+                  {found.includes(k) && <Check aria-label="Discovered" />}
+                  {labels[k]}
+                </button>
+              ))}
+            </div>
+            <span>Illustration · Separate sightings</span>
+          </div>
+        </>
+      )}
     </>
   );
 }

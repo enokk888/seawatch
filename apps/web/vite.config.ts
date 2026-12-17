@@ -5,6 +5,8 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
+          // Cache the optional renderer separately from changing scene code.
+          if (id.includes("/node_modules/three/")) return "canyon-three";
           if (id.includes("/lucide-react/")) return "icons";
         },
       },

@@ -115,7 +115,27 @@ try {
     );
     await page.goto(base + "#reef");
   }
-  console.log("Verified 3D encounters and regional record links");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  const swimButton = (name) => page.getByRole("button", { name, exact: true });
+  await swimButton("Free swim").tap();
+  await swimButton("Guide me").tap();
+  for (const species of [
+    "Cold-water coral",
+    "European hake",
+    "European squid",
+  ]) {
+    await expect(page.locator(".swimInfo strong")).toHaveText(species);
+    if (species !== "European squid") await swimButton("Next signal").tap();
+  }
+  await expect(page.locator(".swimInfo")).toContainText("3 / 3 discovered");
+  await swimButton("Inspect").tap();
+  await expect(page.locator(".reefMarker")).toHaveCSS("opacity", "1");
+  await swimButton("Resume swim").tap();
+  await expect(page.locator(".swimInfo strong")).toHaveText("European squid");
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  console.log("Verified 3D encounters, free swim and regional record links");
   for (const revision of revisions.filter((r) => r !== current.revision)) {
     await switchTo(revision);
     await page.goto(pinned);
