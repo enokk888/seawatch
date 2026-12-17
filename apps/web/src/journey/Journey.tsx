@@ -1,6 +1,7 @@
 import { flushSync } from "react-dom";
 import { useEffect, useRef, useState } from "react";
 import {
+  Box,
   ArrowDown,
   ArrowUpRight,
   Bookmark,
@@ -23,6 +24,7 @@ import {
 } from "lucide-react";
 import type { Row } from "../../../../packages/contracts";
 import type { Release } from "../notebook/capture";
+import { Reef } from "./Reef";
 import { Planet } from "./Planet";
 import { orbit } from "../../../../packages/science/orbit";
 import { Evidence, Gaps } from "./Survey";
@@ -34,6 +36,7 @@ import "./journey.css";
 
 const scenes = [
   "life",
+  "reef",
   "world",
   "depth",
   "floor",
@@ -205,6 +208,12 @@ function Descent({
             View evidence <ArrowUpRight />
           </a>
         </div>
+        {done && (
+          <a href="#reef" className="reefEntry">
+            <Box />
+            Explore in 3D
+          </a>
+        )}
       </div>
     </>
   );
@@ -236,6 +245,7 @@ function Directory({
       "#evidence",
       Bookmark,
     ],
+    ["Explore in 3D", "Coral, hake and squid", "#reef", Box],
     ["Ocean globe", "Explore the world", "#world", Globe2],
     ["Survey gaps", "What remains unknown?", "#unknown", CircleDashed],
     ["Research atlas", "Observations, filters and sources", atlas, MapIcon],
@@ -437,6 +447,10 @@ export function Journey({ pack }: { pack: Release }) {
                   View evidence <ArrowUpRight />
                 </a>
               </div>
+              <a href="#reef" className="reefEntry">
+                <Box />
+                Explore in 3D
+              </a>
             </div>
             <a className="jpin" href="#evidence">
               <span />
@@ -452,26 +466,30 @@ export function Journey({ pack }: { pack: Release }) {
             full={scene === "floor"}
           />
         )}
+        {scene === "reef" && <Reef pack={pack} row={row} />}
         {world && <Planet pack={pack} row={row} camera={center} move={move} />}
         {scene === "evidence" && <Evidence pack={pack} anchor={row} />}
         {scene === "unknown" && <Gaps pack={pack} anchor={row} />}
       </div>
-      <nav className="jdock" aria-label="Journey">
-        {dock.map(([key, title, Icon]) => (
-          <a
-            key={key}
-            href={`#${key}`}
-            aria-current={
-              (scene === "evidence" ? "life" : depth ? "depth" : scene) === key
-                ? "page"
-                : undefined
-            }
-          >
-            <Icon />
-            {title}
-          </a>
-        ))}
-      </nav>
+      {scene !== "reef" && (
+        <nav className="jdock" aria-label="Journey">
+          {dock.map(([key, title, Icon]) => (
+            <a
+              key={key}
+              href={`#${key}`}
+              aria-current={
+                (scene === "evidence" ? "life" : depth ? "depth" : scene) ===
+                key
+                  ? "page"
+                  : undefined
+              }
+            >
+              <Icon />
+              {title}
+            </a>
+          ))}
+        </nav>
+      )}
       {(life || depth) && (
         <span className="artLabel">
           {artError ? "Illustration unavailable" : "Illustrative scene"}

@@ -8,6 +8,8 @@ An ocean atlas for investigating what lives somewhere, how we know, and what the
 
 **[Space to seafloor](docs/decisions/017-orbit.md)** · Open `/#world` and choose **Full descent** to follow the Gulf of Lion survey from orbit to the mapped canyon floor. Use **Fly to canyon** for the shorter journey. Drag to rotate Earth, pinch or scroll to zoom, and tap to centre a location. **Inspect terrain** opens the numeric world viewer at the centre. The detailed flight requires WebGL 2 and a Life pack with both approach maps.
 
+**[Underwater encounters](docs/decisions/018-encounters.md)** · Choose **Explore in 3D** from Life or the end of the descent, or open `/#reef`. Drag to turn, pinch or scroll to zoom, and tap the scene to reveal a detail. Switch between coral, hake and squid and choose **View record** for each source. These are illustrated views of separate Gulf of Lion observations. The two swimming animals require the regional Life pack. Record links work without WebGL 2.
+
 **Research tools** · Open `/?view=atlas` and choose **Start here** in the canyon map key. Follow a coral detection, compare survey coverage, find a site to revisit or explore predicted habitats. For a usability session see the [walkthrough](docs/pilot-walkthrough.md) and [developer results](docs/decisions/015-first-visit.md).
 
 ## Run locally

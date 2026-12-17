@@ -94,6 +94,28 @@ try {
   console.log(
     "Verified journey, globe, descent, depth gaps, evidence and coverage",
   );
+  await page.goto(base + "#reef");
+  await page.getByRole("button", { name: "Look closer" }).tap();
+  await expect(page.locator(".reefCopy")).toContainText("2008-11-06");
+  for (const [name, depth, species] of [
+    ["Hake", "160–200 m", "Merluccius merluccius"],
+    ["Squid", "86 m", "Loligo vulgaris"],
+  ]) {
+    await page.getByRole("button", { name }).tap();
+    await expect(page.locator(".reefCopy")).toContainText(depth);
+    await page.getByRole("button", { name: "Look closer" }).tap();
+    await expect(page.locator(".reefMarker")).toHaveCSS("opacity", "1");
+    const record = page.getByRole("link", { name: "View record" });
+    const link = new URL(await record.getAttribute("href"), base);
+    await expect(link.searchParams.get("snapshot")).toMatch(/^[a-f0-9]{64}$/);
+    await record.tap();
+    await expect(page.locator("h3 em")).toHaveText(species);
+    await expect(page.locator(".life")).toContainText(
+      link.searchParams.get("record"),
+    );
+    await page.goto(base + "#reef");
+  }
+  console.log("Verified 3D encounters and regional record links");
   for (const revision of revisions.filter((r) => r !== current.revision)) {
     await switchTo(revision);
     await page.goto(pinned);

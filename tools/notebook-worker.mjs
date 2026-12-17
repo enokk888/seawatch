@@ -5,7 +5,9 @@ const root = "apps/web/dist";
 const files = [
   "/index.html",
   ...(await readdir(root + "/assets"))
-    .filter((name) => /\.(js|css|woff2)$/.test(name))
+    .filter(
+      (name) => !name.startsWith("canyon-") && /\.(js|css|woff2)$/.test(name),
+    )
     .map((name) => "/assets/" + name),
 ];
 const revision = createHash("sha256")

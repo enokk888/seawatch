@@ -1,0 +1,377 @@
+import { useEffect, useRef, useState } from "react";
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  Flashlight,
+  Minus,
+  Plus,
+  Pause,
+  Play,
+  RotateCcw,
+  Scan,
+  Check,
+} from "lucide-react";
+import type { Row } from "../../../../packages/contracts";
+import { encounters } from "../../../../packages/science/encounters";
+import type { Release } from "../notebook/capture";
+import { openSite } from "../life/load";
+import type { Animal, canyon } from "./canyon";
+import "./reef.css";
+
+const names = {
+  coral: "Cold-water coral",
+  hake: "European hake",
+  squid: "European squid",
+};
+const detail = {
+  coral: "Look for tiny cups along the branches.",
+  hake: "Trace the dark line from head to tail.",
+  squid: "Look for flecks of colour on the mantle.",
+};
+const labels = { coral: "Coral", hake: "Hake", squid: "Squid" };
+const defaults = { yaw: 0, pitch: 0.12, zoom: 1 };
+const clamp = (v: number, min: number, max: number) =>
+  Math.min(max, Math.max(min, v));
+export function Reef({ pack, row }: { pack: Release; row: Row }) {
+  const marker = useRef<HTMLSpanElement>(null);
+  const ref = useRef<HTMLCanvasElement>(null);
+  const engine = useRef<ReturnType<typeof canyon> | null>(null);
+  const [extra, setExtra] = useState<ReturnType<typeof encounters>>([]);
+  const [error, setError] = useState(false);
+  const [attempt, retry] = useState(0);
+  const [status, setStatus] = useState<"loading" | "ready" | "failed">(
+    "loading",
+  );
+  const [version, reset] = useState(0);
+  const [kind, pick] = useState<Animal>("coral");
+  const [found, save] = useState<Animal[]>([]);
+  const [close, inspect] = useState(false);
+  const [paused, pause] = useState(
+    () => matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
+  const [torch, shine] = useState(true);
+  const list = [
+    {
+      kind: "coral" as const,
+      depth: String(row.depth),
+      name: pack.synthetic ? "Practice observation" : "Madrepora oculata",
+      date: row.date,
+      href: "#evidence",
+      count: 1,
+    },
+    ...extra,
+  ];
+  const current = list.find((r) => r.kind === kind) ?? list[0];
+  useEffect(() => {
+    let active = true;
+    setError(false);
+    openSite("lion")
+      .then(({ meta, revision, region }) => {
+        if (!active) return;
+        if (!region || meta.synthetic !== pack.synthetic) throw Error();
+        setExtra(encounters(region, revision));
+      })
+      .catch(() => {
+        if (active) setError(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [pack, attempt]);
+  useEffect(() => {
+    const canvas = ref.current;
+    if (!canvas) return;
+    const media = matchMedia("(prefers-reduced-motion: reduce)");
+    let active = true;
+    const stop = () => {
+      pause(true);
+      if (engine.current) engine.current.state.reduced = media.matches;
+    };
+    function fail() {
+      engine.current?.dispose();
+      engine.current = null;
+      if (active) {
+        inspect(false);
+        setStatus("failed");
+      }
+    }
+    media.addEventListener("change", stop);
+    canvas.addEventListener("webglcontextlost", fail);
+    setStatus("loading");
+    import("./canyon")
+      .then(({ canyon }) => {
+        if (!active || !marker.current) return;
+        engine.current = canyon(canvas, pack, row, marker.current);
+        engine.current.state.reduced = media.matches;
+        setStatus("ready");
+      })
+      .catch(fail);
+    return () => {
+      active = false;
+      canvas.removeEventListener("webglcontextlost", fail);
+      media.removeEventListener("change", stop);
+      engine.current?.dispose();
+      engine.current = null;
+    };
+  }, [pack, row, version]);
+  useEffect(() => {
+    const c = engine.current;
+    if (!c) return;
+    Object.assign(c.state, {
+      kind,
+      paused,
+      torch,
+      available: new Set(extra.map((r) => r.kind)),
+    });
+    c.refresh();
+  }, [kind, paused, torch, status, extra]);
+  function move(dx = 0, dy = 0, z = 1) {
+    const s = engine.current?.state;
+    if (!s) return;
+    s.yaw = clamp(s.yaw + dx, -1.34, 1.34);
+    s.pitch = clamp(s.pitch + dy, kind === "coral" ? -0.06 : -0.58, 0.78);
+    s.zoom = clamp(s.zoom * z, 0.82, 1.82);
+  }
+  function resetCamera() {
+    if (engine.current) Object.assign(engine.current.state, defaults);
+    inspect(false);
+  }
+  function discover() {
+    if (close) {
+      resetCamera();
+      return;
+    }
+    if (!found.includes(kind)) save([...found, kind]);
+    inspect(true);
+    if (engine.current)
+      Object.assign(engine.current.state, {
+        ...defaults,
+        zoom: kind === "coral" ? 1.43 : 1.24,
+      });
+  }
+  const touches = useRef(new Map<number, [number, number]>());
+  const drag = useRef<{
+    id: number;
+    x: number;
+    y: number;
+    distance: number;
+  } | null>(null);
+  const ready = status === "ready";
+  return (
+    <>
+      <canvas
+        key={version}
+        ref={ref}
+        className="reefCanvas"
+        aria-label="Underwater illustration. Drag or use arrow keys to rotate, plus and minus to zoom, Enter to inspect."
+        tabIndex={ready ? 0 : -1}
+        onPointerDown={(e) => {
+          if (!ready) return;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          touches.current.set(e.pointerId, [e.clientX, e.clientY]);
+          if (touches.current.size > 1) {
+            drag.current = null;
+            return;
+          }
+          drag.current = {
+            id: e.pointerId,
+            x: e.clientX,
+            y: e.clientY,
+            distance: 0,
+          };
+        }}
+        onPointerMove={(e) => {
+          const points = touches.current;
+          if (points.size === 2 && points.has(e.pointerId)) {
+            const distance = () => {
+              const [a, b] = Array.from(points.values());
+              return Math.hypot(a[0] - b[0], a[1] - b[1]);
+            };
+            const before = distance();
+            points.set(e.pointerId, [e.clientX, e.clientY]);
+            if (before > 2) move(0, 0, distance() / before);
+            return;
+          }
+          if (points.has(e.pointerId))
+            points.set(e.pointerId, [e.clientX, e.clientY]);
+          const d = drag.current;
+          if (!d || d.id !== e.pointerId) return;
+          const dx = e.clientX - d.x,
+            dy = e.clientY - d.y;
+          d.distance += Math.hypot(dx, dy);
+          d.x = e.clientX;
+          d.y = e.clientY;
+          move(-dx * 0.005, dy * 0.004);
+        }}
+        onLostPointerCapture={(e) => {
+          touches.current.delete(e.pointerId);
+          drag.current = null;
+        }}
+        onPointerUp={(e) => {
+          const d = drag.current;
+          if (d && e.pointerId === d.id && d.distance < 6) discover();
+        }}
+        onWheel={(e) => move(0, 0, Math.exp(-e.deltaY * 0.001))}
+        onKeyDown={(e) => {
+          switch (e.key) {
+            case "ArrowLeft":
+              move(-0.15);
+              break;
+            case "ArrowRight":
+              move(0.15);
+              break;
+            case "ArrowUp":
+              move(0, 0.1);
+              break;
+            case "ArrowDown":
+              move(0, -0.1);
+              break;
+            case "+":
+            case "=":
+              move(0, 0, 1.12);
+              break;
+            case "-":
+              move(0, 0, 1 / 1.12);
+              break;
+            case "Enter":
+              discover();
+              break;
+            case "Home":
+            case "Escape":
+              resetCamera();
+              break;
+            default:
+              return;
+          }
+          e.preventDefault();
+        }}
+      />
+      <div className="reefShade" />
+      <span className="reefMarker" ref={marker} hidden={!ready || !close}>
+        <span>
+          {kind === "coral"
+            ? "Coral cup"
+            : kind === "squid"
+              ? "Mantle"
+              : "Lateral line"}
+        </span>
+      </span>
+      <a className="reefBack" href="#life">
+        <ArrowLeft />
+        Life
+      </a>
+      <div className="reefCopy">
+        <div aria-live="polite">
+          <div className="overline">Gulf of Lion · {current.depth} m</div>
+          <h1 tabIndex={-1}>{names[kind]}</h1>
+          <em>{current.name}</em>
+          {close || status === "failed" ? (
+            <p>
+              {pack.synthetic
+                ? "Demo"
+                : kind === "coral"
+                  ? "Coral survey"
+                  : "OBIS"}{" "}
+              · {current.date}
+              {kind !== "coral" && <>· 1 of {current.count} regional records</>}
+            </p>
+          ) : (
+            <p>{detail[kind]}</p>
+          )}
+        </div>
+        {ready ? (
+          <button type="button" className="mint" onClick={discover}>
+            <Scan />
+            {close ? "Full view" : "Look closer"}
+          </button>
+        ) : status === "failed" ? (
+          <div role="alert">
+            3D unavailable.{" "}
+            <button type="button" onClick={() => reset(version + 1)}>
+              Retry 3D
+            </button>
+          </div>
+        ) : (
+          <p>Entering the water…</p>
+        )}
+        <a href={current.href} className="reefSource">
+          View record <ArrowUpRight />
+        </a>
+      </div>
+      {ready && (
+        <div className="reefTools">
+          <button
+            type="button"
+            aria-label="Dive light"
+            title="Dive light"
+            aria-pressed={torch}
+            onClick={() => shine(!torch)}
+          >
+            <Flashlight />
+          </button>
+          <button
+            type="button"
+            aria-label={paused ? "Resume motion" : "Pause motion"}
+            title={paused ? "Resume motion" : "Pause motion"}
+            onClick={() => pause(!paused)}
+          >
+            {paused ? <Play /> : <Pause />}
+          </button>
+          <button
+            type="button"
+            aria-label="Zoom in"
+            title="Zoom in"
+            onClick={() => move(0, 0, 1.16)}
+          >
+            <Plus />
+          </button>
+          <button
+            type="button"
+            aria-label="Zoom out"
+            title="Zoom out"
+            onClick={() => move(0, 0, 1 / 1.16)}
+          >
+            <Minus />
+          </button>
+          <button
+            type="button"
+            aria-label="Reset camera"
+            title="Reset camera"
+            onClick={resetCamera}
+          >
+            <RotateCcw />
+          </button>
+        </div>
+      )}
+      <div className="reefFoot">
+        {error ? (
+          <div role="alert">
+            Guide unavailable.{" "}
+            <button type="button" onClick={() => retry(attempt + 1)}>
+              Retry guide
+            </button>
+          </div>
+        ) : (
+          ready && <span>Drag to rotate · Tap to inspect</span>
+        )}
+        <div className="reefStops">
+          {list.map(({ kind: k }) => (
+            <button
+              type="button"
+              aria-pressed={kind === k}
+              key={k}
+              onClick={() => {
+                pick(k);
+                resetCamera();
+              }}
+            >
+              {found.includes(k) && <Check aria-label="Discovered" />}
+              {labels[k]}
+            </button>
+          ))}
+        </div>
+        <span>Illustration · Separate sightings</span>
+      </div>
+    </>
+  );
+}

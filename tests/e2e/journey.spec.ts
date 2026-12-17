@@ -62,3 +62,59 @@ test("unavailable globe keeps the journey usable and search reaches the atlas", 
   await page.getByRole("link", { name: /Research atlas/ }).click();
   await expect(page.getByLabel("Dive ID")).toBeVisible();
 });
+
+test("underwater camera supports keyboard discovery with reduced motion and a missing guide", async ({
+  page,
+}) => {
+  await page.route("**/life/latest.json", (r) => r.fulfill({ status: 503 }));
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.getByRole("link", { name: "Explore in 3D" }).press("Enter");
+  await expect(page.locator("h1")).toBeFocused();
+  await expect(page.getByRole("alert")).toContainText("Guide unavailable");
+  await expect(page.getByRole("button", { name: "Hake" })).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Resume motion" }),
+  ).toBeVisible();
+  const canvas = page.locator(".reefCanvas");
+  await canvas.press("ArrowRight");
+  await canvas.press("+");
+  await canvas.press("Enter");
+  await expect(page.getByText("Coral cup")).toBeVisible();
+  await expect(page.getByText("Synthetic demo data")).toBeVisible();
+  const light = page.getByRole("button", { name: "Dive light" });
+  await light.click();
+  await expect(light).toHaveAttribute("aria-pressed", "false");
+  await page.getByRole("button", { name: "Reset camera" }).click();
+  await expect(page.getByText("Coral cup")).toBeHidden();
+  const scan = await new AxeBuilder({ page }).analyze();
+  expect(scan.violations.map((v) => v.id)).toEqual([]);
+  await page.getByRole("link", { name: "View record" }).click();
+  await expect(page.getByText("Observation #1")).toBeVisible();
+});
+
+test("lost WebGL on a small touch screen keeps survey access and offers retry", async ({
+  browser,
+}) => {
+  const page = await browser.newPage({
+    viewport: { width: 320, height: 640 },
+    reducedMotion: "reduce",
+    hasTouch: true,
+  });
+  await page.route("**/life/latest.json", (r) => r.fulfill({ status: 503 }));
+  await page.goto("/#reef");
+  await page.getByRole("button", { name: "Look closer" }).tap();
+  await page.locator(".reefCanvas").dispatchEvent("webglcontextlost");
+  await expect(
+    page.getByText("3D unavailable.", { exact: false }),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "View record" })).toHaveAttribute(
+    "href",
+    "#evidence",
+  );
+  await page.getByRole("button", { name: "Retry 3D" }).tap();
+  await page.getByRole("button", { name: "Dive light" }).tap();
+  await page.getByRole("link", { name: "Life", exact: true }).tap();
+  await expect(page).toHaveURL(/#life$/);
+  await page.close();
+});

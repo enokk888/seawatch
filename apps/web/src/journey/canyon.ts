@@ -1,0 +1,421 @@
+import * as T from "three";
+import type { Pack, Row } from "../../../../packages/contracts";
+import { terrain } from "../dive/scene";
+import { batch, colony, randomStream, swimmer } from "./marine";
+
+function landscape(scene: T.Scene, pack: Pack, row: Row) {
+  const random = randomStream(514);
+  const grain = new Uint8Array(256 * 256 * 4);
+  for (let i = 0; i < grain.length; i += 4) {
+    const c = 100 + random() * 154;
+    grain.set([c, c, c, 255], i);
+  }
+  const map = new T.DataTexture(grain, 256, 256);
+  map.wrapS = map.wrapT = T.RepeatWrapping;
+  map.repeat.set(10, 9);
+  map.generateMipmaps = true;
+  map.minFilter = T.LinearMipmapLinearFilter;
+  map.needsUpdate = true;
+  const stone = new T.MeshStandardMaterial({
+    map,
+    bumpMap: map,
+    bumpScale: 0.11,
+    roughness: 0.94,
+  });
+  const shape = new T.IcosahedronGeometry(1, 4);
+  const attr = shape.getAttribute("position");
+  for (let i = 0; i < attr.count; i++) {
+    const v = new T.Vector3().fromBufferAttribute(attr, i);
+    v.multiplyScalar(
+      1 +
+        0.108 * Math.sin(v.x * 8 + v.z * 3) * Math.cos(5 * v.y) +
+        0.066 * Math.cos(v.z * 17 + v.y * 9) +
+        0.033 * Math.sin(v.x * 38 - v.y * 24),
+    );
+    attr.setXYZ(i, v.x, v.y, v.z);
+  }
+  shape.computeVertexNormals();
+  const rocks = batch(scene, shape, stone);
+  const rubble = batch(scene, new T.IcosahedronGeometry(1, 1), stone);
+  const ground = (x: number, z: number) =>
+    -0.54 +
+    0.26 * Math.cos(0.82 * x + z * 0.37) +
+    0.19 * Math.sin(1.38 * z) +
+    Math.max(0, Math.abs(x) - 3) * 0.51;
+  const floor = new T.PlaneGeometry(34, 22, 104, 68);
+  floor.rotateX(-Math.PI / 2);
+  floor.translate(0, 0, -2);
+  const points = floor.getAttribute("position");
+  for (let i = 0; i < points.count; i++)
+    points.setY(i, ground(points.getX(i), points.getZ(i)) + random() * 0.09);
+  floor.computeVertexNormals();
+  const sand = new T.Mesh(floor, stone.clone());
+  sand.material.color.setHex(0x67726e);
+  scene.add(sand);
+  rocks.add(new T.Vector3(0, -0.52, 0), 1.92, 0.8, 1.14, new T.Color(0x695450));
+  for (let i = 0; i < 310; i++) {
+    const x = random() * 25 - 12.5,
+      z = random() * 17 - 12,
+      r = 0.11 + random() ** 3 * 1.52;
+    if (Math.abs(x) < 2.4 && z > -1.6) continue;
+    const layer = r < 0.61 || z < -6 ? rubble : rocks;
+    layer.add(
+      new T.Vector3(x, ground(x, z), z),
+      r * 1.4,
+      r * (0.5 + random()),
+      r,
+      new T.Color(random() > 0.65 ? 0x675952 : 0x364950),
+      new T.Vector3(random() - 0.5, 1, random() - 0.5).normalize(),
+    );
+  }
+  rocks.finish();
+  rubble.finish();
+  const gravel = batch(scene, new T.IcosahedronGeometry(1), stone);
+  for (let i = 0; i < 1400; i++) {
+    const x = random() * 14 - 7,
+      z = random() * 9 - 5,
+      r = 0.02 + random() ** 4 * 0.21;
+    gravel.add(
+      new T.Vector3(x, ground(x, z) + 0.036, z),
+      r,
+      r * 0.68,
+      r,
+      new T.Color(random() < 0.35 ? 0xae7951 : 0x526568),
+    );
+  }
+  gravel.finish();
+  // Compress the survey into a scenic backdrop. Preserve all grid holes.
+  const rows = terrain(pack, row),
+    base = rows[0][32].z;
+  if (base !== null) {
+    const positions: number[] = [],
+      triangles: number[] = [];
+    const width = rows[0].length;
+    rows.forEach((line, j) => {
+      line.forEach(({ north, right, z }, i) => {
+        const k = i + j * width;
+        positions.push(
+          right * 0.016,
+          (base - (z ?? base)) * 0.039 - 1.4,
+          -5 - north * 0.016,
+        );
+        if (
+          i &&
+          j &&
+          z !== null &&
+          line[i - 1].z !== null &&
+          rows[j - 1][i].z !== null &&
+          rows[j - 1][i - 1].z !== null
+        )
+          triangles.push(k - width - 1, k - width, k, k - width - 1, k, k - 1);
+      });
+    });
+    const geo = new T.BufferGeometry();
+    geo.setAttribute("position", new T.Float32BufferAttribute(positions, 3));
+    geo.setIndex(triangles);
+    geo.computeVertexNormals();
+    scene.add(
+      new T.Mesh(
+        geo,
+        new T.MeshStandardMaterial({ color: 0x295363, flatShading: true }),
+      ),
+    );
+  }
+  const { group: coral, focus } = colony();
+  coral.position.y = 0.12;
+  scene.add(coral);
+  const small = colony(true).group;
+  for (const [x, z, r] of [
+    [-2.6, -1, 0.61],
+    [2.5, -1.7, 0.76],
+    [1.41, 0.63, 0.36],
+    [-1.42, 0.51, 0.28],
+    [-4, -3, 0.75],
+    [4, -4, 0.79],
+  ]) {
+    const fan = x === -2.6 ? small : small.clone();
+    fan.position.set(x, Math.max(-0.35, ground(x, z)), z);
+    fan.scale.setScalar(r);
+    fan.rotation.y = random() - 0.5;
+    scene.add(fan);
+  }
+  return focus.add(coral.position);
+}
+
+// The same shafts fade through distant geometry and open water.
+const water = `
+uniform float clock,light;
+vec3 waterColor(vec2 v){
+ float h=v.y;
+ float x=(v.x-.66)/(1.46-h)+.32;
+ x+=.01*sin(x*8.+clock*.3);
+ float bands=.41+.23*sin(19.*x+sin(clock*.4))+.17*sin(48.*x+clock*.28)+.09*sin(112.*x-clock*.27)+.05*cos(191.*x);
+ float glow=exp(-3.2*abs(x-.32))*pow(h,1.52);
+ vec3 c=mix(vec3(.002,.047,.09),vec3(.008,.22,.29),h+light*.45);
+ c+=vec3(.2,.65,.71)*glow*(.36+bands)*(.68+light*.57);
+ return c;
+}`;
+function ocean(scene: T.Scene) {
+  const clock = { value: 0 },
+    light = { value: 0 };
+  const sky = new T.Mesh(
+    new T.PlaneGeometry(2, 2),
+    new T.ShaderMaterial({
+      depthTest: false,
+      depthWrite: false,
+      uniforms: { clock, light },
+      vertexShader:
+        "varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,1.,1.);}",
+      fragmentShader: `
+ varying vec2 v;
+ ${water}
+ void main(){
+ gl_FragColor=vec4(waterColor(v),1.);
+ }`,
+    }),
+  );
+  sky.renderOrder = -5;
+  sky.frustumCulled = false;
+  scene.add(sky);
+  const random = randomStream(24),
+    geo = new T.BufferGeometry();
+  geo.setAttribute(
+    "position",
+    new T.Float32BufferAttribute(
+      Array.from({ length: 3500 }, () => [
+        random() * 30 - 15,
+        random() * 30 - 3,
+        random() * 22 - 14,
+      ]).flat(),
+      3,
+    ),
+  );
+  const snow = new T.Points(
+    geo,
+    new T.ShaderMaterial({
+      uniforms: { clock },
+      transparent: true,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+      vertexShader: `uniform float clock; varying float alpha;
+ void main(){
+ vec3 p=position;
+ p.y=mod(p.y+3.-clock*.063,30.)-3.;
+ p.x+=sin(clock*.45+p.z)*.25;
+ vec4 q=modelViewMatrix*vec4(p,1.);
+ gl_Position=projectionMatrix*q;
+ gl_PointSize=clamp(34./max(.1,-q.z),1.,24.);
+ alpha=(.48+.29*sin(p.x*39.+clock))*smoothstep(0.,2.,-q.z);}`,
+      fragmentShader: `varying float alpha;void main(){
+ gl_FragColor=vec4(.48,1.,.94,alpha*pow(1.-smoothstep(.0,.5,length(gl_PointCoord-.5)),2.));}`,
+    }),
+  );
+  snow.frustumCulled = false;
+  scene.add(snow);
+  return { clock, light };
+}
+
+export type Animal = "coral" | "hake" | "squid";
+export function canyon(
+  canvas: HTMLCanvasElement,
+  pack: Pack,
+  row: Row,
+  marker: HTMLSpanElement,
+) {
+  const renderer = new T.WebGLRenderer({
+    canvas,
+    antialias: true,
+    alpha: false,
+  });
+  const camera = new T.PerspectiveCamera(42, 1, 0.08, 65);
+  const scene = new T.Scene();
+  const fog = new T.FogExp2(0x073247, 0.069);
+  scene.fog = fog;
+  const { light, clock } = ocean(scene);
+  const coral = landscape(scene, pack, row);
+  const pin = new T.Vector3();
+  const hake = swimmer(false),
+    squid = swimmer(true);
+  scene.add(hake.group, squid.group);
+  const rim = new T.DirectionalLight(0x79eaff, 2.84);
+  rim.position.set(1, 5, -4);
+  const lamp = new T.PointLight(0xffdfbe, 45, 11);
+  scene.add(new T.HemisphereLight(0x88ccff, 0x142649, 0.86), rim, lamp);
+  let width = 0,
+    height = 0,
+    frame = 0,
+    last = 0,
+    dirty = true;
+  let level = 1.43,
+    yaw = 0,
+    pitch = 0.12,
+    zoom = 1;
+  const state = {
+    kind: "coral" as Animal,
+    yaw,
+    pitch,
+    zoom,
+    paused: false,
+    torch: true,
+    reduced: false,
+    available: new Set<Animal>(),
+  };
+  const heights = { coral: 1.43, hake: 8, squid: 16 };
+  const observer = new ResizeObserver(() => {
+    dirty = true;
+  });
+  observer.observe(canvas);
+  const resolution = { value: new T.Vector2() };
+  scene.traverse((obj) => {
+    if (
+      !(obj instanceof T.Mesh) ||
+      !(obj.material instanceof T.MeshStandardMaterial)
+    )
+      return;
+    obj.material.onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, { clock, light, resolution });
+      shader.fragmentShader = `${water}\nuniform vec2 resolution;\n${shader.fragmentShader.replace(
+        "#include <fog_fragment>",
+        `
+     float haze=pow(max(0.,fogDensity*vFogDepth-.19),2.);
+     gl_FragColor.rgb=mix(gl_FragColor.rgb,waterColor(gl_FragCoord.xy/resolution),1.-exp(-haze));
+     `,
+      )}`;
+    };
+  });
+  // Use sustained frame cost, ignoring initial shader compilation and idle frames.
+  let budget = 2350000,
+    slow = 0;
+  function draw(now: number) {
+    frame = requestAnimationFrame(draw);
+    const dt = Math.min(0.14, (now - last) / 1000);
+    last = now;
+    if (document.hidden || document.querySelector("dialog[open]")) return;
+    const target = heights[state.kind];
+    const moving =
+      Math.abs(level - target) +
+        Math.abs(yaw - state.yaw) +
+        Math.abs(pitch - state.pitch) +
+        Math.abs(zoom - state.zoom) >
+      0.001;
+    if (state.paused && !dirty && !moving) return;
+    if (!state.paused && budget > 600000) {
+      slow = dt > 0.042 ? slow + 1 : Math.max(0, slow - 1);
+      if (slow >= 6) {
+        budget = Math.floor(budget / 2);
+        slow = 0;
+        dirty = true;
+      }
+    }
+    if (dirty) {
+      width = canvas.clientWidth;
+      height = canvas.clientHeight;
+      if (!width || !height) return;
+      const ratio = Math.min(
+        1.65,
+        devicePixelRatio,
+        Math.sqrt(budget / (width * height)),
+      );
+      if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
+      if (
+        canvas.width !== Math.floor(width * ratio) ||
+        canvas.height !== Math.floor(height * ratio)
+      )
+        renderer.setSize(width, height, false);
+      renderer.getDrawingBufferSize(resolution.value);
+      dirty = false;
+    }
+    const a = state.reduced || state.paused ? 1 : 1 - Math.exp(-dt * 6);
+    level +=
+      (target - level) *
+      (state.reduced || state.paused ? 1 : 1 - Math.exp(-dt * 2.9));
+    yaw += (state.yaw - yaw) * a;
+    pitch += (state.pitch - pitch) * a;
+    zoom += (state.zoom - zoom) * a;
+    if (!state.paused) clock.value += dt;
+    const t = clock.value,
+      phone = width < 720 && height > width;
+    light.value = (level - 1.43) / 14.57;
+
+    const distance =
+      Math.max(6.7, ((phone ? 9 : 13.1) * height) / width) / zoom;
+    const angle = yaw + 0.032 * Math.sin(t * 0.37);
+    const scale = distance * Math.cos(pitch);
+    camera.position.set(
+      scale * Math.sin(angle),
+      level + distance * Math.sin(pitch),
+      scale * Math.cos(angle),
+    );
+    camera.lookAt(0, level, 0);
+    camera.setViewOffset(
+      width,
+      height,
+      phone ? width * 0.046 : -width * 0.155,
+      phone ? height * 0.185 : 0,
+      width,
+      height,
+    );
+    fog.density = 0.49 / distance;
+    lamp.position
+      .copy(camera.position)
+      .sub(new T.Vector3(0, level, 0))
+      .normalize()
+      .multiplyScalar(3.9);
+    lamp.position.y += level + 1.35;
+    lamp.position.x -= 1.75;
+    lamp.intensity = state.torch ? 68 : 0;
+    for (const [model, y] of [
+      [hake, 8],
+      [squid, 16],
+    ] as const) {
+      model.group.visible =
+        state.available.has(model === hake ? "hake" : "squid") &&
+        Math.abs(level - y) < 6;
+      if (model.group.visible) {
+        model.group.position.y = y + 0.095 * Math.sin(t * 0.9);
+        model.animate(t);
+      }
+    }
+    renderer.render(scene, camera);
+    if (state.kind === "coral") pin.copy(coral);
+    else (state.kind === "squid" ? squid : hake).locate(pin);
+    pin.project(camera);
+    const x = ((1 + pin.x) * width) / 2,
+      y = ((1 - pin.y) * height) / 2;
+    marker.style.transform = `translate3d(${x}px,${y}px,0)`;
+    marker.style.opacity =
+      Math.abs(level - target) < 0.3 &&
+      y > 114 &&
+      x > 62 &&
+      x < width - 68 &&
+      y < height * (phone ? 0.51 : 0.83)
+        ? "1"
+        : "0";
+  }
+  frame = requestAnimationFrame(draw);
+  return {
+    state,
+    refresh() {
+      dirty = true;
+    },
+    dispose() {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      const materials = new Set<T.Material>(),
+        geos = new Set<T.BufferGeometry>();
+      scene.traverse((o) => {
+        if (o instanceof T.InstancedMesh) o.dispose();
+        if (o instanceof T.Mesh || o instanceof T.Points) {
+          geos.add(o.geometry);
+          materials.add(o.material);
+        }
+      });
+      for (const g of geos) g.dispose();
+      for (const m of materials) {
+        if (m instanceof T.MeshStandardMaterial) m.map?.dispose();
+        m.dispose();
+      }
+      renderer.dispose();
+    },
+  };
+}
