@@ -450,10 +450,10 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
   return (
     <>
       <header className="pilot">
-        <div className="brand">
+        <a className="brand" href={`?view=journey&release=${pack.revision}`}>
           <Waves />
           SeaWatch
-        </div>
+        </a>
         <nav>
           <a href="?explore=world">
             <Globe2 />
@@ -569,7 +569,7 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
               {pack.latest
                 ? "Viewing a pinned snapshot that differs from the current release."
                 : "Latest release unavailable. Showing the verified linked snapshot."}{" "}
-              <a href="/">Open latest</a>
+              <a href="?view=atlas">Open latest</a>
             </p>
           )}
           {panel === "Atlas" &&

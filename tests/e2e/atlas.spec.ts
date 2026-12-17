@@ -7,7 +7,7 @@ test("offline atlas filters, exports and deep links", async ({ page }) => {
     external.push(url.href);
     return route.abort();
   });
-  await page.goto("/");
+  await page.goto("/?view=atlas");
   await expect(page.getByText("Synthetic demo data")).toBeVisible();
   await page.getByRole("button", { name: "Reported absence" }).click();
   await expect(page.locator(".stats strong").first()).toHaveText("2");
@@ -27,7 +27,7 @@ test("offline atlas filters, exports and deep links", async ({ page }) => {
 });
 test("unavailable release does not fallback", async ({ page }) => {
   await page.route("**/latest.json", (route) => route.fulfill({ status: 404 }));
-  await page.goto("/");
+  await page.goto("/?view=atlas");
   await expect(page.getByText("Release unavailable")).toBeVisible();
   await expect(page.locator("canvas")).toHaveCount(0);
 });
@@ -36,7 +36,7 @@ test("touch viewport can navigate and search", async ({ browser }) => {
     viewport: { width: 390, height: 844 },
     hasTouch: true,
   });
-  await page.goto("/");
+  await page.goto("/?view=atlas");
   await page.getByRole("button", { name: /Filters ·/ }).tap();
   await page.getByPlaceholder("Search").fill("Fixture 2");
   await expect(page.locator(".stats strong").first()).toHaveText("1");
@@ -49,7 +49,7 @@ test("touch viewport can navigate and search", async ({ browser }) => {
 test("depth exclusions survive reload and citation export", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/?view=atlas");
   await page.getByRole("button", { name: /300 to <400/ }).click();
   await expect(page.getByText(/2 excluded without depth/)).toBeVisible();
   await expect(page.locator(".stats strong").first()).toHaveText("1");

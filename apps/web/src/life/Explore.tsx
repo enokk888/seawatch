@@ -295,7 +295,7 @@ function Guide({
           SeaWatch
         </div>
         <nav>
-          <a href="/">
+          <a href="?view=atlas">
             <MapIcon />
             Canyon
           </a>
@@ -645,7 +645,7 @@ function Guide({
               </button>
               {site === "lion" && [135209, 1245747].includes(species.id) && (
                 <p>
-                  <a href="/">Explore the separate SEANOE survey →</a>
+                  <a href="?view=atlas">Explore the separate SEANOE survey →</a>
                 </p>
               )}
               <h3>Recorded together</h3>

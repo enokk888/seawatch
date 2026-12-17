@@ -38,7 +38,7 @@ try {
           ),
       );
     const start = async () => {
-      await page.goto("http://127.0.0.1:4191/");
+      await page.goto("http://127.0.0.1:4191/?view=atlas");
       await page.locator("canvas").waitFor();
       return Math.round(await paint());
     };

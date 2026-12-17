@@ -3,7 +3,7 @@ import { AxeBuilder } from "@axe-core/playwright";
 test("rank filtered visits, follow evidence and restore a private question", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/?view=atlas");
   await page.getByRole("button", { name: "Frontier Finder" }).press("Enter");
   const metric = page.getByLabel("Rank cells by");
   await metric.selectOption("visits");

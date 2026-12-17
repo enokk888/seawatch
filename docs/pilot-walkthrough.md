@@ -1,6 +1,6 @@
 # A first visit to SeaWatch
 
-Allow about 15 minutes. Use the local preview in a fresh browser profile with no private notes. Invite someone who has never used the atlas. Give them only the opening paragraph and one prompt at a time. Let them choose whether to use the built-in guide. Keep the answer key out of view.
+Allow about 15 minutes. Use the local preview in a fresh browser profile with no private notes. Start at the new home page and record whether the visitor finds the research tools unaided. For a separate repeat of the original atlas session start at `/?view=atlas`. Record the entry point. Invite someone who has never used the atlas. Give them only the opening paragraph and one prompt at a time. Let them choose whether to use the built-in guide. Keep the answer key out of view.
 
 > We’re testing the map. You don’t need any ocean science experience. Please say what you think is happening as you explore. If something is puzzling, tell me what you expected. You can stop at any point.
 

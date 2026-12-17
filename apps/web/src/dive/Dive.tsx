@@ -101,7 +101,7 @@ function Dive({
           SeaWatch
         </div>
         <nav>
-          <a href="/">
+          <a href="?view=atlas">
             <MapIcon /> Canyon
           </a>
           <a href="?explore=world">

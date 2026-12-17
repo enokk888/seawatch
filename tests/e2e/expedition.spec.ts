@@ -24,7 +24,7 @@ test("dated dive stays linked to its report, snapshot and survey subset", async 
   await page.route(`**/${revision}.bin`, (r) =>
     r.fulfill({ body: gzipSync(bytes) }),
   );
-  await page.goto("/");
+  await page.goto("/?view=atlas");
   await page.getByRole("link", { name: "CALADU expedition log" }).click();
   await expect(page.getByText("Synthetic demo", { exact: true })).toBeVisible();
   await expect(

@@ -7,6 +7,16 @@ import "./style.css";
 
 const params = new URLSearchParams(location.search);
 const routes = {
+  journey: {
+    name: "Ocean journey",
+    open: async () => {
+      const [pack, { Journey }] = await Promise.all([
+        load(),
+        import("./journey/Journey"),
+      ]);
+      return <Journey pack={pack} />;
+    },
+  },
   sound: {
     name: "Sound map",
     open: async () => (await import("./sound/Sound")).sound(),
@@ -52,14 +62,16 @@ const routes = {
 };
 const view = params.get("view");
 const key =
-  view === "sound" ||
-  view === "notebook" ||
-  view === "expedition" ||
-  view === "dive"
-    ? view
-    : params.has("explore")
-      ? "explore"
-      : "canyon";
+  !params.size || view === "journey"
+    ? "journey"
+    : view === "sound" ||
+        view === "notebook" ||
+        view === "expedition" ||
+        view === "dive"
+      ? view
+      : params.has("explore")
+        ? "explore"
+        : "canyon";
 const route = routes[key];
 const title =
   key === "canyon"
@@ -106,9 +118,9 @@ function start() {
             </button>
             <div className="recoveryLinks">
               {key === "canyon" ? (
-                pinned && <a href="/">Load latest release</a>
+                pinned && <a href="?view=atlas">Load latest release</a>
               ) : (
-                <a href="/">Return to canyon</a>
+                <a href="?view=atlas">Return to canyon</a>
               )}
               {key !== "notebook" && (
                 <a href="?view=notebook">Open local notebook</a>

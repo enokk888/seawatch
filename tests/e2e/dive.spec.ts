@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 test("keyboard profile, model gaps and export", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/?view=atlas");
   await page.getByRole("link", { name: "Dive" }).click();
   await expect(page.getByText("Synthetic demo", { exact: true })).toBeVisible();
   const slider = page.getByLabel("Argo level");

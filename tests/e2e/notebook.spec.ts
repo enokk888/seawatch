@@ -96,7 +96,7 @@ test("missing releases keep notes readable without falling forward", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
+  await page.goto("/?view=atlas");
   await open(page);
   await page.getByLabel("Investigation title").fill("Retain");
   await page.getByLabel("Research notes").fill("local finding");

@@ -10,7 +10,7 @@ test("pilot panels expose navigable names and restore keyboard focus", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
+  await page.goto("/?view=atlas");
   await page.getByLabel("Observation depth").waitFor();
   await checkPage(page);
   await page
@@ -52,7 +52,7 @@ test("phone drawer hides background controls and returns to the opener", async (
     reducedMotion: "reduce",
   });
   const page = await context.newPage();
-  await page.goto("/");
+  await page.goto("/?view=atlas");
   const filters = page.getByRole("button", { name: /Filters ·/ });
   await filters.waitFor();
   await checkPage(page);
@@ -102,7 +102,7 @@ test("keyboard users can sample grid origins, compare cells and inspect a marker
 test("pinned releases survive a stale or offline pointer, never a corrupt binary", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/?view=atlas");
   await page.locator("canvas").waitFor();
   await expect(page).toHaveURL(/release=[0-9a-f]{64}/);
   const link = page.url();
@@ -144,7 +144,7 @@ test("retry keeps a pinned link intact and never swaps in the latest release", a
 test("first visit explains symbols and follows the current evidence by keyboard", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/?view=atlas");
   const start = page.getByRole("button", { name: "Start here" });
   await start.press("Enter");
   const guide = page.getByRole("dialog", { name: "Reading the canyon map" });
@@ -180,7 +180,7 @@ test("touch guide compares a detection with a gap and keeps both when filtered",
     viewport: { width: 320, height: 640 },
   });
   const page = await context.newPage();
-  await page.goto("/");
+  await page.goto("/?view=atlas");
   await page.getByRole("button", { name: "Start here" }).tap();
   const guide = page.getByRole("dialog");
   expect(await guide.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(

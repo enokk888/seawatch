@@ -47,13 +47,42 @@ try {
   const switchTo = async (revision) => {
     await writeFile(pointer + ".tmp", JSON.stringify({ ...current, revision }));
     await rename(pointer + ".tmp", pointer);
-    await page.goto(base);
+    await page.goto(base + "?view=atlas");
     await expect(page.locator(".stats strong").first()).toHaveText("38,921");
     await expect(page).toHaveURL(new RegExp("release=" + revision));
     console.log("Verified", revision);
   };
   await switchTo(current.revision);
   const pinned = page.url();
+  await page.goto(base);
+  await expect(page.getByText("Madrepora oculata")).toBeVisible();
+  await expect(page.locator(".jpin")).toContainText("258 m");
+  await expect
+    .poll(() => page.locator(".backdrop").evaluate((img) => img.naturalWidth))
+    .toBeGreaterThan(0);
+  await page.getByRole("link", { name: "Explore", exact: true }).click();
+  await page.getByRole("link", { name: "Gulf of Lion", exact: true }).click();
+  await page.getByRole("link", { name: "Dive here" }).click();
+  await page.getByLabel("Illustrative depth in metres").press("End");
+  await expect(page.locator("output")).toHaveText("258 m");
+  await expect
+    .poll(() => page.locator(".backdrop").evaluate((img) => img.naturalWidth))
+    .toBeGreaterThan(0);
+  await page.getByRole("link", { name: "View evidence" }).click();
+  await expect(page.locator(".sheet")).toContainText("ACH_P02");
+  await page.getByRole("button", { name: "Zoom in on survey" }).click();
+  await page.getByRole("button", { name: "Next observation" }).click();
+  await expect(page.locator(".sheet")).toContainText("304 m");
+  await page.getByRole("checkbox", { name: /Recorded depths only/ }).uncheck();
+  await page.getByLabel("Observation in dive").press("End");
+  await expect(page.locator(".sheet")).toContainText("Unrecorded");
+  await page.getByRole("link", { name: "Unknown", exact: true }).click();
+  await expect(page.locator(".gapRead")).toContainText("945 survey records");
+  await page.goBack();
+  await expect(page.locator(".sheet")).toContainText("Unrecorded");
+  console.log(
+    "Verified journey, globe, descent, depth gaps, evidence and coverage",
+  );
   for (const revision of revisions.filter((r) => r !== current.revision)) {
     await switchTo(revision);
     await page.goto(pinned);
@@ -87,7 +116,7 @@ try {
   await page.getByLabel("Dive ID").fill("R2K_P01");
   await expect(compared.first()).toContainText("hidden by filters");
   await expect(compared.last()).toContainText("No records in this release");
-  await page.goto(base);
+  await page.goto(base + "?view=atlas");
   await start.click();
   await page.getByRole("button", { name: /sites could we revisit/ }).click();
   await expect(page.getByLabel("Ranked cell")).toHaveValue("1065,9422");
@@ -133,7 +162,7 @@ try {
     ).toBeVisible();
     console.log("Loaded", url);
   }
-  await page.goto(base);
+  await page.goto(base + "?view=atlas");
   await start.click();
   await page.getByRole("link", { name: /habitats does the model/ }).click();
   await expect(page.getByText("Predicted habitats · Key")).toBeVisible();
