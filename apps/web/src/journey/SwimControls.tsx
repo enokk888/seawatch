@@ -43,6 +43,7 @@ const movement = [
 
 export function SwimControls({
   session,
+  changeZone,
   stops,
   names,
   exit,
@@ -58,6 +59,7 @@ export function SwimControls({
   canvas,
 }: {
   session: SwimSession;
+  changeZone?: () => void;
   stops: Stop[];
   names: Record<Site, string>;
   exit: () => void;
@@ -78,6 +80,7 @@ export function SwimControls({
   const [target, setTarget] = useState<Site>(session.target);
   const stop = guiding ? undefined : stops.find((s) => s.kind === near);
   const pose = session.pose;
+  const start = stops[0].kind;
   const complete = found.length === stops.length;
   useEffect(() => {
     const cancel = () => {
@@ -99,7 +102,7 @@ export function SwimControls({
       }
       if (k === "home") {
         e.preventDefault();
-        Object.assign(pose, new Swim("coral"));
+        Object.assign(pose, new Swim(start));
         return;
       }
       if (k === "enter" && e.target === canvas && near) {
@@ -133,16 +136,14 @@ export function SwimControls({
       window.removeEventListener("blur", cancel);
       document.removeEventListener("visibilitychange", cancel);
     };
-  }, [pose, canvas, session, exit, near, inspect]);
+  }, [pose, canvas, session, exit, near, inspect, start]);
   useEffect(() => {
     canvas?.focus({ preventScroll: true });
     return () => session.pose.stop();
   }, [canvas, session]);
   useEffect(() => {
     session.update = () => {
-      const closest = pose.guide
-        ? null
-        : (stops.find((s) => pose.bearing(s.kind).near)?.kind ?? null);
+      const closest = pose.guide ? null : pose.encounter(stops);
       if (closest !== near) approach(closest);
       if (closest && !found.includes(closest)) record(closest);
       if (Boolean(pose.guide) !== guiding) guide(Boolean(pose.guide));
@@ -152,7 +153,7 @@ export function SwimControls({
           ? session.target
           : stops.find((s) => !found.includes(s.kind) && s.kind !== closest)
               ?.kind) ??
-        "coral";
+        start;
       session.target = next;
       if (next !== target) setTarget(next);
       const b = pose.bearing(next);
@@ -166,10 +167,10 @@ export function SwimControls({
     return () => {
       session.update = () => {};
     };
-  }, [session, pose, stops, found, record, guiding, near, target]);
+  }, [session, pose, stops, found, record, guiding, near, target, start]);
   function reset() {
     pose.stop();
-    Object.assign(pose, new Swim("coral"));
+    Object.assign(pose, new Swim(start));
     canvas?.focus({ preventScroll: true });
   }
   function follow() {
@@ -280,8 +281,15 @@ export function SwimControls({
                 : stop
                   ? "Next signal"
                   : complete
-                    ? "Find coral"
+                    ? pose.meadow
+                      ? "Find start"
+                      : "Find coral"
                     : "Guide me"}
+            </button>
+          )}
+          {complete && stop && changeZone && (
+            <button type="button" onClick={changeZone}>
+              {pose.meadow ? "Canyon" : "Meadow"}
             </button>
           )}
           {stop && <a href={stop.href}>View record</a>}

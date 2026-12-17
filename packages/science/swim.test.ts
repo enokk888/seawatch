@@ -45,3 +45,22 @@ it("keeps the swimmer inside the illustrated volume", () => {
   s.step(90);
   expect(s.y).toBe(19);
 });
+
+it("finds the intended meadow target and keeps its vertical bounds separate", () => {
+  const keys = ["salema", "wrasse", "grass"] as const;
+  const stops = keys.map((kind) => ({ kind }));
+  const s = new Swim("salema");
+  for (const k of keys) {
+    s.guide = k;
+    s.step(0, true);
+    expect(s.encounter(stops)).toBe(k);
+    expect(s.encounter([])).toBeNull();
+  }
+  s.held.add("e");
+  s.step(30);
+  expect(s.y).toBe(7);
+  s.stop();
+  s.held.add("q");
+  s.step(30);
+  expect(s.y).toBe(0.72);
+});

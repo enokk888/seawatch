@@ -272,3 +272,60 @@
     0 0 0 6px #85f3d444,
     0 0 16px #85f3d4;
 }
+.reefStops .zoneChange {
+  color: var(--sea);
+  border-right: var(--rim);
+  border-radius: 0;
+  margin-right: 6px;
+  padding: 0 1.1em;
+}
+.sparkleHint {
+  position: absolute;
+  top: 12%;
+  right: var(--edge);
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: #b9ffef;
+  font-size: 13px;
+  font-weight: 700;
+  text-shadow: 0 1px 5px #00202b;
+  z-index: 1;
+}
+.sparkleHint a {
+  background: #053943df;
+  padding: 0 14px;
+  border: var(--rim);
+  border-radius: 24px;
+}
+.chapter:has(.swim) .sparkleHint {
+  top: max(147px, 19%);
+  right: var(--edge);
+}
+@media (max-width: 1050px) {
+  .reefStops button {
+    padding: 0 0.92em;
+  }
+}
+@media (max-width: 719px) {
+  .reefStops:has(.zoneChange) {
+    font-size: 12px;
+  }
+  .reefStops:has(.zoneChange) button {
+    padding: 0 0.58em;
+    gap: 3px;
+  }
+  .reefStops svg {
+    width: 12px;
+  }
+  .sparkleHint,
+  .chapter:has(.swim) .sparkleHint {
+    right: auto;
+    left: var(--edge);
+    top: 108px;
+    font-size: 11px;
+  }
+  .chapter:has(.swim) .sparkleHint {
+    top: 138px;
+  }
+}

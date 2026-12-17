@@ -162,7 +162,7 @@ export function colony(small = false) {
 
 type Point = [number, number, number];
 // Rings along a longitudinal axis. Shared vertices keep the silhouette smooth.
-function skin(
+export function skin(
   group: T.Group,
   steps: number,
   sides: number,

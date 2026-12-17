@@ -1,11 +1,15 @@
 import type { Region } from "../contracts/life";
 
-// Curatorial targets for two separate views, never displayed as measured depths.
+// Curatorial targets, never displayed as measured depths.
 export function encounters(region: Region, revision: string) {
   return (
     [
       ["hake", 126484, 180],
       ["squid", 140271, 85],
+      ["salema", 127064, 6],
+      ["wrasse", 126963, 6],
+      ["grass", 145794, 6],
+      ["sparkle", 109921, 27],
     ] as const
   ).flatMap(([kind, id, target]) => {
     const species = region.taxa.find((t) => t.id === id);

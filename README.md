@@ -12,6 +12,8 @@ An ocean atlas for investigating what lives somewhere, how we know, and what the
 
 **[Free swim](docs/decisions/019-free-swim.md)** · In **Explore in 3D**, choose **Free swim**. Drag to look around and hold the on-screen arrows to move, or use WASD, E to rise and Q to dive. Follow the signal or choose **Guide me**. Swim close and face the animal to discover its record. **Inspect** opens the close-up and **Resume swim** returns you to the same spot. Use the circular arrow to return to the start.
 
+**[Living meadow](docs/decisions/020-meadow.md)** · In **Explore in 3D**, choose **Meadow** beside the species buttons. Watch the salema school turn, inspect the rainbow wrasse, then swim down to the Neptune grass. Try switching off the dive light. **Canyon** takes you back. The two habitats have separate swim routes, each with its own discoveries. The movement, currents and school size are illustrated.
+
 **Research tools** · Open `/?view=atlas` and choose **Start here** in the canyon map key. Follow a coral detection, compare survey coverage, find a site to revisit or explore predicted habitats. For a usability session see the [walkthrough](docs/pilot-walkthrough.md) and [developer results](docs/decisions/015-first-visit.md).
 
 ## Run locally

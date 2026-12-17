@@ -50,3 +50,26 @@ it("omits a scene if only flagged or incomplete depths exist", () => {
     ),
   ).toEqual([]);
 });
+
+it("keeps the meadow and hidden sparkle encounter independently tied to eligible rows", () => {
+  const data = region([
+    { taxon: 127064, id: "school", lo: 5, hi: 10 },
+    { taxon: 126963, id: "review", flags: ["review"] },
+    { taxon: 109921, id: "light", lo: 27, hi: 27 },
+    { taxon: 145794, id: "grass", lo: null },
+  ]);
+  for (const id of [127064, 126963, 109921, 145794])
+    data.taxa.push({ ...data.taxa[0], id });
+  expect(encounters(data, "pack")).toMatchObject([
+    {
+      kind: "salema",
+      depth: "5–10",
+      href: "?explore=lion&snapshot=pack&taxon=127064&record=school",
+    },
+    {
+      kind: "sparkle",
+      depth: "27",
+      href: "?explore=lion&snapshot=pack&taxon=109921&record=light",
+    },
+  ]);
+});

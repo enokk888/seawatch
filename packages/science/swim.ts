@@ -3,8 +3,13 @@ export const sites = {
   coral: { x: 0, y: 1.55, z: 0 },
   hake: { x: -3, y: 8, z: -3 },
   squid: { x: 3, y: 16, z: -1 },
+  salema: { x: 0, y: 4.15, z: -2 },
+  wrasse: { x: -4, y: 2.55, z: 0 },
+  grass: { x: 4, y: 1.28, z: 0 },
 };
 export type Site = keyof typeof sites;
+export const inMeadow = (key: Site) =>
+  key === "salema" || key === "wrasse" || key === "grass";
 export type Direction = "w" | "a" | "s" | "d" | "q" | "e";
 const clamp = (n: number, min: number, max: number) =>
   Math.max(min, Math.min(max, n));
@@ -18,7 +23,9 @@ export class Swim {
   pitch = -0.08;
   held = new Set<Direction>();
   guide: Site | null = null;
+  meadow: boolean;
   constructor(start: Site) {
+    this.meadow = inMeadow(start);
     const target = sites[start];
     this.x = target.x;
     this.y = target.y + 0.75;
@@ -73,17 +80,31 @@ export class Swim {
     this.x = clamp(x, -5, 5);
     this.z = clamp(z, -5, 10);
     // The open channel above the reef has a higher floor at the rocky edges.
-    const floor =
-      1.2 +
-      Math.min(
-        2.4,
-        Math.max(0, Math.abs(this.x) - 1.65) * 1.5 + Math.max(0, 2 - this.z),
-      );
+    const floor = this.meadow
+      ? 0.72
+      : 1.2 +
+        Math.min(
+          2.4,
+          Math.max(0, Math.abs(this.x) - 1.65) * 1.5 + Math.max(0, 2 - this.z),
+        );
     this.y = clamp(
       this.y + speed * (up + forward * Math.sin(this.pitch)),
       floor,
-      19,
+      this.meadow ? 7 : 19,
     );
+  }
+  encounter(stops: { kind: Site }[]) {
+    let best: Site | null = null,
+      angle = Infinity;
+    for (const { kind } of stops) {
+      const b = this.bearing(kind);
+      const off = Math.hypot(b.horizontal, b.vertical);
+      if (b.near && off < angle) {
+        angle = off;
+        best = kind;
+      }
+    }
+    return best;
   }
   bearing(key: Site) {
     const p = sites[key];

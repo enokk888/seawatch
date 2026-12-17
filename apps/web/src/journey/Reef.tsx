@@ -1,4 +1,4 @@
-import { Swim } from "../../../../packages/science/swim";
+import { Swim, inMeadow } from "../../../../packages/science/swim";
 import { SwimControls, type SwimSession } from "./SwimControls";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -25,13 +25,26 @@ const names = {
   coral: "Cold-water coral",
   hake: "European hake",
   squid: "European squid",
+  salema: "Salema",
+  wrasse: "Rainbow wrasse",
+  grass: "Neptune grass",
 };
 const detail = {
   coral: "Look for tiny cups along the branches.",
   hake: "Trace the dark line from head to tail.",
   squid: "Look for flecks of colour on the mantle.",
+  salema: "Watch the shoal turn behind the golden stripes.",
+  wrasse: "Follow the orange band as the fish turns.",
+  grass: "Watch the current bend the blades.",
 };
-const labels = { coral: "Coral", hake: "Hake", squid: "Squid" };
+const labels = {
+  coral: "Coral",
+  hake: "Hake",
+  squid: "Squid",
+  salema: "Salema",
+  wrasse: "Wrasse",
+  grass: "Grass",
+};
 const defaults = { yaw: 0, pitch: 0.12, zoom: 1 };
 const clamp = (v: number, min: number, max: number) =>
   Math.min(max, Math.max(min, v));
@@ -55,7 +68,9 @@ export function Reef({ pack, row }: { pack: Release; row: Row }) {
     () => matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
   const [torch, shine] = useState(true);
-  const list = [
+  const shallow = inMeadow(kind);
+  const sparkle = extra.find((r) => r.kind === "sparkle");
+  const all = [
     {
       kind: "coral" as const,
       depth: String(row.depth),
@@ -64,9 +79,24 @@ export function Reef({ pack, row }: { pack: Release; row: Row }) {
       href: "#evidence",
       count: 1,
     },
-    ...extra,
+    ...extra.flatMap((r) =>
+      r.kind === "sparkle" ? [] : [{ ...r, kind: r.kind }],
+    ),
   ];
-  const current = list.find((r) => r.kind === kind) ?? list[0];
+  const list = all.filter((r) => inMeadow(r.kind) === shallow);
+  const other = all.find((r) => inMeadow(r.kind) !== shallow);
+  const surprise =
+    shallow &&
+    status === "ready" &&
+    sparkle &&
+    (torch ? (
+      <span>Try switching off the dive light</span>
+    ) : (
+      <a href={sparkle.href}>
+        Sea sparkle · {sparkle.depth} m <ArrowUpRight />
+      </a>
+    ));
+  const current = list.find((r) => r.kind === kind) ?? all[0];
   useEffect(() => {
     let active = true;
     setError(false);
@@ -129,9 +159,10 @@ export function Reef({ pack, row }: { pack: Release; row: Row }) {
       paused,
       torch,
       available: new Set(extra.map((r) => r.kind)),
+      sparkle: !!sparkle,
     });
     c.refresh();
-  }, [kind, paused, torch, status, extra, swim]);
+  }, [kind, paused, torch, status, extra, swim, sparkle]);
   function move(dx = 0, dy = 0, z = 1) {
     const s = engine.current?.state;
     if (!s) return;
@@ -289,16 +320,37 @@ export function Reef({ pack, row }: { pack: Release; row: Row }) {
         hidden={!!swim || !ready || !close}
       >
         <span>
-          {kind === "coral"
-            ? "Coral cup"
-            : kind === "squid"
-              ? "Mantle"
-              : "Lateral line"}
+          {
+            {
+              coral: "Coral cup",
+              squid: "Mantle",
+              hake: "Lateral line",
+              salema: "Gold stripes",
+              wrasse: "Orange band",
+              grass: "Grass blade",
+            }[kind]
+          }
         </span>
       </span>
+      {surprise && <div className="sparkleHint">{surprise}</div>}
       {swim ? (
         <SwimControls
           session={swim}
+          changeZone={
+            other
+              ? () => {
+                  swim.pose.stop();
+                  resume.current = null;
+                  pick(other.kind);
+                  shine(true);
+                  setSwim({
+                    pose: new Swim(other.kind),
+                    target: other.kind,
+                    update: () => {},
+                  });
+                }
+              : undefined
+          }
           canvas={ref.current}
           stops={list}
           names={names}
@@ -306,7 +358,7 @@ export function Reef({ pack, row }: { pack: Release; row: Row }) {
           shine={() => shine(!torch)}
           paused={paused}
           pause={() => pause(!paused)}
-          found={found}
+          found={found.filter((k) => inMeadow(k) === shallow)}
           synthetic={pack.synthetic}
           unavailable={error}
           record={(k) =>
@@ -438,6 +490,20 @@ export function Reef({ pack, row }: { pack: Release; row: Row }) {
               ready && <span>Drag to rotate · Tap to inspect</span>
             )}
             <div className="reefStops">
+              {other && (
+                <button
+                  type="button"
+                  className="zoneChange"
+                  onClick={() => {
+                    resume.current = null;
+                    pick(other.kind);
+                    resetCamera();
+                    shine(true);
+                  }}
+                >
+                  {shallow ? "Canyon" : "Meadow"}
+                </button>
+              )}
               {list.map(({ kind: k }) => (
                 <button
                   type="button"

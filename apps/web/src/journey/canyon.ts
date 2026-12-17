@@ -1,11 +1,12 @@
-import { sites } from "../../../../packages/science/swim";
+import { meadow } from "./meadow";
+import { sites, inMeadow, type Site } from "../../../../packages/science/swim";
 import type { SwimSession } from "./SwimControls";
 import * as T from "three";
 import type { Pack, Row } from "../../../../packages/contracts";
 import { terrain } from "../dive/scene";
 import { batch, colony, randomStream, swimmer } from "./marine";
 
-function landscape(scene: T.Scene, pack: Pack, row: Row) {
+function landscape(scene: T.Group, pack: Pack, row: Row) {
   const random = randomStream(514);
   const grain = new Uint8Array(256 * 256 * 4);
   for (let i = 0; i < grain.length; i += 4) {
@@ -246,7 +247,7 @@ function ocean(scene: T.Scene) {
  void main(){
  vec3 p=position;
  p.y=mod(p.y+3.-clock*.063,30.)-3.;
- p.x+=sin(clock*.45+p.z)*.25;
+ p.x+=sin(clock*.75+p.z*.8+p.y)*.65+cos(clock*.36+p.z*.2)*.52;
  vec4 q=modelViewMatrix*vec4(p,1.);
  gl_Position=projectionMatrix*q;
  gl_PointSize=clamp(34./max(.1,-q.z),1.,24.);
@@ -260,7 +261,7 @@ function ocean(scene: T.Scene) {
   return { clock, light };
 }
 
-export type Animal = "coral" | "hake" | "squid";
+export type Animal = Site;
 export function canyon(
   canvas: HTMLCanvasElement,
   pack: Pack,
@@ -277,15 +278,19 @@ export function canyon(
   const fog = new T.FogExp2(0x073247, 0.069);
   scene.fog = fog;
   const { light, clock } = ocean(scene);
-  const { coral, shelf } = landscape(scene, pack, row);
+  const deep = new T.Group();
+  scene.add(deep);
+  let shallows: ReturnType<typeof meadow> | undefined;
+  const { coral, shelf } = landscape(deep, pack, row);
   const pin = new T.Vector3();
   const hake = swimmer(false),
     squid = swimmer(true);
-  scene.add(hake.group, squid.group);
+  deep.add(hake.group, squid.group);
   const rim = new T.DirectionalLight(0x79eaff, 2.84);
   rim.position.set(1, 5, -4);
   const lamp = new T.PointLight(0xffdfbe, 45, 11);
-  scene.add(new T.HemisphereLight(0x88ccff, 0x142649, 0.86), rim, lamp);
+  const ambient = new T.HemisphereLight(0x88ccff, 0x142649, 0.86);
+  scene.add(ambient, rim, lamp);
   let width = 0,
     height = 0,
     frame = 0,
@@ -304,21 +309,53 @@ export function canyon(
     paused: false,
     torch: true,
     reduced: false,
+    sparkle: false,
     available: new Set<Animal>(),
   };
-  const heights = { coral: 1.43, hake: 8, squid: 16 };
+  const center = new T.Vector3(),
+    desired = new T.Vector3();
   const observer = new ResizeObserver(() => {
     dirty = true;
   });
   observer.observe(canvas);
   const resolution = { value: new T.Vector2() };
-  scene.traverse((obj) => {
+  function shade(obj: T.Object3D) {
     if (
       !(obj instanceof T.Mesh) ||
       !(obj.material instanceof T.MeshStandardMaterial)
     )
       return;
+    const { motion, sand } = obj.material.userData;
+    obj.material.customProgramCacheKey = () =>
+      motion ?? (sand ? "sand" : "water");
     obj.material.onBeforeCompile = (shader) => {
+      if (motion)
+        shader.vertexShader =
+          "uniform float clock;\n" +
+          shader.vertexShader.replace(
+            "#include <begin_vertex>",
+            `#include <begin_vertex>\n${motion}`,
+          );
+      if (sand) {
+        shader.vertexShader =
+          "varying vec2 bed;\n" +
+          shader.vertexShader.replace(
+            "#include <begin_vertex>",
+            "#include <begin_vertex>\n bed=position.xy;",
+          );
+        shader.fragmentShader =
+          "varying vec2 bed;\n" +
+          shader.fragmentShader.replace(
+            "#include <color_fragment>",
+            `
+       #include <color_fragment>
+       vec2 p=bed*2.7;
+       for(int i=1;i<4;i++){p+=sin(p.yx*1.25+clock*.58+float(i));}
+       float ray=pow(max(0.,1.-abs(sin(p.x)+cos(p.y))),4.);
+       diffuseColor.rgb*=.72+.35*sin(bed.x+cos(bed.y))+.7*ray;
+       `,
+          );
+      }
       Object.assign(shader.uniforms, { clock, light, resolution });
       shader.fragmentShader = `${water}\nuniform vec2 resolution;\n${shader.fragmentShader.replace(
         "#include <fog_fragment>",
@@ -328,7 +365,8 @@ export function canyon(
      `,
       )}`;
     };
-  });
+  }
+  scene.traverse(shade);
   // Use sustained frame cost, ignoring initial shader compilation and idle frames.
   let budget = 2350000,
     slow = 0;
@@ -347,7 +385,18 @@ export function canyon(
       swim.pose.step(dt, state.reduced || state.paused);
       swim.update();
     }
-    const target = heights[state.kind];
+    const shallow = inMeadow(state.kind);
+    const site = sites[state.kind];
+    const target = site.y;
+    desired.set(shallow ? site.x : 0, 0, shallow ? site.z : 0);
+    if (shallow && !shallows) {
+      shallows = meadow();
+      shallows.group.traverse(shade);
+      scene.add(shallows.group);
+    }
+    const switchZone = deep.visible === shallow;
+    deep.visible = !shallow;
+    if (shallows) shallows.group.visible = shallow;
     const moving =
       Math.abs(level - target) +
         Math.abs(yaw - state.yaw) +
@@ -387,12 +436,16 @@ export function canyon(
       renderer.getDrawingBufferSize(resolution.value);
       dirty = false;
     }
-    if (wasSwimming && !swim) level = target;
+    if ((wasSwimming && !swim) || switchZone) {
+      level = target;
+      center.copy(desired);
+    }
     wasSwimming = !!swim;
     const a = state.reduced || state.paused ? 1 : 1 - Math.exp(-dt * 6);
     level +=
       (target - level) *
       (state.reduced || state.paused ? 1 : 1 - Math.exp(-dt * 2.9));
+    center.lerp(desired, a);
     yaw += (state.yaw - yaw) * a;
     pitch += (state.pitch - pitch) * a;
     zoom += (state.zoom - zoom) * a;
@@ -400,7 +453,11 @@ export function canyon(
     const t = clock.value,
       phone = width < 720 && height > width;
     const altitude = swim?.pose.y ?? level;
-    light.value = T.MathUtils.clamp((altitude - 1.43) / 14.57, 0, 1);
+    light.value = shallow
+      ? state.torch
+        ? 1.18
+        : -0.37
+      : T.MathUtils.clamp((altitude - 1.43) / 14.57, 0, 1);
 
     if (swim) {
       const pose = swim.pose;
@@ -428,7 +485,8 @@ export function canyon(
         level + distance * Math.sin(pitch),
         scale * Math.cos(angle),
       );
-      camera.lookAt(0, level, 0);
+      camera.position.add(center);
+      camera.lookAt(center.x, level, center.z);
       camera.setViewOffset(
         width,
         height,
@@ -440,13 +498,27 @@ export function canyon(
       fog.density = 0.49 / distance;
       lamp.position
         .copy(camera.position)
+        .sub(center)
         .sub(new T.Vector3(0, level, 0))
         .normalize()
         .multiplyScalar(3.9);
+      lamp.position.add(center);
       lamp.position.y += level + 1.35;
       lamp.position.x -= 1.75;
     }
-    lamp.intensity = state.torch ? 68 : 0;
+    lamp.intensity = state.torch ? (shallow ? 37 : 68) : 0;
+    ambient.intensity = shallow ? (state.torch ? 1.7 : 0.6) : 0.86;
+    rim.intensity = shallow ? (state.torch ? 3.2 : 1.38) : 2.84;
+    if (shallow)
+      shallows?.update(
+        t,
+        state.paused ? 0 : dt,
+        camera.position,
+        state.available,
+        !state.torch && state.sparkle,
+        swim ? null : state.kind,
+        pin,
+      );
     for (const [model, y] of [
       [hake, 8],
       [squid, 16],
@@ -466,7 +538,7 @@ export function canyon(
     renderer.render(scene, camera);
     if (swim) return;
     if (state.kind === "coral") pin.copy(coral);
-    else (state.kind === "squid" ? squid : hake).locate(pin);
+    else if (!shallow) (state.kind === "squid" ? squid : hake).locate(pin);
     pin.project(camera);
     const x = ((1 + pin.x) * width) / 2,
       y = ((1 - pin.y) * height) / 2;

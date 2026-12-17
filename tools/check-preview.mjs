@@ -133,7 +133,54 @@ try {
   await expect(page.locator(".reefMarker")).toHaveCSS("opacity", "1");
   await swimButton("Resume swim").tap();
   await expect(page.locator(".swimInfo strong")).toHaveText("European squid");
+  await swimButton("Meadow").tap();
+  await swimButton("Guide me").tap();
+  for (const name of ["Salema", "Rainbow wrasse", "Neptune grass"]) {
+    await expect(page.locator(".swimInfo strong")).toHaveText(name);
+    if (name !== "Neptune grass") await swimButton("Next signal").tap();
+  }
+  await expect(page.locator(".swimInfo")).toContainText("3 / 3 discovered");
+  await swimButton("Inspect").tap();
+  await expect(page.locator(".reefMarker")).toHaveCSS("opacity", "1");
+  await expect(page.getByRole("link", { name: /Sea sparkle/ })).toHaveCount(0);
+  const links = [];
+  for (const [name, species, depth] of [
+    ["Grass", "Posidonia oceanica", "4–6 m"],
+    ["Salema", "Sarpa salpa", "5–10 m"],
+    ["Wrasse", "Coris julis", "5–10 m"],
+  ]) {
+    await page
+      .locator(".reefStops")
+      .getByRole("button", { name: new RegExp(name) })
+      .tap();
+    await expect(page.locator(".reefCopy")).toContainText(depth);
+    await expect(page.locator(".reefCopy em")).toHaveText(species);
+    links.push([
+      species,
+      await page
+        .getByRole("link", { name: "View record" })
+        .getAttribute("href"),
+    ]);
+  }
+  await swimButton("Dive light").tap();
+  const glow = page.getByRole("link", { name: /Sea sparkle · 27 m/ });
+  await expect(glow).toBeVisible();
+  links.push(["Noctiluca scintillans", await glow.getAttribute("href")]);
+  await swimButton("Canyon").tap();
+  await expect(glow).toHaveCount(0);
   await page.setViewportSize({ width: 1280, height: 720 });
+  for (const [species, href] of links) {
+    const url = new URL(href, base);
+    expect(url.searchParams.get("snapshot")).toMatch(/^[a-f0-9]{64}$/);
+    await page.goto(url.href);
+    await expect(page.locator("h3 em")).toHaveText(species);
+    await expect(page.locator(".life")).toContainText(
+      url.searchParams.get("record"),
+    );
+  }
+  console.log(
+    "Verified meadow swim, three daylight records and hidden sea sparkle",
+  );
   await page.emulateMedia({ reducedMotion: "no-preference" });
   console.log("Verified 3D encounters, free swim and regional record links");
   for (const revision of revisions.filter((r) => r !== current.revision)) {
