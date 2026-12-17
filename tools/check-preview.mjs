@@ -94,6 +94,39 @@ try {
   console.log(
     "Verified journey, globe, descent, depth gaps, evidence and coverage",
   );
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(base + "#deep");
+  await expect(page.locator(".deepStory h1")).toHaveText("White branches");
+  for (const [depth, title, id, review] of [
+    [355, "Living wall", 212, false],
+    [421, "Solitary cups", 1236, true],
+    [506, "An empty shell", 1221, true],
+    [636, "One last colony", 1453, false],
+  ]) {
+    await page.getByRole("button", { name: "Descend", exact: true }).tap();
+    await page.getByRole("button", { name: "Find signal" }).tap();
+    await expect(page.locator(".deepStory h1")).toHaveText(title);
+    await expect(page.locator(".deepStory output")).toHaveText(depth + " m");
+    await expect(page.locator(".deepStory small")).toContainText(
+      review ? "Needs review" : "Coral detected",
+    );
+    await expect(
+      page.getByRole("link", { name: "View record" }),
+    ).toHaveAttribute("href", new RegExp("id=" + id + "&"));
+  }
+  await page.getByRole("button", { name: "Descend", exact: true }).tap();
+  await expect(page.locator(".deepStory h1")).toHaveText("Beyond the survey");
+  await expect(page.locator(".deepStory output")).toHaveText("705 m");
+  await page.getByRole("link", { name: "Check square" }).tap();
+  await expect(page).toHaveURL(/cell=1073(?:,|%2C)9414/);
+  await page.getByRole("button", { name: /Compare cells ·/ }).tap();
+  await expect(
+    page.getByText("No records in this release for this cell"),
+  ).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  console.log("Verified deep descent, review records and empty 500 m cell");
   await page.goto(base + "#reef");
   await page.getByRole("button", { name: "Look closer" }).tap();
   await expect(page.locator(".reefCopy")).toContainText("2008-11-06");

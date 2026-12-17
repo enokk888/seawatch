@@ -14,6 +14,8 @@ An ocean atlas for investigating what lives somewhere, how we know, and what the
 
 **[Living meadow](docs/decisions/020-meadow.md)** · In **Explore in 3D**, choose **Meadow** beside the species buttons. Watch the salema school turn, inspect the rainbow wrasse, then swim down to the Neptune grass. Try switching off the dive light. **Canyon** takes you back. The two habitats have separate swim routes, each with its own discoveries. The movement, currents and school size are illustrated.
 
+**[Deep descent](docs/decisions/021-deep.md)** · Open `/#deep` or choose **Deep descent** on the coral story. Descend between separate canyon survey sites. Move the light with the pointer, touch or arrow keys. Press Enter on the scene or choose **Find signal** to centre it. **View record** opens the observation. At the final coverage gap, **Check square** opens the same 500 m cell in the atlas.
+
 **Research tools** · Open `/?view=atlas` and choose **Start here** in the canyon map key. Follow a coral detection, compare survey coverage, find a site to revisit or explore predicted habitats. For a usability session see the [walkthrough](docs/pilot-walkthrough.md) and [developer results](docs/decisions/015-first-visit.md).
 
 ## Run locally

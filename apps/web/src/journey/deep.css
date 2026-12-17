@@ -1,0 +1,293 @@
+.journey .deepEntry {
+  color: var(--sea);
+  margin-left: 1.3em;
+  font-size: 0.94em;
+}
+.j-deep .chapter {
+  padding: 0;
+  overflow: hidden;
+  background: #010d19;
+}
+.deepView,
+.deepShade {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+.deepShade {
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, #010c19ed, transparent 58%),
+    linear-gradient(
+      0deg,
+      #000c19ed,
+      transparent 26%,
+      transparent 80%,
+      #010c1999
+    );
+}
+.journey .deepView:focus-visible {
+  outline-offset: -4px;
+}
+.deepTop,
+.deepStory,
+.deepRail,
+.deepCaption,
+.deepAim {
+  position: absolute;
+}
+.deepAim {
+  pointer-events: none;
+  width: 38px;
+  height: 38px;
+  border: 1px solid #d5fff3aa;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 0 5px #c7ffff12;
+}
+.deepAim:before {
+  content: "";
+  position: absolute;
+  inset: 16px;
+  background: white;
+  border-radius: 50%;
+}
+.deepTop {
+  left: var(--edge);
+  right: var(--edge);
+  top: max(98px, 12%);
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+  pointer-events: none;
+}
+.deepTop div,
+.deepTop a {
+  background: #031a2bc9;
+  border-radius: 36px;
+  border: var(--rim);
+  padding: 0 12px;
+  display: flex;
+  pointer-events: auto;
+}
+.deepTop button {
+  min-width: 44px;
+  justify-content: center;
+}
+.deepTop [aria-pressed="true"] {
+  color: var(--sea);
+}
+.deepStory {
+  top: 52%;
+  transform: translateY(-50%);
+  left: var(--edge);
+  width: 36vw;
+  text-shadow: 0 2px 6px #000b;
+}
+.deepStory output {
+  display: block;
+  color: #a6f6e1;
+  font:
+    500 1.65em "IBM Plex Mono",
+    monospace;
+  margin-top: 0.7em;
+}
+.journey .deepStory h1 {
+  font-size: clamp(46px, min(6vw, 9vh), 108px);
+  line-height: 0.98;
+}
+.deepStory small {
+  color: #c8dce4;
+}
+.journey .deepStory p {
+  max-width: 27em;
+  margin: 1em 0;
+}
+.deepActions {
+  display: flex;
+  gap: 1.1em;
+  margin-top: 1.25em;
+  align-items: center;
+}
+.deepActions .mint {
+  text-shadow: none;
+}
+.deepRail {
+  right: var(--edge);
+  top: 54%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 1vh;
+}
+.deepRail:before {
+  content: "";
+  position: absolute;
+  top: 22px;
+  bottom: 22px;
+  right: 6px;
+  border-right: 1px dashed #b5ebee77;
+}
+.deepRail button {
+  position: relative;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  flex-direction: row-reverse;
+  text-shadow: 0 1px 5px #000;
+}
+.deepRail span {
+  width: 13px;
+  height: 13px;
+  border: 2px solid #c8dce4;
+  border-radius: 50%;
+  background: #041526;
+}
+.deepRail .seen span {
+  background: var(--sea);
+}
+.deepRail [aria-pressed="true"] {
+  color: var(--sea);
+}
+.deepRail [aria-pressed="true"] span {
+  border-color: var(--sea);
+  box-shadow: 0 0 0 5px #6bffda44;
+}
+.deepCaption {
+  bottom: 3%;
+  left: var(--edge);
+  font-size: 12px;
+  color: #c8dce4;
+}
+@media (max-width: 900px) {
+  .deepStory {
+    font-size: 13px;
+    width: 42vw;
+  }
+  .deepRail {
+    gap: 0;
+  }
+  .deepRail button {
+    font-size: 11px;
+  }
+}
+@media (max-width: 719px) and (orientation: portrait) {
+  .deepShade {
+    background: linear-gradient(
+      0deg,
+      #000c19 4%,
+      #00101fe6 36%,
+      transparent 62%
+    );
+  }
+  .deepTop {
+    top: 64px;
+    font-size: 12px;
+  }
+  .deepStory {
+    top: auto;
+    bottom: 99px;
+    width: calc(100% - 36px);
+    transform: none;
+  }
+  .journey .deepStory h1 {
+    font-size: min(10vw, 5.5vh);
+    margin: 0.24em 0;
+  }
+  .journey .deepStory p {
+    margin: 6px 0;
+    font-size: 12px;
+    line-height: 1.38;
+  }
+  .deepStory output {
+    font-size: 1.4em;
+    margin-top: 0.34em;
+  }
+  .deepActions {
+    margin-top: 7px;
+    gap: 10px;
+    font-size: 12px;
+  }
+  .deepRail {
+    top: auto;
+    bottom: 30px;
+    left: 8px;
+    right: 8px;
+    transform: none;
+    flex-direction: row;
+    justify-content: space-evenly;
+  }
+  .deepRail button {
+    flex-direction: column;
+    justify-content: center;
+    font-size: 10px;
+    min-width: 44px;
+  }
+  .deepRail:before {
+    display: none;
+  }
+  .deepCaption {
+    bottom: 7px;
+    width: 100%;
+    left: 0;
+    text-align: center;
+    font-size: 10px;
+  }
+  .journey.j-deep .jnotice {
+    top: 111px;
+    right: 12px;
+  }
+}
+@media (max-height: 560px) {
+  .deepTop {
+    top: 52px;
+    font-size: 12px;
+  }
+  .deepStory {
+    top: 56%;
+    width: 45%;
+    font-size: 11px;
+  }
+  .journey .deepStory h1 {
+    font-size: 32px;
+  }
+  .journey .deepStory p,
+  .deepStory output {
+    margin: 0.4em 0;
+  }
+  .deepActions {
+    margin-top: 4px;
+  }
+  .deepRail {
+    top: 59%;
+  }
+  .deepRail button {
+    min-height: 32px;
+  }
+  .deepCaption {
+    font-size: 10px;
+    bottom: 3px;
+  }
+}
+.deepRail {
+  height: auto;
+  width: auto;
+  align-items: flex-end;
+  justify-content: flex-start;
+}
+.deepRail button {
+  height: auto;
+  padding: 0;
+  border: none;
+}
+@media (max-width: 719px) and (orientation: portrait) {
+  .deepRail {
+    justify-content: space-evenly;
+    align-items: center;
+  }
+  .journey .deepRail button {
+    font-size: 10px;
+  }
+}

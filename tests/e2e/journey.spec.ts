@@ -73,6 +73,10 @@ test("underwater camera supports keyboard discovery with reduced motion and a mi
   await expect(page.locator("h1")).toBeFocused();
   await expect(page.getByRole("alert")).toContainText("Guide unavailable");
   await expect(page.getByRole("button", { name: "Hake" })).toHaveCount(0);
+  // Software WebGL initialization competes with the other browser workers.
+  await expect(page.getByText("Entering the water…")).toBeHidden({
+    timeout: 15000,
+  });
   await expect(
     page.getByRole("button", { name: "Resume motion" }),
   ).toBeVisible();
@@ -144,4 +148,40 @@ test("free swim discovers a survey, returns from inspection and keeps a keyboard
   await expect(button("Inspect")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(button("Free swim")).toBeVisible();
+});
+
+test("deep descent offers a keyboard light, keeps the synthetic label and opens the pinned record", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.getByRole("link", { name: "Deep descent" }).press("Enter");
+  await expect(page.getByText("Synthetic demo data")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Practice coral" }),
+  ).toBeVisible();
+  const beam = page.getByRole("button", { name: "Wide beam" });
+  await beam.click();
+  await expect(beam).toHaveAttribute("aria-pressed", "true");
+  await page.locator(".deepView").press("ArrowLeft");
+  await page.locator(".deepView").press("Enter");
+  const record = page.getByRole("link", { name: "View record" });
+  expect(await record.getAttribute("href")).toContain(
+    `release=${new URL(page.url()).searchParams.get("release")}&id=1&`,
+  );
+  await record.press("Enter");
+  await expect(
+    page.getByRole("heading", { name: "Observation #1" }),
+  ).toBeVisible();
+});
+test("deep survey stays readable without graphics", async ({ page }) => {
+  await page.route("**/canyonDeep.ts*", (r) => r.abort());
+  await page.goto("/#deep");
+  await expect(page.getByRole("alert")).toContainText("3D unavailable");
+  await expect(page.getByRole("link", { name: "View record" })).toHaveAttribute(
+    "href",
+    /id=1&/,
+  );
+  await page.getByRole("link", { name: "Encounters" }).click();
+  await expect(page).toHaveURL(/#reef$/);
 });

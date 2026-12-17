@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import type { Row } from "../../../../packages/contracts";
 import type { Release } from "../notebook/capture";
+import { Deep } from "./Deep";
 import { Reef } from "./Reef";
 import { Planet } from "./Planet";
 import { orbit } from "../../../../packages/science/orbit";
@@ -37,6 +38,7 @@ import "./journey.css";
 const scenes = [
   "life",
   "reef",
+  "deep",
   "world",
   "depth",
   "floor",
@@ -209,10 +211,16 @@ function Descent({
           </a>
         </div>
         {done && (
-          <a href="#reef" className="reefEntry">
-            <Box />
-            Explore in 3D
-          </a>
+          <>
+            <a href="#reef" className="reefEntry">
+              <Box />
+              Explore in 3D
+            </a>
+            <a href="#deep" className="deepEntry">
+              <ArrowDown />
+              Deep descent
+            </a>
+          </>
         )}
       </div>
     </>
@@ -245,6 +253,7 @@ function Directory({
       "#evidence",
       Bookmark,
     ],
+    ["Deep descent", "Canyon walls and survey limits", "#deep", ArrowDown],
     ["Explore in 3D", "Coral, hake and squid", "#reef", Box],
     ["Ocean globe", "Explore the world", "#world", Globe2],
     ["Survey gaps", "What remains unknown?", "#unknown", CircleDashed],
@@ -451,6 +460,10 @@ export function Journey({ pack }: { pack: Release }) {
                 <Box />
                 Explore in 3D
               </a>
+              <a href="#deep" className="deepEntry">
+                <ArrowDown />
+                Deep descent
+              </a>
             </div>
             <a className="jpin" href="#evidence">
               <span />
@@ -466,12 +479,13 @@ export function Journey({ pack }: { pack: Release }) {
             full={scene === "floor"}
           />
         )}
+        {scene === "deep" && <Deep pack={pack} row={row} />}
         {scene === "reef" && <Reef pack={pack} row={row} />}
         {world && <Planet pack={pack} row={row} camera={center} move={move} />}
         {scene === "evidence" && <Evidence pack={pack} anchor={row} />}
         {scene === "unknown" && <Gaps pack={pack} anchor={row} />}
       </div>
-      {scene !== "reef" && (
+      {scene !== "reef" && scene !== "deep" && (
         <nav className="jdock" aria-label="Journey">
           {dock.map(([key, title, Icon]) => (
             <a
