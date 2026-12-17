@@ -185,3 +185,76 @@ test("deep survey stays readable without graphics", async ({ page }) => {
   await page.getByRole("link", { name: "Encounters" }).click();
   await expect(page).toHaveURL(/#reef$/);
 });
+
+test("ocean sound is opt-in and follows a keyboard descent in one audio context", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.addInitScript(() => {
+    const original = GainNode.prototype.connect;
+    // Meter the actual output after the volume control, without changing its routing.
+    GainNode.prototype.connect = new Proxy(original, {
+      apply(target, node: GainNode, args) {
+        if (args[0] === node.context.destination) {
+          const meter = node.context.createAnalyser();
+          Reflect.apply(target, node, [meter]);
+          const samples = new Float32Array(meter.fftSize);
+          const update = () => {
+            meter.getFloatTimeDomainData(samples);
+            const peak = samples.reduce((v, s) => Math.max(v, Math.abs(s)), 0);
+            document.documentElement.dataset.peak = String(peak);
+            if (node.context.state === "closed")
+              document.documentElement.dataset.closed = "yes";
+            else requestAnimationFrame(update);
+          };
+          const data = document.documentElement.dataset;
+          data.sessions = String(Number(data.sessions ?? 0) + 1);
+          update();
+        }
+        return Reflect.apply(target, node, args);
+      },
+    });
+  });
+  await page.goto("/");
+  const speaker = page.getByRole("button", { name: "Ocean sound" });
+  await speaker.press("Enter");
+  await expect(page.getByText(/All calls and effects/)).toBeVisible();
+  const html = page.locator("html");
+  expect(await html.getAttribute("data-sessions")).toBeNull();
+  const peak = async () => Number(await html.getAttribute("data-peak"));
+  await page.getByRole("button", { name: "Play sound" }).press("Enter");
+  await expect.poll(peak).toBeGreaterThan(0.005);
+  const volume = page.getByLabel("Sound volume");
+  await volume.press("Home");
+  await expect.poll(peak).toBeLessThan(0.0001);
+  await volume.press("End");
+  await page.keyboard.press("Escape");
+  await page.getByRole("link", { name: "Dive here" }).press("Enter");
+  await page.getByLabel("Illustrative depth in metres").press("End");
+  await expect.poll(peak).toBeGreaterThan(0.005);
+  await expect(html).toHaveAttribute("data-sessions", "1");
+  await speaker.press("Enter");
+  await expect(volume).toHaveValue("100");
+  await page.getByRole("button", { name: "Mute sound" }).press("Enter");
+  await expect(html).toHaveAttribute("data-closed", "yes");
+});
+
+test("touch visitors can still dive when audio is unavailable", async ({
+  browser,
+}) => {
+  const page = await browser.newPage({
+    viewport: { width: 320, height: 680 },
+    hasTouch: true,
+  });
+  await page.addInitScript(() =>
+    Object.defineProperty(window, "AudioContext", { value: undefined }),
+  );
+  await page.goto("/");
+  await page.getByLabel("Ocean sound").tap();
+  await page.getByText("Play sound").tap();
+  await expect(page.getByRole("alert")).toContainText("Sound unavailable");
+  await page.getByLabel("Ocean sound").tap();
+  await page.getByRole("link", { name: "Dive here" }).tap();
+  await expect(page.getByLabel("Illustrative depth in metres")).toBeVisible();
+  await page.close();
+});

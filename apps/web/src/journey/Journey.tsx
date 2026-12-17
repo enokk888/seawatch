@@ -1,3 +1,4 @@
+import { Sound, SoundContext, SoundTrack, useMix } from "./Sound";
 import { flushSync } from "react-dom";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -71,6 +72,7 @@ function Descent({
   const [continueDown, extend] = useState(full);
   const target = continueDown && bed !== null && bed > survey ? bed : survey;
   const [depth, set] = useState(0);
+  useMix(() => ({ depth }));
   const atCoral = depth === survey && target > survey;
   const [playing, play] = useState(
     () => !matchMedia("(prefers-reduced-motion: reduce)").matches,
@@ -329,6 +331,14 @@ function Directory({
 }
 
 export function Journey({ pack }: { pack: Release }) {
+  const [track] = useState(() => new SoundTrack());
+  return (
+    <SoundContext.Provider value={track}>
+      <Chapters pack={pack} />
+    </SoundContext.Provider>
+  );
+}
+function Chapters({ pack }: { pack: Release }) {
   const [center, move] = useState(orbit);
   const [scene, go] = useState(current);
   const [panel, show] = useState<"search" | "menu">();
@@ -400,6 +410,7 @@ export function Journey({ pack }: { pack: Release }) {
           )}
         </div>
         <div className="tools">
+          <Sound scene={scene} />
           <button
             type="button"
             aria-label="Search destinations"

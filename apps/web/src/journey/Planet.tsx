@@ -1,3 +1,4 @@
+import { useMix } from "./Sound";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import {
   ArrowUpRight,
@@ -59,6 +60,10 @@ export function Planet({ pack, row, camera, move }: Props) {
   const [meta, assign] = useState<Awaited<ReturnType<typeof openSite>>>();
   const [attempt, retry] = useState(0);
   const [trip, travel] = useState<Trip>();
+  useMix(() => ({
+    presence: 0.12 + 0.88 * (trip?.progress ?? 0) ** 2,
+    depth: 0,
+  }));
   const [dragging, drag] = useState(false);
   const fingers = useRef(new Map<number, Point>());
   const tap = useRef<Point | null>(null);

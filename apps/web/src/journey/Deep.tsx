@@ -12,6 +12,7 @@ import type { Row } from "../../../../packages/contracts";
 import { deepRoute } from "../../../../packages/science/deep";
 import type { Release } from "../notebook/capture";
 import type { deepScene } from "./canyonDeep";
+import { useMix } from "./Sound";
 import "./deep.css";
 
 export function Deep({ pack, row }: { pack: Release; row: Row }) {
@@ -32,6 +33,8 @@ export function Deep({ pack, row }: { pack: Release; row: Row }) {
   );
   const [wide, widen] = useState(false);
   const control = useRef({
+    depth: route[0].depth,
+    gap: false,
     index: 0,
     paused,
     wide: false,
@@ -40,6 +43,11 @@ export function Deep({ pack, row }: { pack: Release; row: Row }) {
     center: true,
   });
   const state = control.current;
+  const sound = useMix(() => ({
+    depth: status === "ready" ? state.depth : route[index].depth,
+    pan: state.x * 2 - 1,
+    gap: status === "ready" ? state.gap : route[index].kind === "gap",
+  }));
   const readout = useRef<HTMLOutputElement>(null);
   const stop = route[index];
   const end = index === route.length - 1;
@@ -158,6 +166,8 @@ export function Deep({ pack, row }: { pack: Release; row: Row }) {
             const depth =
               route[low].depth +
               (route[high].depth - route[low].depth) * (position - low);
+            state.depth = depth;
+            state.gap = position === i && route[i].kind === "gap";
             readout.current.value = `${low === high ? depth : Math.round(depth)} m`;
           }
           if (position === i) {
@@ -172,6 +182,7 @@ export function Deep({ pack, row }: { pack: Release; row: Row }) {
               distance < el.clientHeight * (wide ? 0.24 : 0.126)
             ) {
               hit = i;
+              sound.cue("find");
               save((old) => (old.includes(i) ? old : [...old, i]));
             }
           }
@@ -186,7 +197,7 @@ export function Deep({ pack, row }: { pack: Release; row: Row }) {
       media.removeEventListener("change", reduce);
       el.removeEventListener("webglcontextlost", fail);
     };
-  }, [state, route, version]);
+  }, [state, route, version, sound]);
   return (
     <>
       <canvas
@@ -251,6 +262,7 @@ export function Deep({ pack, row }: { pack: Release; row: Row }) {
               title="Wide beam"
               aria-pressed={wide}
               onClick={() => {
+                sound.cue("lamp");
                 state.wide = !wide;
                 widen(!wide);
               }}

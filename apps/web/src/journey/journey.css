@@ -865,3 +865,59 @@
     right: 8px;
   }
 }
+
+.journey .soundButton[data-active="true"] {
+  color: var(--sea);
+}
+#oceanMix {
+  position: fixed;
+  inset: calc(48px + clamp(8px, 2.1vh, 25px)) var(--edge) auto auto;
+  margin: 0;
+  box-sizing: border-box;
+  width: min(298px, calc(100vw - 32px));
+  max-height: calc(100dvh - 84px);
+  overflow: auto;
+  padding: 20px;
+  color: white;
+  font-size: 16px;
+  border: var(--rim);
+  background: #062132f5;
+  box-shadow: 0 12px 50px #00101fcc;
+  border-radius: 20px;
+}
+#oceanMix p {
+  font-size: 14px;
+  line-height: 1.55;
+  color: #cee4ef;
+  margin: 6px 0 15px;
+}
+#oceanMix button {
+  width: 100%;
+  border-radius: 24px;
+  background: var(--sea);
+  color: #032034;
+}
+#oceanMix label {
+  display: block;
+  font-size: 14px;
+  margin-top: 16px;
+}
+#oceanMix span {
+  float: right;
+  color: var(--sea);
+}
+#oceanMix input {
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  accent-color: var(--sea);
+}
+@media (max-width: 359px) {
+  .journey .jbrand {
+    font-size: 18px;
+  }
+  .journey .jtop {
+    padding-inline: 8px;
+  }
+}

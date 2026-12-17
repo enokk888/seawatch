@@ -1,4 +1,5 @@
-import { Swim, inMeadow } from "../../../../packages/science/swim";
+import { useMix } from "./Sound";
+import { Swim, sites, inMeadow } from "../../../../packages/science/swim";
 import { SwimControls, type SwimSession } from "./SwimControls";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -69,6 +70,24 @@ export function Reef({ pack, row }: { pack: Release; row: Row }) {
   );
   const [torch, shine] = useState(true);
   const shallow = inMeadow(kind);
+  const sound = useMix(() => {
+    const pose = swim?.pose;
+    const y = pose?.y ?? sites[kind].y + 0.75;
+    return {
+      depth: shallow ? 6 : Math.max(65, (row.depth ?? 258) - (y - 2.3) * 12),
+      meadow: shallow,
+      dark: !torch,
+      pan: Math.sin(pose?.yaw ?? 0),
+      motion: pose?.held.size || pose?.guide ? 0.75 : 0,
+    };
+  });
+  function light() {
+    sound.cue("lamp");
+    shine(!torch);
+  }
+  useEffect(() => {
+    if (found.length) sound.cue("find");
+  }, [found, sound]);
   const sparkle = extra.find((r) => r.kind === "sparkle");
   const all = [
     {
@@ -355,7 +374,7 @@ export function Reef({ pack, row }: { pack: Release; row: Row }) {
           stops={list}
           names={names}
           torch={torch}
-          shine={() => shine(!torch)}
+          shine={light}
           paused={paused}
           pause={() => pause(!paused)}
           found={found.filter((k) => inMeadow(k) === shallow)}
@@ -440,7 +459,7 @@ export function Reef({ pack, row }: { pack: Release; row: Row }) {
                 aria-label="Dive light"
                 title="Dive light"
                 aria-pressed={torch}
-                onClick={() => shine(!torch)}
+                onClick={light}
               >
                 <Flashlight />
               </button>

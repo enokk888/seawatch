@@ -16,6 +16,8 @@ An ocean atlas for investigating what lives somewhere, how we know, and what the
 
 **[Deep descent](docs/decisions/021-deep.md)** · Open `/#deep` or choose **Deep descent** on the coral story. Descend between separate canyon survey sites. Move the light with the pointer, touch or arrow keys. Press Enter on the scene or choose **Find signal** to centre it. **View record** opens the observation. At the final coverage gap, **Check square** opens the same 500 m cell in the atlas.
 
+**[Ocean sound](docs/decisions/022-ocean-sound.md)** · Open the speaker in the journey header and choose **Play sound**. Try **Dive here** for the shift from surface wash to deep water, or follow **Deep descent** to the quiet survey gap. Reopen the speaker to change volume or mute. These are synthesized effects. For recorded hydrophone audio, open the [Sound Map](docs/decisions/011-sound.md).
+
 **Research tools** · Open `/?view=atlas` and choose **Start here** in the canyon map key. Follow a coral detection, compare survey coverage, find a site to revisit or explore predicted habitats. For a usability session see the [walkthrough](docs/pilot-walkthrough.md) and [developer results](docs/decisions/015-first-visit.md).
 
 ## Run locally

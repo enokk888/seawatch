@@ -60,6 +60,11 @@ try {
   await expect
     .poll(() => page.locator(".backdrop").evaluate((img) => img.naturalWidth))
     .toBeGreaterThan(0);
+  const speaker = page.getByRole("button", { name: "Ocean sound" });
+  await speaker.click();
+  await page.getByRole("button", { name: "Play sound" }).click();
+  await expect(page.getByRole("button", { name: "Mute sound" })).toBeVisible();
+  await page.keyboard.press("Escape");
   await page.getByRole("link", { name: "Explore", exact: true }).click();
   await page.getByRole("button", { name: "Gulf of Lion", exact: true }).click();
   await page.getByRole("button", { name: "Gulf", exact: true }).click();
@@ -76,6 +81,9 @@ try {
   await page.getByRole("button", { name: /Floor · 326 m/ }).click();
   await page.getByLabel("Illustrative depth in metres").press("End");
   await expect(page.locator("output")).toHaveText("326 m");
+  await speaker.click();
+  await page.getByRole("button", { name: "Mute sound" }).click();
+  await page.keyboard.press("Escape");
   await expect(page.getByText(/GEBCO places the seabed/)).toContainText(
     "survey recorded 258 m",
   );
