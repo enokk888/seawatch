@@ -1,3 +1,4 @@
+import type { Shutter } from "./album";
 import { Moments } from "./Moments";
 import type { Moment } from "../../../../packages/science/moments";
 import { useMix } from "./Sound";
@@ -51,7 +52,15 @@ const labels = {
 const defaults = { yaw: 0, pitch: 0.12, zoom: 1 };
 const clamp = (v: number, min: number, max: number) =>
   Math.min(max, Math.max(min, v));
-export function Reef({ pack, row }: { pack: Release; row: Row }) {
+export function Reef({
+  pack,
+  row,
+  shutter,
+}: {
+  pack: Release;
+  row: Row;
+  shutter: Shutter;
+}) {
   const [swim, setSwim] = useState<SwimSession | null>(null);
   const resume = useRef<SwimSession | null>(null);
   const marker = useRef<HTMLSpanElement>(null);
@@ -146,6 +155,7 @@ export function Reef({ pack, row }: { pack: Release; row: Row }) {
       if (engine.current) engine.current.state.reduced = media.matches;
     };
     function fail() {
+      shutter.current = null;
       engine.current?.dispose();
       engine.current = null;
       if (active) {
@@ -173,18 +183,24 @@ export function Reef({ pack, row }: { pack: Release; row: Row }) {
               remember((old) => (old.includes(kind) ? old : [...old, kind]));
           },
         );
+        const camera = engine.current;
+        shutter.current = () => ({
+          ...camera.capture(),
+          subject: camera.state.swim ? undefined : names[camera.state.kind],
+        });
         engine.current.state.reduced = media.matches;
         setStatus("ready");
       })
       .catch(fail);
     return () => {
       active = false;
+      shutter.current = null;
       canvas.removeEventListener("webglcontextlost", fail);
       media.removeEventListener("change", stop);
       engine.current?.dispose();
       engine.current = null;
     };
-  }, [pack, row, version]);
+  }, [pack, row, version, shutter]);
   useEffect(() => {
     const c = engine.current;
     if (!c) return;

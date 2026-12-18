@@ -258,3 +258,82 @@ test("touch visitors can still dive when audio is unavailable", async ({
   await expect(page.getByLabel("Illustrative depth in metres")).toBeVisible();
   await page.close();
 });
+
+test("a framed moment survives reload, caption changes and cancelled deletion", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/#reef");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("Dive moments").click();
+  await button("Preview Glass bells").click();
+  await expect(page.locator(".momentNow")).toContainText("Glass bells");
+  await page.keyboard.press("p");
+  const room = page.locator(".photoRoom");
+  await expect(room).toBeVisible();
+  await expect(room).toContainText("Synthetic demo");
+  await expect(room.locator(".photoMoment")).toContainText("Moment preview");
+  await button("1:1").click();
+  await button("Composition grid").click();
+  await page.getByLabel("Photo zoom").press("ArrowRight");
+  const canvas = room.locator("canvas");
+  await canvas.press("ArrowRight");
+  const size = await canvas.evaluate((el: HTMLCanvasElement) => {
+    const data = el
+      .getContext("2d")!
+      .getImageData(0, el.height >> 1, el.width, 1).data;
+    const blues = new Set<number>();
+    for (let i = 2; i < data.length; i += 4) blues.add(data[i]);
+    return [el.width, el.height, blues.size];
+  });
+  expect(size[0]).toBe(size[1]);
+  expect(size[2]).toBeGreaterThan(5);
+  await button("Favourite photo").click();
+  const caption = page.getByLabel("Photo caption");
+  await caption.fill("Floating bells");
+  await button("Save to album").click();
+  await expect(room).toBeHidden();
+  await page.reload();
+  await button("Expedition album").click();
+  await button("Moments").click();
+  const tile = room.locator(".photoShelf button");
+  await tile.click();
+  await expect(room.locator(".photoStage img")).toHaveJSProperty(
+    "naturalWidth",
+    size[0],
+  );
+  await expect(caption).toHaveValue("Floating bells");
+  await expect(button("Favourite photo")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await caption.fill("Glass in the dark");
+  await button("Save changes").click();
+  await button("Favourites").click();
+  await expect(tile).toContainText("Glass in the dark");
+  await tile.click();
+  await button("Delete photo").click();
+  await button("Cancel").click();
+  await button("Delete photo").click();
+  await button("Delete").click();
+  await expect(room).toContainText("Your first dive photo");
+});
+
+test("a blocked photo store still lets the diver download the shot", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(window, "indexedDB", { value: undefined }),
+  );
+  await page.goto("/#reef");
+  await page.getByRole("button", { name: "Dive moments" }).waitFor();
+  await page.getByRole("button", { name: "Take photo" }).click();
+  await page.getByRole("button", { name: "Save to album" }).click();
+  await expect(page.locator(".photoRoom [role=alert]")).toContainText(
+    "Download",
+  );
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download JPEG" }).click();
+  expect((await download).suggestedFilename()).toMatch(/\.jpg$/);
+});

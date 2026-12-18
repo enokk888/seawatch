@@ -111,6 +111,9 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(base + "#deep");
   await expect(page.locator(".deepStory h1")).toHaveText("White branches");
+  await page.getByRole("button", { name: "Take photo" }).tap();
+  await expect(page.locator(".photoNotes h2")).toHaveText("White branches");
+  await page.getByRole("button", { name: "Close photography" }).tap();
   for (const [depth, title, id, review] of [
     [355, "Living wall", 212, false],
     [421, "Solitary cups", 1236, true],
@@ -187,6 +190,13 @@ try {
   await swimButton("Dive moments").press("Enter");
   await swimButton("Preview Blue tide").press("Enter");
   await expect(page.locator(".momentNow")).toContainText("Blue tide");
+  await swimButton("Take photo").tap();
+  await expect(page.locator(".photoMoment")).toContainText("Moment preview");
+  await swimButton("Save to album").tap();
+  await expect(page.locator(".photoRoom")).toBeHidden();
+  await swimButton("Expedition album").tap();
+  await expect(page.locator(".photoShelf button")).toHaveCount(1);
+  await swimButton("Close photography").tap();
   await swimButton("Dive moments").tap();
   await swimButton("Clear scene").tap();
   await expect(page.locator(".momentNow")).toBeEmpty();

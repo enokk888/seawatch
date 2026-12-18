@@ -1,3 +1,4 @@
+import { copyFrame } from "./album";
 import { currents } from "./radiance";
 import * as T from "three";
 import type { Station } from "../../../../packages/science/deep";
@@ -443,6 +444,11 @@ export function deepScene(canvas: HTMLCanvasElement, stops: Station[]) {
   }
   return {
     render,
+    capture() {
+      if (renderer.getContext().isContextLost()) throw Error();
+      renderer.render(scene, camera);
+      return copyFrame(canvas);
+    },
     dispose() {
       scene.traverse((o) => {
         if (o instanceof T.InstancedMesh) o.dispose();

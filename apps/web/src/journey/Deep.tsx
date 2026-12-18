@@ -1,3 +1,4 @@
+import type { Shutter } from "./album";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowDown,
@@ -15,7 +16,15 @@ import type { deepScene } from "./canyonDeep";
 import { useMix } from "./Sound";
 import "./deep.css";
 
-export function Deep({ pack, row }: { pack: Release; row: Row }) {
+export function Deep({
+  pack,
+  row,
+  shutter,
+}: {
+  pack: Release;
+  row: Row;
+  shutter: Shutter;
+}) {
   const route = useMemo(
     () => deepRoute(pack, row, pack.revision, pack.synthetic),
     [pack, row],
@@ -94,6 +103,7 @@ export function Deep({ pack, row }: { pack: Release; row: Row }) {
       pause(true);
     }
     function cleanup() {
+      shutter.current = null;
       cancelAnimationFrame(frame);
       renderer?.dispose();
       renderer = undefined;
@@ -187,6 +197,13 @@ export function Deep({ pack, row }: { pack: Release; row: Row }) {
             }
           }
           renderer.render(position, x, y, t, wide);
+          const title = position === i ? route[i].title : "Canyon descent";
+          const snapshot = renderer.capture;
+          shutter.current = () => ({
+            canvas: snapshot(),
+            scene: title,
+            light: wide ? "Wide beam" : "Narrow beam",
+          });
         }
         frame = requestAnimationFrame(draw);
       })
@@ -197,7 +214,7 @@ export function Deep({ pack, row }: { pack: Release; row: Row }) {
       media.removeEventListener("change", reduce);
       el.removeEventListener("webglcontextlost", fail);
     };
-  }, [state, route, version, sound]);
+  }, [state, route, version, sound, shutter]);
   return (
     <>
       <canvas

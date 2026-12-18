@@ -1,3 +1,5 @@
+import { Photography } from "./Photography";
+import type { Shutter } from "./album";
 import { Sound, SoundContext, SoundTrack, useMix } from "./Sound";
 import { flushSync } from "react-dom";
 import { useEffect, useRef, useState } from "react";
@@ -339,6 +341,7 @@ export function Journey({ pack }: { pack: Release }) {
   );
 }
 function Chapters({ pack }: { pack: Release }) {
+  const shutter = useRef<Shutter["current"]>(null);
   const [center, move] = useState(orbit);
   const [scene, go] = useState(current);
   const [panel, show] = useState<"search" | "menu">();
@@ -410,6 +413,13 @@ function Chapters({ pack }: { pack: Release }) {
           )}
         </div>
         <div className="tools">
+          <Photography
+            key={scene}
+            shutter={shutter}
+            enabled={scene === "reef" || scene === "deep"}
+            synthetic={pack.synthetic}
+            revision={pack.revision}
+          />
           <Sound scene={scene} />
           <button
             type="button"
@@ -490,8 +500,8 @@ function Chapters({ pack }: { pack: Release }) {
             full={scene === "floor"}
           />
         )}
-        {scene === "deep" && <Deep pack={pack} row={row} />}
-        {scene === "reef" && <Reef pack={pack} row={row} />}
+        {scene === "deep" && <Deep pack={pack} row={row} shutter={shutter} />}
+        {scene === "reef" && <Reef pack={pack} row={row} shutter={shutter} />}
         {world && <Planet pack={pack} row={row} camera={center} move={move} />}
         {scene === "evidence" && <Evidence pack={pack} anchor={row} />}
         {scene === "unknown" && <Gaps pack={pack} anchor={row} />}

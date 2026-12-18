@@ -1,3 +1,4 @@
+import { copyFrame } from "./album";
 import {
   Drift,
   type Moment,
@@ -671,6 +672,19 @@ export function canyon(
   frame = requestAnimationFrame(draw);
   return {
     state,
+    capture() {
+      if (renderer.getContext().isContextLost()) throw Error();
+      renderer.render(scene, camera);
+      return {
+        canvas: copyFrame(canvas),
+        scene: inMeadow(state.kind)
+          ? "Seagrass meadow"
+          : "Lacaze-Duthiers Canyon",
+        light: state.torch ? "Dive light on" : "Dive light off",
+        moment: drift.active?.kind,
+        preview: drift.active?.preview,
+      };
+    },
     preview(kind?: Moment) {
       if (kind) drift.preview(kind, state.paused);
       else drift.clear();
