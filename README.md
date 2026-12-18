@@ -32,6 +32,8 @@ An ocean atlas for investigating what lives somewhere, how we know, and what the
 
 **[Ocean ecosystems](docs/decisions/029-ecosystems.md)** · Open Explore → Ocean ecosystems, or go straight to `/#ecosystems`. Pick a region on the globe, choose **Dive in** and visit three stops. Drag or use arrows to look around. Try the North Pacific with the dive light off. Photography, the journal and optional sound work throughout.
 
+**[Free swimming](docs/decisions/030-free-water.md)** · Choose **Free swim** at any ecosystem stop. Follow the animal or steer with WASD, E to rise and Q to dive. Drag to look around. Each stop starts near a different cave. Try turning off the lamp inside, then press P for a photograph. Escape returns to the guided dive.
+
 **Research tools** · Open `/?view=atlas` and choose **Start here** in the canyon map key. Follow a coral detection, compare survey coverage, find a site to revisit or explore predicted habitats. For a usability session see the [walkthrough](docs/pilot-walkthrough.md) and [developer results](docs/decisions/015-first-visit.md).
 
 ## Run locally

@@ -298,37 +298,52 @@ export function SwimControls({
           {stop && <a href={stop.href}>View record</a>}
         </div>
       </div>
-      <div className="swimPad">
-        {movement.map(([code, label, Icon]) => (
-          <button
-            type="button"
-            key={code}
-            aria-label={label}
-            title={`${label} (${code.toUpperCase()})`}
-            className={`pad-${code}`}
-            onPointerDown={(e) => {
-              e.currentTarget.setPointerCapture(e.pointerId);
-              pose.guide = null;
-              pose.held.add(code);
-              pose.step(0.09);
-            }}
-            onPointerUp={() => pose.held.delete(code)}
-            onLostPointerCapture={() => pose.held.delete(code)}
-            onClick={(e) => {
-              if (e.detail === 0) {
-                pose.guide = null;
-                pose.held.add(code);
-                pose.step(0.22);
-                pose.held.delete(code);
-              }
-            }}
-          >
-            <Icon />
-            {code === "q" || code === "e" ? label : null}
-          </button>
-        ))}
-      </div>
+      <SwimPad
+        press={(code, seconds) => {
+          pose.guide = null;
+          pose.held.add(code);
+          pose.step(seconds);
+        }}
+        release={(code) => pose.held.delete(code)}
+      />
       <div className="swimNote">Illustrated route · Separate sightings</div>
+    </div>
+  );
+}
+
+export function SwimPad({
+  press,
+  release,
+}: {
+  press: (code: Direction, seconds: number) => void;
+  release: (code: Direction) => void;
+}) {
+  return (
+    <div className="swimPad">
+      {movement.map(([code, label, Icon]) => (
+        <button
+          type="button"
+          key={code}
+          aria-label={label}
+          title={`${label} (${code.toUpperCase()})`}
+          className={`pad-${code}`}
+          onPointerDown={(e) => {
+            e.currentTarget.setPointerCapture(e.pointerId);
+            press(code, 0.09);
+          }}
+          onPointerUp={() => release(code)}
+          onLostPointerCapture={() => release(code)}
+          onClick={(e) => {
+            if (e.detail === 0) {
+              press(code, 0.22);
+              release(code);
+            }
+          }}
+        >
+          <Icon />
+          {code === "q" || code === "e" ? label : null}
+        </button>
+      ))}
     </div>
   );
 }

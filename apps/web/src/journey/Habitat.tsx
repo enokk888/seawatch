@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
+  Waves,
   ArrowLeft,
   ArrowUpRight,
   Flashlight,
@@ -17,6 +18,8 @@ import type { Diary } from "./diary";
 import type { Shutter } from "./album";
 import { useMix } from "./Sound";
 import "./habitat.css";
+import { Roam, type Stroke } from "../../../../packages/science/roam";
+import { OpenWater } from "./OpenWater";
 
 const clamp = (v: number, limit: number) =>
   Math.max(-limit, Math.min(limit, v));
@@ -39,13 +42,46 @@ export function Habitat({
   const [stop, select] = useState(0);
   const [moving, travel] = useState(false);
   const state = useRef({ paused, lit, yaw: 0, tilt: 0, zoom: 1, target: 0 });
+  const swim = useRef<Roam | undefined>(undefined);
+  const [free, showFree] = useState(false);
+  const [info, report] = useState({
+    near: "",
+    following: false,
+    far: false,
+    count: 0,
+  });
+  const found = useRef(new Set<string>());
+  const obstacles = useRef<
+    ReturnType<typeof import("./biomeSea").sea>["rocks"]
+  >([]);
+  function stroke(k: Stroke) {
+    const pose = swim.current;
+    if (!pose) return;
+    pose.start(k);
+    pose.step(0.09, obstacles.current);
+  }
+  function leave() {
+    swim.current = undefined;
+    showFree(false);
+    ref.current?.focus({ preventScroll: true });
+  }
+  function toggle() {
+    state.current.paused = !paused;
+    pause(!paused);
+    if (!paused) swim.current?.stop();
+  }
+  function shine() {
+    sound.cue("lamp");
+    state.current.lit = !lit;
+    light(!lit);
+  }
   const sound = useMix(() => ({
     depth: site.mix,
     habitat: site.id,
     meadow: site.id === "lagoon",
     dark: !lit,
-    motion: moving ? 0.75 : 0,
-    pan: state.current.yaw,
+    motion: swim.current?.speed ?? (moving ? 0.75 : 0),
+    pan: swim.current ? Math.sin(swim.current.yaw) : state.current.yaw,
   }));
   function reset() {
     Object.assign(state.current, { yaw: 0, tilt: 0, zoom: 1 });
@@ -57,6 +93,10 @@ export function Habitat({
     select(i);
   }
   function look(dx: number, dy: number) {
+    if (swim.current) {
+      swim.current.turn(dx, dy);
+      return;
+    }
     const s = state.current;
     s.yaw = clamp(s.yaw + dx, 1.04);
     s.tilt = clamp(s.tilt + dy, 1.15);
@@ -70,6 +110,7 @@ export function Habitat({
     const media = matchMedia("(prefers-reduced-motion: reduce)");
     const s = state.current;
     function reduce() {
+      swim.current?.stop();
       s.paused = true;
       pause(true);
     }
@@ -86,6 +127,8 @@ export function Habitat({
     function lost() {
       if (!active) return;
       cleanup();
+      swim.current = undefined;
+      showFree(false);
       set("failed");
       travel(false);
     }
@@ -95,6 +138,8 @@ export function Habitat({
       .then(({ sea }) => {
         if (!active) return;
         renderer = sea(el, site);
+        obstacles.current = renderer.rocks;
+        let lastInfo = "";
         let last = performance.now(),
           t = 0,
           position = s.target,
@@ -108,7 +153,12 @@ export function Habitat({
           const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
           last = now;
           raf = requestAnimationFrame(draw);
-          if (document.hidden || document.querySelector("dialog[open]")) return;
+          const pose = swim.current;
+          if (document.hidden || document.querySelector("dialog[open]")) {
+            pose?.stop();
+            return;
+          }
+          if (pose) pose.step(dt, renderer.rocks);
           if (goal !== s.target) {
             goal = s.target;
             start = position;
@@ -134,14 +184,56 @@ export function Habitat({
             s.tilt,
             s.zoom,
             s.lit,
+            pose?.x,
+            pose?.y,
+            pose?.z,
+            pose?.yaw,
+            pose?.pitch,
+            pose?.travel,
+            pose?.following,
           ].join(",");
           if (key === previous) return;
           previous = key;
           try {
-            renderer.render(t, position, s.yaw, s.tilt, s.zoom, s.lit);
+            renderer.render(t, position, s.yaw, s.tilt, s.zoom, s.lit, pose);
+            if (pose) {
+              const near = pose.near;
+              if (near && !found.current.has(near)) {
+                found.current.add(near);
+                diary.record({
+                  kind: "discovery",
+                  label: near,
+                  region: site.region,
+                });
+                sound.cue("find");
+              }
+              const far =
+                Math.hypot(pose.x - pose.origin, pose.y - 2.3, pose.z - 6) >
+                0.45;
+              const update = [
+                near,
+                pose.following,
+                far,
+                found.current.size,
+              ].join();
+              if (lastInfo !== update) {
+                report({
+                  near,
+                  following: pose.following,
+                  far,
+                  count: found.current.size,
+                });
+                lastInfo = update;
+              }
+            } else lastInfo = "";
+
             const room = renderer;
-            const title =
-              position === goal ? site.stops[goal][0] : "In transit";
+            const title = pose
+              ? pose.near ||
+                (pose.following ? "Following the guide" : "Free swim")
+              : position === goal
+                ? site.stops[goal][0]
+                : "In transit";
             const beam = s.lit;
             shutter.current = () => ({
               canvas: room.capture(),
@@ -193,7 +285,11 @@ export function Habitat({
         ref={ref}
         className="habitatWater"
         tabIndex={0}
-        aria-label="Underwater panorama. Drag or use arrows to look around. Plus and minus zoom. Home resets the view."
+        aria-label={
+          free
+            ? "Free swim. Drag or use arrows to look. WASD to swim, E to rise, Q to dive, Home to reset, Escape to return."
+            : "Underwater panorama. Drag or use arrows to look around. Plus and minus zoom. Home resets the view."
+        }
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
           pointer.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
@@ -209,6 +305,7 @@ export function Habitat({
           p.y = e.clientY;
         }}
         onKeyDown={(e) => {
+          if (swim.current) return;
           switch (e.key) {
             case "ArrowLeft":
               look(-0.14, 0);
@@ -238,122 +335,154 @@ export function Habitat({
           e.preventDefault();
         }}
       />
-      <div className="habitatShade" />
-      <a className="toEarth" href="#ecosystems">
-        <ArrowLeft />
-        Ecosystems
-      </a>
-      <a className="toNext" href={`#${next.id}`}>
-        {next.name}
-        <ChevronRight />
-      </a>
-      <section className="diveText">
-        <div className="overline">{site.region}</div>
-        <h1 tabIndex={-1}>{site.name}</h1>
-        <div aria-live="polite">
-          <h2>
-            {moving ? "Gliding to " : ""}
-            {title}
-          </h2>
-          <p>{note}</p>
-        </div>
-        {status === "ready" ? (
-          <div className="stations">
-            <button
-              type="button"
-              disabled={stop === 0}
-              aria-label="Previous stop"
-              onClick={() => visit(stop - 1)}
-            >
-              <ChevronLeft />
-            </button>
-            {site.stops.map(([name], i) => (
+      {free && swim.current ? (
+        <OpenWater
+          pose={swim.current}
+          canvas={ref.current}
+          leave={leave}
+          lit={lit}
+          shine={shine}
+          paused={paused}
+          pause={toggle}
+          {...info}
+          stroke={stroke}
+        />
+      ) : (
+        <>
+          <div className="habitatShade" />
+          <a className="toEarth" href="#ecosystems">
+            <ArrowLeft />
+            Ecosystems
+          </a>
+          <a className="toNext" href={`#${next.id}`}>
+            {next.name}
+            <ChevronRight />
+          </a>
+          <section className="diveText">
+            <div className="overline">{site.region}</div>
+            <h1 tabIndex={-1}>{site.name}</h1>
+            <div aria-live="polite">
+              <h2>
+                {moving ? "Gliding to " : ""}
+                {title}
+              </h2>
+              <p>{note}</p>
+            </div>
+            {status === "ready" ? (
+              <div className="routeControls">
+                <div className="stations">
+                  <button
+                    type="button"
+                    disabled={stop === 0}
+                    aria-label="Previous stop"
+                    onClick={() => visit(stop - 1)}
+                  >
+                    <ChevronLeft />
+                  </button>
+                  {site.stops.map(([name], i) => (
+                    <button
+                      type="button"
+                      key={name}
+                      aria-label={`0${i + 1} · ${name}`}
+                      title={name}
+                      aria-pressed={i === stop}
+                      onClick={() => visit(i)}
+                    >
+                      0{i + 1}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    disabled={stop === 2}
+                    aria-label="Next stop"
+                    onClick={() => visit(stop + 1)}
+                  >
+                    <ChevronRight />
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  className="mint"
+                  disabled={moving}
+                  onClick={() => {
+                    swim.current = new Roam(site.id, stop);
+                    diary.record({
+                      kind: "swim",
+                      label: "Free swim",
+                      region: site.region,
+                    });
+                    showFree(true);
+                  }}
+                >
+                  <Waves />
+                  Free swim
+                </button>
+              </div>
+            ) : status === "failed" ? (
+              <div role="alert">
+                3D unavailable.{" "}
+                <button type="button" onClick={() => retry(attempt + 1)}>
+                  Retry dive
+                </button>
+              </div>
+            ) : (
+              <p role="status">Entering the water…</p>
+            )}
+          </section>
+          {status === "ready" && (
+            <div className="divePad">
               <button
                 type="button"
-                key={name}
-                aria-label={`0${i + 1} · ${name}`}
-                title={name}
-                aria-pressed={i === stop}
-                onClick={() => visit(i)}
+                aria-label="Dive light"
+                aria-pressed={lit}
+                onClick={shine}
               >
-                0{i + 1}
+                <Flashlight />
               </button>
-            ))}
-            <button
-              type="button"
-              disabled={stop === 2}
-              aria-label="Next stop"
-              onClick={() => visit(stop + 1)}
-            >
-              <ChevronRight />
-            </button>
+              <button
+                type="button"
+                aria-label={paused ? "Resume motion" : "Pause motion"}
+                onClick={toggle}
+              >
+                {paused ? <Play /> : <Pause />}
+              </button>
+              <button
+                type="button"
+                aria-label="Zoom in"
+                onClick={() => zoom(0.2)}
+              >
+                <Plus />
+              </button>
+              <button
+                type="button"
+                aria-label="Zoom out"
+                onClick={() => zoom(-0.2)}
+              >
+                <Minus />
+              </button>
+              <button type="button" aria-label="Reset view" onClick={reset}>
+                <RotateCcw />
+              </button>
+            </div>
+          )}
+          <div className="diveBase">
+            <span>
+              Illustrated habitat ·{" "}
+              <a
+                href={site.url}
+                title={site.source}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Field notes <ArrowUpRight />
+              </a>
+            </span>
+            <a href={`?${terrain}`}>
+              Inspect terrain <ArrowUpRight />
+            </a>
           </div>
-        ) : status === "failed" ? (
-          <div role="alert">
-            3D unavailable.{" "}
-            <button type="button" onClick={() => retry(attempt + 1)}>
-              Retry dive
-            </button>
-          </div>
-        ) : (
-          <p role="status">Entering the water…</p>
-        )}
-      </section>
-      {status === "ready" && (
-        <div className="divePad">
-          <button
-            type="button"
-            aria-label="Dive light"
-            aria-pressed={lit}
-            onClick={() => {
-              sound.cue("lamp");
-              state.current.lit = !lit;
-              light(!lit);
-            }}
-          >
-            <Flashlight />
-          </button>
-          <button
-            type="button"
-            aria-label={paused ? "Resume motion" : "Pause motion"}
-            onClick={() => {
-              state.current.paused = !paused;
-              pause(!paused);
-            }}
-          >
-            {paused ? <Play /> : <Pause />}
-          </button>
-          <button type="button" aria-label="Zoom in" onClick={() => zoom(0.2)}>
-            <Plus />
-          </button>
-          <button
-            type="button"
-            aria-label="Zoom out"
-            onClick={() => zoom(-0.2)}
-          >
-            <Minus />
-          </button>
-          <button type="button" aria-label="Reset view" onClick={reset}>
-            <RotateCcw />
-          </button>
-        </div>
-      )}
-      <div className="diveBase">
-        <span>
-          Illustrated habitat ·{" "}
-          <a
-            href={site.url}
-            title={site.source}
-            target="_blank"
-            rel="noreferrer"
-          >
-            Field notes <ArrowUpRight />
-          </a>
-        </span>
-        <a href={`?${terrain}`}>
-          Inspect terrain <ArrowUpRight />
-        </a>
-      </div>
+        </>
+      )}{" "}
     </div>
   );
 }

@@ -1,3 +1,9 @@
+import {
+  mouths,
+  type Roam,
+  type Obstacle,
+} from "../../../../packages/science/roam";
+import { grotto } from "./grotto";
 import * as T from "three";
 import { batch, randomStream } from "./marine";
 import { creatures } from "./biomeLife";
@@ -40,6 +46,7 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
       depthWrite: false,
       uniforms: {
         time,
+        shelter: { value: 0 },
         water: { value: new C(water) },
         sky: { value: new C(sky) },
         strength: { value: dark ? 0.08 : 1 },
@@ -73,7 +80,7 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
         blending: T.AdditiveBlending,
         uniforms: backdrop.material.uniforms,
         vertexShader: backdrop.material.vertexShader,
-        fragmentShader: `varying vec2 v;uniform vec3 sky;uniform float time;uniform vec2 look;
+        fragmentShader: `varying vec2 v;uniform vec3 sky;uniform float time,shelter;uniform vec2 look;
     void main(){
       vec2 uv=v+look*.33;
       float path=(uv.x-.67)/(1.49-uv.y);
@@ -81,7 +88,7 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
       float stripe=sin(x)+sin(2.33*x+.28*time)+.63*sin(6.7*x-.42*time)+.5*sin(12.32*x+.62*time);
       float shaft=smoothstep(.55,2.88,stripe)*(.32+.68*pow(v.y,2.));
       float bloom=exp(-length(vec2((v.x-.68)*1.45,v.y-1.11))*5.);
-      gl_FragColor=vec4(mix(sky,vec3(1.),.55),(.39*bloom+shaft*.15)*smoothstep(.04,.63,v.y));
+      gl_FragColor=vec4(mix(sky,vec3(1.),.55),(1.-shelter)*(.39*bloom+shaft*.15)*smoothstep(.04,.63,v.y));
     }`,
       }),
     );
@@ -98,6 +105,7 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
     ice ? "#d8fbff" : dark ? "#7ebeff" : "#fff3cc",
     dark ? 1.12 : 2.55,
   );
+  const daylight = sun.intensity;
   sun.position.set(-5, 9, -3);
   const lamp = new T.SpotLight(
     vent ? "#ffc8a7" : "#d6faff",
@@ -184,11 +192,16 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
             ? "#535448"
             : "#826960",
   );
+  const rocks: Obstacle[] = [];
+  const channel = (x: number, r: number) =>
+    mouths.some((m) => Math.abs(x - m) < r + 1.85);
   for (let i = 0; i < 790; i++) {
     const x = rand() * 50 - 15,
       z = rand() * 22 - 18;
     const s = rand() ** 3 * (z < -6 ? 3.9 : 1.28) + 0.05;
-    const h = (abyss ? 0.15 : 0.37 + rand() * 0.63) * s;
+    let h = (abyss ? 0.15 : 0.37 + rand() * 0.63) * s;
+    if (channel(x, s)) h = Math.min(0.55, h);
+    if (h > 0.35) rocks.push({ x, z, r: s, top: elev(x, z) + h });
     rock.add(
       new V(x, elev(x, z), z),
       s,
@@ -211,7 +224,8 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
         z = rand() * 12 - 8;
       if (Math.abs(x % 10) < 1.9 && z > 1) continue;
       const y = elev(x, z),
-        s = 0.3 + rand() * 0.95;
+        s = (0.3 + rand() * 0.95) * (channel(x, 0.1) ? 0.55 : 1);
+      rocks.push({ x, z, r: s, top: y + s * 1.52 });
       rock.add(new V(x, y, z), s, s * 0.67, s, stone);
       const c = new C(palette[i % palette.length]);
       const root = new V(x, y + s * 0.42, z);
@@ -284,6 +298,7 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
     for (let k = 0; k < 76; k++) {
       const x = rand() * 39 - 9,
         z = rand() * 15 - 12;
+      if (channel(x, -0.35)) continue;
       if (z > -2 && Math.abs(x - Math.round(x / 10) * 10) < 1.8) continue;
       const root = new V(x, elev(x, z), z);
       for (let i = 0; i < 8; i++)
@@ -395,9 +410,13 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
       smoke: number[] = [],
       data: number[] = [];
     for (let i = 0; i < 37; i++) {
-      const x = i < 3 ? i * 10 : rand() * 43 - 10,
-        z = i < 3 ? -0.7 : -2 - rand() * 12;
+      let x = i < 3 ? i * 10 : rand() * 43 - 10;
+      const z = i < 3 ? -0.7 : -2 - rand() * 12;
       const h = i < 3 ? [3.5, 1.5, 4.2][i] : 1 + rand() * 5;
+      for (const m of mouths)
+        if (Math.abs(x - m) < 2.7)
+          x = m + (x < m ? -1 : 1) * (2.7 + Math.abs(x - m) * 0.55);
+      rocks.push({ x, z, r: 0.78, top: h * 1.1 });
       for (let j = 0; j < 10; j++) {
         const r = (0.42 + rand() * 0.13) * (1 - j * 0.061);
         rock.add(
@@ -520,7 +539,8 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
     );
   }
   gravel.finish();
-  creatures(scene, site, ticks);
+  const lead = creatures(scene, site, ticks);
+  const caves = grotto(scene, id, stone);
   const dots = new T.BufferGeometry(),
     snow: number[] = [];
   for (let i = 0; i < 3200; i++)
@@ -581,6 +601,7 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
     tilt: number,
     zoom: number,
     on: boolean,
+    pose?: Roam,
   ) {
     const width = canvas.clientWidth,
       height = canvas.clientHeight;
@@ -610,23 +631,53 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
         (width < height ? -0.59 : 0),
       0,
     );
+    if (pose) {
+      camera.position.set(pose.x, pose.y + 0.035 * Math.sin(t * 1.05), pose.z);
+      const c = Math.cos(pose.pitch);
+      aim
+        .set(
+          Math.sin(pose.yaw) * c,
+          Math.sin(pose.pitch),
+          -Math.cos(pose.yaw) * c,
+        )
+        .add(camera.position);
+    }
     camera.lookAt(aim);
     camera.aspect = w / h;
-    camera.fov = 52;
-    camera.setViewOffset(w, h, w > 760 ? -w * 0.146 : 0, 0, w, h);
+    camera.fov = pose ? (w < h ? 78 : 65) : 52;
+    camera.setViewOffset(w, h, !pose && w > 760 ? -w * 0.146 : 0, 0, w, h);
     camera.updateProjectionMatrix();
     lamp.position.copy(camera.position);
     lamp.target.position.copy(aim);
-    lamp.intensity = on ? (dark ? 106 : 48) : 0;
-    hemi.intensity = (dark ? 0.76 : 1.88) * (on ? 1 : 0.4);
-    backdrop.material.uniforms.look.value.set(yaw * 0.18, tilt * 0.18);
+    lamp.intensity = on ? (pose ? 17 : dark ? 106 : 48) : 0;
+    const shade = pose
+      ? Math.max(
+          0,
+          Math.min(
+            1,
+            (-pose.z - 4) / 4,
+            (17 + pose.z) / 3,
+            (4.5 - Math.min(...mouths.map((m) => Math.abs(pose.x - m)))) / 2,
+          ),
+        )
+      : 0;
+    sun.intensity = daylight * (1 - shade * 0.94);
+    hemi.intensity = (dark ? 0.76 : 1.88) * (on ? 1 : 0.4) * (1 - shade * 0.82);
+    backdrop.material.uniforms.shelter.value = shade;
+    backdrop.material.uniforms.look.value.set(
+      pose ? 0.18 * Math.sin(pose.yaw) : yaw * 0.18,
+      (pose ? pose.pitch : tilt) * 0.18,
+    );
     time.value = t;
     scene.userData.lit = on;
     for (const fn of ticks) fn(t);
+    lead(t, pose);
+    caves(t, on, pose);
     renderer.render(scene, camera);
   }
   return {
     render,
+    rocks,
     capture() {
       if (renderer.getContext().isContextLost()) throw Error();
       renderer.render(scene, camera);

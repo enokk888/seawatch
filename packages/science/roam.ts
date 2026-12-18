@@ -1,0 +1,146 @@
+import type { Biome } from "./biomes";
+
+export const passages = {
+  lagoon: ["Pearl grotto", "Sunburst arch", "Orchid vault"],
+  kelp: ["Amber hollow", "Jade passage", "Cathedral of gold"],
+  arctic: ["Crystal throat", "Aurora hall", "Blue crevasse"],
+  vents: ["Ember tunnel", "Sulphur gate", "Ruby furnace"],
+  abyss: ["Whispering rift", "Ghost lanterns", "Violet eclipse"],
+};
+export const guides = {
+  lagoon: "manta",
+  kelp: "sea lion",
+  arctic: "beluga",
+  vents: "jelly",
+  abyss: "jelly",
+};
+export const mouths = [3, 13, 23];
+export const keys = ["w", "a", "s", "d", "e", "q"] as const;
+export type Stroke = (typeof keys)[number];
+const clamp = (v: number, min: number, max: number) =>
+  Math.max(min, Math.min(v, max));
+export type Obstacle = { x: number; z: number; r: number; top: number };
+
+// Scene units only. The three open channels line up with the grotto geometry.
+export class Roam {
+  x = 0;
+  y = 2.3;
+  z = 6;
+  yaw = 0;
+  pitch = 0;
+  held = new Set<Stroke>();
+  following = false;
+  travel = 0;
+  speed = 0;
+  private forward = 0;
+  private side = 0;
+  private lift = 0;
+  constructor(
+    readonly id: Biome["id"],
+    readonly station: number,
+  ) {
+    this.reset();
+  }
+  get origin() {
+    return mouths[this.station];
+  }
+  get near() {
+    const i = mouths.findIndex((x) => Math.abs(x - this.x) < 2.35);
+    return i >= 0 && this.z <= -8 && this.z >= -15 && this.y < 3.65
+      ? passages[this.id][i]
+      : "";
+  }
+  get guideZ() {
+    return 1.4 - this.travel;
+  }
+  reset() {
+    this.stop();
+    this.x = this.origin;
+    this.y = 2.3;
+    this.z = 6;
+    this.yaw = this.pitch = this.travel = 0;
+  }
+  stop() {
+    this.held.clear();
+    this.following = false;
+    this.forward = this.side = this.lift = this.speed = 0;
+  }
+  turn(dx: number, dy: number) {
+    this.following = false;
+    this.yaw += dx;
+    this.pitch = clamp(this.pitch + dy, -1.34, 1.34);
+  }
+  start(k: Stroke) {
+    this.following = false;
+    this.held.add(k);
+  }
+  private clear(x: number, y: number, z: number, rocks: Obstacle[]) {
+    if (z < -4.95 && z > -16.05) {
+      for (const center of mouths) {
+        const d = Math.abs(x - center);
+        if (d < 4.45 && (d > 2.1 || y > 3.32 - 0.21 * d * d)) return false;
+      }
+    }
+    return !rocks.some(
+      (r) =>
+        y < r.top + 0.24 && (x - r.x) ** 2 + (z - r.z) ** 2 < (r.r + 0.17) ** 2,
+    );
+  }
+  step(seconds: number, rocks: Obstacle[]) {
+    // Short substeps keep collision and drag stable even on slow renderers.
+    for (let left = seconds; left > 1e-8; left -= 1 / 60) {
+      const dt = Math.min(left, 1 / 60);
+      if (this.following) {
+        this.travel = Math.min(
+          16.1,
+          this.travel +
+            dt *
+              Math.min(
+                1.95,
+                0.42 + this.travel * 2,
+                0.4 + (16.1 - this.travel) * 1.6,
+              ),
+        );
+        this.z = 6 - this.travel;
+        this.x = this.origin + 0.34 * Math.sin(this.travel * 0.65);
+        this.y = 2.3 + 0.22 * Math.sin(this.travel * 0.53);
+        this.yaw = -0.07 * Math.sin(this.travel * 0.65);
+        this.pitch = -0.065;
+        this.speed = 1;
+        if (this.travel >= 16.1) this.stop();
+        continue;
+      }
+      const axis = (a: Stroke, b: Stroke) =>
+        Number(this.held.has(a)) - Number(this.held.has(b));
+      const f = axis("w", "s"),
+        s = axis("d", "a"),
+        l = axis("e", "q");
+      const gain = 3.45 / Math.max(1, Math.hypot(f, s, l));
+      const blend = 1 - Math.exp(-dt * 10);
+      this.forward += (f * gain - this.forward) * blend;
+      this.side += (s * gain - this.side) * blend;
+      this.lift += (l * gain - this.lift) * blend;
+      this.speed = Math.hypot(this.forward, this.side, this.lift) / 3.45;
+      if (this.speed < 0.001) {
+        this.speed = 0;
+        continue;
+      }
+      const u = Math.sin(this.yaw),
+        v = Math.cos(this.yaw),
+        h = this.forward * Math.cos(this.pitch);
+      const x = clamp(this.x + dt * (u * h + v * this.side), -5, 28);
+      const z = clamp(this.z + dt * (-v * h + u * this.side), -18, 8);
+      const y = clamp(
+        this.y + dt * (this.lift + this.forward * Math.sin(this.pitch)),
+        0.72,
+        this.id === "arctic" ? 3.86 : 5.7,
+      );
+      if (this.clear(x, this.y, this.z, rocks)) this.x = x;
+      if (this.clear(this.x, y, this.z, rocks)) this.y = y;
+      if (this.clear(this.x, this.y, z, rocks)) this.z = z;
+      // Keep the guide ahead of a swimmer who elects to follow by hand.
+      if (Math.abs(this.x - this.origin) < 2.4)
+        this.travel = Math.max(this.travel, Math.min(19, 5.25 - this.z));
+    }
+  }
+}

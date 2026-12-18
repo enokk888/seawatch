@@ -467,3 +467,77 @@ test("ecosystem waypoints keep a separate illustrated dive and recover from grap
     page.getByRole("link", { name: "Dive in · Baffin Bay" }),
   ).toBeVisible();
 });
+
+test("swim by hand to a cave, photograph it and record a single discovery", async ({
+  page,
+}) => {
+  test.slow();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 840, height: 640 });
+  await page.goto("/#lagoon");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("Free swim").press("Enter");
+  await expect(page.locator(".habitatWater")).toBeFocused();
+  await button("Follow manta").click();
+  await expect(button("Take control")).toBeVisible({ timeout: 15000 });
+  await page.keyboard.press("ArrowRight");
+  await expect(button("Take control")).toHaveCount(0, { timeout: 15000 });
+  await button("Pause motion").click();
+  await page.keyboard.press("Home");
+  // Send equal strokes between frames so software WebGL speed cannot change the distance.
+  await page.evaluate(() => {
+    for (let i = 0; i < 50; i++) {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "w" }));
+      window.dispatchEvent(new KeyboardEvent("keyup", { key: "w" }));
+    }
+  });
+  await expect(page.locator(".openWater strong")).toHaveText("Pearl grotto");
+  await button("Dive light").click();
+  await expect(
+    page.getByText("Try another stop for a different cave"),
+  ).toBeVisible();
+  await page.keyboard.press("p");
+  await expect(page.locator(".photoNotes h2")).toHaveText("Pearl grotto");
+  await page.keyboard.press("Escape");
+  await button("Expedition journal").click();
+  await expect(
+    page.locator(".logTrail .logItem").filter({ hasText: "Pearl grotto" }),
+  ).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await expect(button("Free swim")).toBeVisible();
+});
+
+for (const [id, guide] of [
+  ["lagoon", "manta"],
+  ["kelp", "sea lion"],
+  ["arctic", "beluga"],
+  ["vents", "jelly"],
+  ["abyss", "jelly"],
+]) {
+  test(`touch swimming and safe exit at ${id}`, async ({ browser }) => {
+    test.slow();
+    const page = await browser.newPage({
+      viewport: { width: 320, height: 640 },
+      hasTouch: true,
+      reducedMotion: "reduce",
+    });
+    const button = (name: string) =>
+      page.getByRole("button", { name, exact: true });
+    await page.goto(`/#${id}`);
+    await button("Next stop").tap();
+    await button("Free swim").tap();
+    await button(`Follow ${guide}`).tap();
+    await expect(button("Take control")).toBeVisible({ timeout: 15000 });
+    await button("Rise").tap();
+    await expect(button("Take control")).toHaveCount(0, { timeout: 15000 });
+    await button("Dive").tap();
+    await button("Return to start").tap();
+    await button("Guided dive").tap();
+    await expect(
+      page.locator(".stations button[aria-pressed=true]"),
+    ).toHaveText("02");
+    await page.close();
+  });
+}

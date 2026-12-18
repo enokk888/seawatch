@@ -1,3 +1,4 @@
+import type { Roam } from "../../../../packages/science/roam";
 import * as T from "three";
 import { batch, randomStream } from "./marine";
 import type { Biome } from "../../../../packages/science/biomes";
@@ -340,9 +341,10 @@ export function creatures(
   const ice = site.id === "arctic",
     reef = site.id === "lagoon",
     abyss = site.id === "abyss";
-  if (site.id === "vents") return;
+  const vent = site.id === "vents";
+  let leader: T.Group | undefined;
   let haloMap: T.CanvasTexture | undefined;
-  if (abyss) {
+  if (abyss || vent) {
     const c = document.createElement("canvas");
     c.width = c.height = 128;
     const ctx = c.getContext("2d");
@@ -355,9 +357,10 @@ export function creatures(
     ctx.fillRect(0, 0, 128, 128);
     haloMap = new T.CanvasTexture(c);
   }
-  for (let j = 0; j < (abyss ? 24 : ice ? 3 : 2); j++) {
+  for (let j = 0; j < (vent ? 1 : abyss ? 24 : ice ? 3 : 2); j++) {
     const g = new T.Group(),
       animal = new T.Group();
+    if (!j) leader = g;
     g.add(animal);
     scene.add(g);
     const first = !j,
@@ -402,7 +405,37 @@ export function creatures(
       }
     });
   }
-  if (abyss) return;
+  function lead(t: number, pose?: Roam) {
+    if (!leader) return;
+    leader.visible = !vent || !!pose;
+    const body = leader.children[0];
+    leader.scale.setScalar(pose ? (reef ? 0.72 : ice ? 0.78 : 1) : 1);
+    if (reef) body.rotation.set(pose ? 0.06 : 0.37, pose ? 0 : -0.54, 0);
+    if (!pose) return;
+    const phase = pose.travel * 0.62;
+    const broadside = Math.max(
+      0,
+      1 - pose.travel * 0.48,
+      Math.min(1, (pose.travel - 13) / 3),
+    );
+    leader.position.set(
+      pose.origin + 0.47 * Math.sin(phase) + 0.21 * Math.sin(t * 0.84),
+      2.05 + 0.19 * Math.sin(t * 0.92),
+      pose.guideZ + 0.21 * Math.cos(t * 0.56),
+    );
+    leader.rotation.set(
+      0,
+      haloMap
+        ? t * 0.22
+        : (reef
+            ? Math.PI + 0.38 * broadside
+            : -Math.PI / 2 + 1.24 * broadside) -
+            0.22 * Math.cos(phase),
+      0.1 * Math.sin(t * 0.86),
+      "YXZ",
+    );
+  }
+  if (abyss || vent) return lead;
   const gold = reef
     ? ["#ffbd30", "#f58348", "#78f7ed"]
     : ["#76c9ec", "#b2deed", "#6a9bca"];
@@ -486,4 +519,5 @@ export function creatures(
     for (const mesh of [bodies, tails, eyes])
       mesh.instanceMatrix.needsUpdate = true;
   });
+  return lead;
 }
