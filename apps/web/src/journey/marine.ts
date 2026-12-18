@@ -408,30 +408,35 @@ export function swimmer(squid: boolean) {
         out.fromBufferAttribute(attr, squid ? 65 * 60 : 60 * 64 + 16),
       );
     },
-    animate(t: number) {
+    animate(t: number, beat: number, alarm: number) {
       group.position.x = 0.14 * Math.sin(t * 0.48);
       group.rotation.y = 0.23 + 0.24 * Math.cos(t * 0.56);
       group.rotation.z = squid
         ? 0.33 + Math.sin(t) * 0.05
         : Math.sin(t * 0.86) * 0.04;
       group.rotation.x = squid ? 0.45 : 0.06;
+      // Contract the mantle during the jet and stream the arms behind it.
+      const pulse = squid ? 1 - 0.035 * Math.sin(t * 2.8) - 0.15 * alarm : 1;
       for (const { attr, base } of deform) {
         for (let i = 0; i < attr.count; i++) {
           const x = base[3 * i],
             bend = squid ? Math.max(0, -x - 1) : Math.max(0, x + 0.84);
+          const muscle = squid && attr === deform[0].attr ? pulse : 1;
           attr.setZ(
             i,
-            base[3 * i + 2] +
+            base[3 * i + 2] * muscle +
               bend *
                 bend *
                 (squid ? 0.062 : 0.047) *
-                Math.sin(t * 2.37 - x * 2),
+                Math.sin(t * 2.37 + beat - x * 2),
           );
           if (squid)
             attr.setY(
               i,
-              base[3 * i + 1] +
-                bend * 0.086 * Math.sin(t * 2 + x * 4 + base[3 * i + 2] * 5),
+              base[3 * i + 1] * muscle +
+                bend *
+                  0.086 *
+                  Math.sin(t * 2 + beat + x * 4 + base[3 * i + 2] * 5),
             );
         }
         attr.needsUpdate = true;

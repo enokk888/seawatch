@@ -177,11 +177,12 @@ export function Reef({ pack, row }: { pack: Release; row: Row }) {
       kind,
       paused,
       torch,
+      inspecting: close,
       available: new Set(extra.map((r) => r.kind)),
       sparkle: !!sparkle,
     });
     c.refresh();
-  }, [kind, paused, torch, status, extra, swim, sparkle]);
+  }, [kind, paused, torch, status, extra, swim, sparkle, close]);
   function move(dx = 0, dy = 0, z = 1) {
     const s = engine.current?.state;
     if (!s) return;
@@ -430,7 +431,15 @@ export function Reef({ pack, row }: { pack: Release; row: Row }) {
                   )}
                 </p>
               ) : (
-                <p>{detail[kind]}</p>
+                <p>
+                  {ready && !paused && kind === "squid"
+                    ? torch
+                      ? "Switch off the light and hold still."
+                      : "Try turning the light back on."
+                    : ready && !paused && kind === "wrasse"
+                      ? "Hold still and watch it turn towards you."
+                      : detail[kind]}
+                </p>
               )}
             </div>
             {ready ? (

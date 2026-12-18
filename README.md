@@ -20,6 +20,8 @@ An ocean atlas for investigating what lives somewhere, how we know, and what the
 
 **[Underwater lighting](docs/decisions/023-underwater-lighting.md)** · Open `/#reef`, switch off **Dive light**, then choose **Squid**. Watch the outline come into view. In **Meadow**, switch the light off again and swim through the glowing currents. At `/#deep` move the beam through the falling particles. **Pause motion** shows the settled scene.
 
+**[Animal behaviour](docs/decisions/024-animal-behaviour.md)** · Choose **Squid**, turn off the dive light, wait for the approach and turn the light back on. In **Meadow**, hold still beside the wrasse or swim into the school and watch it regroup. All reactions are illustrated.
+
 **Research tools** · Open `/?view=atlas` and choose **Start here** in the canyon map key. Follow a coral detection, compare survey coverage, find a site to revisit or explore predicted habitats. For a usability session see the [walkthrough](docs/pilot-walkthrough.md) and [developer results](docs/decisions/015-first-visit.md).
 
 ## Run locally

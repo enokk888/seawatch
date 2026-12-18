@@ -1,3 +1,7 @@
+import {
+  AnimalResponse,
+  observer as perceive,
+} from "../../../../packages/science/behaviour";
 import { adapt, approach, currents } from "./radiance";
 import { meadow } from "./meadow";
 import { sites, inMeadow, type Site } from "../../../../packages/science/swim";
@@ -310,7 +314,14 @@ export function canyon(
     yaw = 0,
     pitch = 0.12,
     zoom = 1;
+  const variation = Math.floor(Math.random() * 4294967296);
+  const reactions = {
+    squid: new AnimalResponse("squid", variation),
+    hake: new AnimalResponse("hake", variation),
+  };
+  const forward = new T.Vector3();
   const state = {
+    inspecting: false,
     swim: null as SwimSession | null,
     kind: "coral" as Animal,
     yaw,
@@ -335,12 +346,13 @@ export function canyon(
       !(obj.material instanceof T.MeshStandardMaterial)
     )
       return;
-    const { motion, sand } = obj.material.userData;
+    const { motion, sand, tail } = obj.material.userData;
     obj.material.customProgramCacheKey = () =>
       motion ?? (sand ? "sand" : "water");
     obj.material.onBeforeCompile = (shader) => {
       if (motion)
         shader.vertexShader =
+          (tail ? "attribute float tailPhase;" : "") +
           "uniform float clock;\n" +
           shader.vertexShader.replace(
             "#include <begin_vertex>",
@@ -366,6 +378,15 @@ export function canyon(
        `,
           );
       }
+      // Preserve colour when a swimmer passes directly through the lamp.
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <opaque_fragment>",
+        `
+        float peak=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b));
+        if(peak>.72) outgoingLight*=(1.-.28*exp(-3.57*(peak-.72)))/peak;
+        #include <opaque_fragment>
+      `,
+      );
       Object.assign(shader.uniforms, { clock, light, night, resolution });
       shader.fragmentShader = `${water}\nuniform vec2 resolution;\n${shader.fragmentShader.replace(
         "#include <fog_fragment>",
@@ -542,10 +563,21 @@ export function canyon(
     lamp.intensity = (1 - dark) ** 3 * (shallow ? 37 : 68);
     ambient.intensity = T.MathUtils.lerp(shallow ? 1.7 : 0.86, 0.21, dark);
     rim.intensity = T.MathUtils.lerp(shallow ? 3.2 : 2.84, 1.85, dark);
+    const view = perceive(
+      camera.position,
+      camera.getWorldDirection(forward),
+      state.torch,
+      !!swim,
+      state.inspecting,
+      state.kind,
+      zoom,
+    );
+    const step = state.paused ? 0 : dt;
     if (shallow)
       shallows?.update(
+        view,
         t,
-        state.paused ? 0 : dt,
+        step,
         camera.position,
         state.available,
         state.sparkle ? dark : 0,
@@ -563,17 +595,27 @@ export function canyon(
         state.available.has(key) && (!!swim || Math.abs(level - y) < 6);
       if (model.group.visible) {
         model.group.position.y = y + 0.095 * Math.sin(t * 0.9);
-        model.animate(t);
+        const response = reactions[key];
+        if (swim || state.kind === key) response.step(view, step);
+        model.animate(t, response.beat, response.alarm);
         model.group.position.z = swim ? site.z : -distant * 10;
         if (!swim) {
           model.group.position.x += distant * (key === "squid" ? -4 : 4);
           model.group.rotation.y += distant * (key === "squid" ? -0.82 : 0.8);
-          if (state.kind === key)
-            trail.visitor.value
-              .copy(model.group.position)
-              .sub(trail.cloud.position);
         }
         if (swim) model.group.position.x += site.x;
+        const weight = swim
+          ? 1
+          : (1 - distant) * (view.inspecting && step === 0 ? 0 : 1);
+        model.group.position.x += response.x * weight;
+        model.group.position.y += response.y * weight;
+        model.group.position.z += response.z * weight;
+        model.group.rotation.y += response.turn * weight;
+        model.group.rotation.z += response.bank * weight;
+        if (!swim && state.kind === key)
+          trail.visitor.value
+            .copy(model.group.position)
+            .sub(trail.cloud.position);
       }
     }
     shelf.visible = !!swim;

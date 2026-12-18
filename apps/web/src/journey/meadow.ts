@@ -1,3 +1,8 @@
+import {
+  AnimalResponse,
+  School,
+  type Observer,
+} from "../../../../packages/science/behaviour";
 import { currents } from "./radiance";
 import * as T from "three";
 import { sites, type Site } from "../../../../packages/science/swim";
@@ -168,10 +173,15 @@ function fish(wrasse: boolean, small = false) {
     roughness: 0.36,
   });
   mat.userData.motion = `
- float beat=clock*4.6+float(gl_InstanceID)*1.71;
+ float beat=clock*4.6+float(gl_InstanceID)*1.71+tailPhase;
  transformed.z+=.073*pow(max(0.,position.x+.7),2.)*sin(beat-position.x*2.4);
  `;
   const mesh = new T.InstancedMesh(geo, mat, small ? 42 : 1);
+  geo.setAttribute(
+    "tailPhase",
+    new T.InstancedBufferAttribute(new Float32Array(mesh.count), 1),
+  );
+  mat.userData.tail = true;
   mesh.frustumCulled = false;
   return mesh;
 }
@@ -268,10 +278,15 @@ export function meadow() {
   const previous = new T.Vector3();
   let lit = false;
   group.add(sparkle);
-  const dummy = new T.Object3D(),
-    delta = new T.Vector3();
-  const offsets = Array.from({ length: school.count }, () => new T.Vector3());
+  const dummy = new T.Object3D();
+  const variation = Math.floor(Math.random() * 4294967296);
+  const reactions = {
+    salema: new AnimalResponse("salema", variation),
+    wrasse: new AnimalResponse("wrasse", variation),
+  };
+  const formation = new School(school.count);
   function update(
+    view: Observer,
     t: number,
     dt: number,
     eye: T.Vector3,
@@ -316,6 +331,19 @@ export function meadow() {
           : 0.35 + 0.64 * Math.cos(phase * 0.74),
         0.063 * Math.cos(t * 0.91),
       );
+      const response = reactions[key];
+      response.step(view, dt);
+      const weight = hero
+        ? (1 - distant) * (view.inspecting && dt === 0 ? 0 : 1)
+        : 1;
+      dummy.position.x += weight * response.x;
+      dummy.position.y += weight * response.y;
+      dummy.position.z += weight * response.z;
+      dummy.rotation.y += weight * response.turn;
+      dummy.rotation.z += weight * response.bank;
+      const tail = mesh.geometry.getAttribute("tailPhase");
+      tail.setX(0, response.beat);
+      tail.needsUpdate = true;
       if (hero) {
         dummy.position.x += distant * 4;
         dummy.position.z -= distant * 9;
@@ -330,23 +358,25 @@ export function meadow() {
     }
     if (focus === "grass") pin.set(4.1 + 0.2 * Math.sin(t), 1.45, 0);
     if (school.visible) {
+      const tail = school.geometry.getAttribute("tailPhase");
       for (let i = 0; i < school.count; i++) {
         const p = shoal(t, i);
-        dummy.position.set(p.x, p.y, p.z);
-        delta.subVectors(dummy.position, eye);
-        const distance = delta.length();
-        delta.normalize().multiplyScalar(Math.max(0, 3.8 - distance) * 0.95);
-        offsets[i].lerp(delta, 1 - Math.exp(-dt * 4));
-        dummy.position.add(offsets[i]);
+        // Bring the front rows through the reachable swim channel.
+        if (view.swim) p.z += 3.1;
+        const shift = formation.offset(i, p, view, dt);
+        dummy.position.set(p.x + shift.x, p.y + shift.y, p.z + shift.z);
+        tail.setX(i, tail.getX(i) + dt * shift.wave * 10);
         dummy.rotation.set(
           0,
-          p.heading + 0.09 * Math.cos(i + t),
+          p.heading + shift.turn + 0.09 * Math.cos(i + t),
           0.08 * Math.sin(i + t),
         );
         dummy.scale.setScalar(0.23 + 0.072 * Math.sin(i * 12.73));
         dummy.updateMatrix();
         school.setMatrixAt(i, dummy.matrix);
       }
+      formation.commit();
+      tail.needsUpdate = true;
       school.instanceMatrix.needsUpdate = true;
     }
   }

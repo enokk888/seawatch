@@ -149,6 +149,15 @@ try {
   ]) {
     await page.getByRole("button", { name }).tap();
     await expect(page.locator(".reefCopy")).toContainText(depth);
+    if (name === "Squid") {
+      const lamp = page.getByRole("button", { name: "Dive light" });
+      await lamp.press("Enter");
+      await expect(page.locator(".reefCopy")).toContainText(
+        "turning the light back on",
+      );
+      await lamp.press("Enter");
+      await expect(page.locator(".reefCopy")).toContainText("hold still");
+    }
     await page.getByRole("button", { name: "Look closer" }).tap();
     await expect(page.locator(".reefMarker")).toHaveCSS("opacity", "1");
     const record = page.getByRole("link", { name: "View record" });
