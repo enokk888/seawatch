@@ -1,3 +1,4 @@
+import { currents } from "./radiance";
 import * as T from "three";
 import { sites, type Site } from "../../../../packages/science/swim";
 import { shoal } from "../../../../packages/science/shoal";
@@ -262,40 +263,10 @@ export function meadow() {
     wrasse = fish(true),
     school = fish(false, true);
   group.add(salema, wrasse, school, grass);
-  const specks = new T.BufferGeometry();
-  specks.setAttribute(
-    "position",
-    new T.Float32BufferAttribute(
-      Array.from({ length: 950 }, () => [
-        rand() * 22 - 11,
-        rand() * 6,
-        rand() * 18 - 9,
-      ]).flat(),
-      3,
-    ),
-  );
-  const time = { value: 0 },
-    wake = { value: 0 },
-    previous = new T.Vector3();
+  const { cloud: sparkle, time, wake, power, visitor } = currents(5200);
+  sparkle.position.y = 2.9;
+  const previous = new T.Vector3();
   let lit = false;
-  const sparkle = new T.Points(
-    specks,
-    new T.ShaderMaterial({
-      uniforms: { time, wake },
-      transparent: true,
-      depthWrite: false,
-      blending: T.AdditiveBlending,
-      vertexShader: `uniform float time,wake;varying float strength;void main(){
- vec3 p=position;p.x+=sin(time*.8+p.z*.8+p.y)*.65;p.y+=.23*cos(time+p.x);
- vec4 eye=modelViewMatrix*vec4(p,1.);
- strength=pow(.5+.5*sin(p.z*8.+p.y*4.+time*2.2),4.)*smoothstep(.0,1.8,-eye.z);
- float pulse=sin(length(p.xz)*2.-time*2.7+p.y*.4);
- strength*=1.1+1.6*pow(max(pulse,0.),6.)+wake*(1.-smoothstep(1.,6.,length(eye.xyz)))*4.;
- gl_PointSize=clamp(138./max(.1,-eye.z),2.,48.);
- gl_Position=projectionMatrix*eye;}`,
-      fragmentShader: `varying float strength;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(.15,.95,1.,strength*(.5*exp(-7.*d)+exp(-33.*d)));}`,
-    }),
-  );
   group.add(sparkle);
   const dummy = new T.Object3D(),
     delta = new T.Vector3();
@@ -305,20 +276,23 @@ export function meadow() {
     dt: number,
     eye: T.Vector3,
     available: Set<Site>,
-    glow: boolean,
+    glow: number,
+    distant: number,
     focus: Site | null,
     pin: T.Vector3,
   ) {
     time.value = t;
-    if (!glow || !lit) wake.value = 0;
-    else if (dt > 0)
+    if (!glow || !lit || dt === 0) wake.value = 0;
+    else
       wake.value = Math.min(
         1,
         wake.value * Math.exp(-dt * 1.6) + eye.distanceTo(previous),
       );
     previous.copy(eye);
-    lit = glow;
-    sparkle.visible = glow;
+    lit = glow > 0.01;
+    sparkle.visible = lit;
+    power.value = glow * 1.35;
+    visitor.value.set(0, 100, 0);
     grass.visible = available.has("grass");
     school.visible = available.has("salema");
     for (const [key, mesh] of [
@@ -342,6 +316,12 @@ export function meadow() {
           : 0.35 + 0.64 * Math.cos(phase * 0.74),
         0.063 * Math.cos(t * 0.91),
       );
+      if (hero) {
+        dummy.position.x += distant * 4;
+        dummy.position.z -= distant * 9;
+        dummy.rotation.y += distant * 0.84;
+        visitor.value.copy(dummy.position).sub(sparkle.position);
+      }
       dummy.scale.setScalar(hero ? 1.05 : 0.7);
       dummy.updateMatrix();
       mesh.setMatrixAt(0, dummy.matrix);

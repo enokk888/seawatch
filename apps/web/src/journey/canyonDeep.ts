@@ -1,3 +1,4 @@
+import { currents } from "./radiance";
 import * as T from "three";
 import type { Station } from "../../../../packages/science/deep";
 import { batch, colony, randomStream } from "./marine";
@@ -299,12 +300,15 @@ export function deepScene(canvas: HTMLCanvasElement, stops: Station[]) {
   const fill = new T.HemisphereLight(0x6ab6e1, 0x151426, 0.43);
   const lamp = new T.SpotLight(0xffe5c4, 320, 22, 0.297, 0.72, 1.8);
   scene.add(rim, fill, lamp, lamp.target);
+  // Place separate eddies in the water column, never on a station marker.
+  const eddies = currents(2100);
+  scene.add(eddies.cloud);
   const rand = randomStream(44);
   const geo = new T.BufferGeometry();
   geo.setAttribute(
     "position",
     new T.Float32BufferAttribute(
-      Array.from({ length: 2200 }, () => [
+      Array.from({ length: 4700 }, () => [
         rand() * 26 - 13,
         rand() * 19 - 9,
         rand() * 19 - 11,
@@ -315,29 +319,32 @@ export function deepScene(canvas: HTMLCanvasElement, stops: Station[]) {
   const time = { value: 0 },
     beam = { value: new T.Vector2() },
     ratio = { value: 1 };
+  const radius = { value: 0.5 };
   const particles = new T.Points(
     geo,
     new T.ShaderMaterial({
       transparent: true,
       depthWrite: false,
       blending: T.AdditiveBlending,
-      uniforms: { time, beam, ratio },
-      vertexShader: `uniform float time,ratio;uniform vec2 beam;varying float strength;void main(){
+      uniforms: { time, beam, ratio, radius },
+      vertexShader: `uniform float time,ratio,radius;uniform vec2 beam;varying float strength;void main(){
+ float seed=fract(position.z*327.611);
  vec3 p=position;p.x+=.38*sin(p.z+time*.5);
- p.y=mod(p.y-cameraPosition.y-time*.089+9.5,19.)-9.5+cameraPosition.y;
+ p.y=mod(p.y-cameraPosition.y-time*(.04+seed*.12)+9.5,19.)-9.5+cameraPosition.y;
  vec4 v=modelViewMatrix*vec4(p,1.);
  gl_Position=projectionMatrix*v;
- vec2 delta=gl_Position.xy/gl_Position.w-beam;
- float hit=1.-smoothstep(.0,.56,length(delta*vec2(ratio,1.)));
- strength=(.25+hit*.72)*smoothstep(.0,1.6,-v.z);
- gl_PointSize=clamp(34./max(.1,-v.z),1.,22.);}`,
-      fragmentShader: `varying float strength;void main(){gl_FragColor=vec4(.7,.93,1.,strength*pow(1.-smoothstep(.0,.5,length(gl_PointCoord-.5)),2.));}`,
+ float travel=clamp((-v.z-.65)/8.35,0.,1.8);
+ vec2 axis=mix(vec2(-.76,1.04),beam*vec2(ratio,1.)*4.1,travel);
+ float hit=1.-smoothstep(.0,.06+4.1*radius*travel,length(v.xy-axis));
+ strength=(.13+hit*1.35)*smoothstep(.0,1.6,-v.z)*(.35+seed*.65);
+ gl_PointSize=clamp((17.+seed*34.)/max(.1,-v.z),1.,32.);}`,
+      fragmentShader: `varying float strength;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(.71,.91,1.,strength*exp(-23.*d*d));}`,
     }),
   );
   particles.frustumCulled = false;
   scene.add(particles);
-  // Light scattered along the optical axis, over the illuminated geometry.
-  const radius = { value: 0.5 };
+  // Integrate forward scatter along a camera ray up to the observation
+  // plane. The vehicle lamp sits above and left of the lens.
   const scatter = new T.Mesh(
     new T.PlaneGeometry(2, 2),
     new T.ShaderMaterial({
@@ -345,14 +352,25 @@ export function deepScene(canvas: HTMLCanvasElement, stops: Station[]) {
       depthWrite: false,
       depthTest: false,
       blending: T.AdditiveBlending,
-      uniforms: { beam, ratio, radius },
+      uniforms: { beam, ratio, radius, time },
       vertexShader:
         "varying vec2 p;void main(){p=position.xy;gl_Position=vec4(p,1.,1.);}",
-      fragmentShader: `varying vec2 p;uniform vec2 beam;uniform float ratio,radius;
+      fragmentShader: `varying vec2 p;uniform vec2 beam;uniform float ratio,radius,time;
    void main(){
-    vec2 d=(p-beam)*vec2(ratio,1.);
-    float halo=exp(-dot(d,d)*3./(radius*radius));
-    gl_FragColor=vec4(.48,.81,.99,.092*halo);
+    vec2 uv=p*vec2(ratio,1.);
+    vec2 aim=beam*vec2(ratio,1.);
+    vec2 d=(uv-aim)/radius;
+    float halo=exp(-dot(d,d)*2.);
+    float dust=0.;
+    for(int i=0;i<8;i++){
+      float t=(float(i)+1.)*.125;
+      vec2 ray=uv*(.65+t*8.35)*.456;
+      vec2 axis=mix(vec2(-.76,1.04),aim*4.1,t);
+      vec2 delta=(ray-axis)/(.06+radius*t*4.1);
+      dust+=pow(max(0.,1.-dot(delta,delta)),2.)*(1.15-t);
+    }
+    float ripple=.93+.07*sin(p.y*18.+sin(10.*p.x+time*.24)+time*.61);
+    gl_FragColor=vec4(vec3(.44,.8,.99)*(.064*halo+.072*dust*ripple),1.);
    }`,
     }),
   );
@@ -389,16 +407,23 @@ export function deepScene(canvas: HTMLCanvasElement, stops: Station[]) {
     time.value = t;
     ratio.value = w / h;
     beam.value.set(x * 2 - 1, 1 - y * 2);
-    lamp.position.set(-0.3, cy + 0.52, 8.35);
+    lamp.position.set(camera.position.x - 0.76, cy + 1.04, 8.35);
+    eddies.cloud.position.set(0, -Math.round(position) * stride - 0.9, -2);
+    eddies.time.value = t;
+    const pass = 1 - Math.abs(position - Math.round(position)) * 2;
+    eddies.power.value =
+      stops[Math.round(position)].kind === "gap"
+        ? 0
+        : pass * pass * (0.54 + fade * 0.3);
     lamp.target.position.set(
-      ((x - 0.5) * span * w) / h,
+      camera.position.x + ((x - 0.5) * span * w) / h,
       cy + (0.5 - y) * span,
       0,
     );
     lamp.angle = wide ? 0.49 : 0.267;
     lamp.intensity = wide ? 217 : 318;
     radius.value = wide ? 0.96 : 0.61;
-    rim.intensity = 1.46 - fade * 1.12;
+    rim.intensity = 1.75 - fade * 1.41;
     fill.intensity = 0.41 - 0.28 * fade;
     water.setRGB(0.001, 0.012 - 0.009 * fade, 0.028 - 0.019 * fade);
     fog.color.copy(water);

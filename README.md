@@ -18,6 +18,8 @@ An ocean atlas for investigating what lives somewhere, how we know, and what the
 
 **[Ocean sound](docs/decisions/022-ocean-sound.md)** · Open the speaker in the journey header and choose **Play sound**. Try **Dive here** for the shift from surface wash to deep water, or follow **Deep descent** to the quiet survey gap. Reopen the speaker to change volume or mute. These are synthesized effects. For recorded hydrophone audio, open the [Sound Map](docs/decisions/011-sound.md).
 
+**[Underwater lighting](docs/decisions/023-underwater-lighting.md)** · Open `/#reef`, switch off **Dive light**, then choose **Squid**. Watch the outline come into view. In **Meadow**, switch the light off again and swim through the glowing currents. At `/#deep` move the beam through the falling particles. **Pause motion** shows the settled scene.
+
 **Research tools** · Open `/?view=atlas` and choose **Start here** in the canyon map key. Follow a coral detection, compare survey coverage, find a site to revisit or explore predicted habitats. For a usability session see the [walkthrough](docs/pilot-walkthrough.md) and [developer results](docs/decisions/015-first-visit.md).
 
 ## Run locally

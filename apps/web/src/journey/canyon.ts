@@ -1,3 +1,4 @@
+import { adapt, approach, currents } from "./radiance";
 import { meadow } from "./meadow";
 import { sites, inMeadow, type Site } from "../../../../packages/science/swim";
 import type { SwimSession } from "./SwimControls";
@@ -190,26 +191,31 @@ function landscape(scene: T.Group, pack: Pack, row: Row) {
 
 // The same shafts fade through distant geometry and open water.
 const water = `
-uniform float clock,light;
+uniform float clock,light,night;
 vec3 waterColor(vec2 v){
  float h=v.y;
  float x=(v.x-.66)/(1.46-h)+.32;
- x+=.01*sin(x*8.+clock*.3);
+ x+=.012*sin(x*8.+clock*.3);
  float bands=.41+.23*sin(19.*x+sin(clock*.4))+.17*sin(48.*x+clock*.28)+.09*sin(112.*x-clock*.27)+.05*cos(191.*x);
  float glow=exp(-3.2*abs(x-.32))*pow(h,1.52);
  vec3 c=mix(vec3(.002,.047,.09),vec3(.008,.22,.29),h+light*.45);
- c+=vec3(.2,.65,.71)*glow*(.36+bands)*(.68+light*.57);
- return c;
+ float rays=pow(max(.0,bands+.14),2.);
+ c+=vec3(.28,.76,.82)*glow*(.36+rays)*(.66+light*.64);
+ vec3 midnight=vec3(.002,.017,.065)+vec3(.025,.16,.28)*glow*(.54+rays);
+ vec2 d=(v-vec2(.65,.53))*vec2(1.48,1.);
+ midnight+=vec3(.0,.14,.18)*exp(-9.*dot(d,d));
+ return mix(c,midnight,night);
 }`;
 function ocean(scene: T.Scene) {
   const clock = { value: 0 },
-    light = { value: 0 };
+    light = { value: 0 },
+    night = { value: 0 };
   const sky = new T.Mesh(
     new T.PlaneGeometry(2, 2),
     new T.ShaderMaterial({
       depthTest: false,
       depthWrite: false,
-      uniforms: { clock, light },
+      uniforms: { clock, light, night },
       vertexShader:
         "varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,1.,1.);}",
       fragmentShader: `
@@ -239,11 +245,11 @@ function ocean(scene: T.Scene) {
   const snow = new T.Points(
     geo,
     new T.ShaderMaterial({
-      uniforms: { clock },
+      uniforms: { clock, night },
       transparent: true,
       depthWrite: false,
       blending: T.AdditiveBlending,
-      vertexShader: `uniform float clock; varying float alpha;
+      vertexShader: `uniform float clock,night; varying float alpha;
  void main(){
  vec3 p=position;
  p.y=mod(p.y+3.-clock*.063,30.)-3.;
@@ -251,14 +257,14 @@ function ocean(scene: T.Scene) {
  vec4 q=modelViewMatrix*vec4(p,1.);
  gl_Position=projectionMatrix*q;
  gl_PointSize=clamp(34./max(.1,-q.z),1.,24.);
- alpha=(.48+.29*sin(p.x*39.+clock))*smoothstep(0.,2.,-q.z);}`,
+ alpha=(.47+.31*sin(p.x*39.+clock))*(1.-night*.61)*smoothstep(0.,2.,-q.z);}`,
       fragmentShader: `varying float alpha;void main(){
  gl_FragColor=vec4(.48,1.,.94,alpha*pow(1.-smoothstep(.0,.5,length(gl_PointCoord-.5)),2.));}`,
     }),
   );
   snow.frustumCulled = false;
   scene.add(snow);
-  return { clock, light };
+  return { clock, light, night };
 }
 
 export type Animal = Site;
@@ -277,7 +283,11 @@ export function canyon(
   const scene = new T.Scene();
   const fog = new T.FogExp2(0x073247, 0.069);
   scene.fog = fog;
-  const { light, clock } = ocean(scene);
+  const { light, clock, night } = ocean(scene);
+  const trail = currents(3400);
+  scene.add(trail.cloud);
+  let lastKind: Animal = "coral",
+    arrival = 0;
   const deep = new T.Group();
   scene.add(deep);
   let shallows: ReturnType<typeof meadow> | undefined;
@@ -356,12 +366,22 @@ export function canyon(
        `,
           );
       }
-      Object.assign(shader.uniforms, { clock, light, resolution });
+      Object.assign(shader.uniforms, { clock, light, night, resolution });
       shader.fragmentShader = `${water}\nuniform vec2 resolution;\n${shader.fragmentShader.replace(
         "#include <fog_fragment>",
         `
-     float haze=pow(max(0.,fogDensity*vFogDepth-.19),2.);
-     gl_FragColor.rgb=mix(gl_FragColor.rgb,waterColor(gl_FragCoord.xy/resolution),1.-exp(-haze));
+     vec3 world=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz;
+     vec2 uvLight=world.xz*.97+world.y*vec2(.46,.13);
+     uvLight+=.48*sin(uvLight.yx*1.7+clock*.54)+.22*cos(uvLight*3.1-clock*.41);
+     float vein=1.-smoothstep(.0,.26,abs(sin(uvLight.x*3.)+cos(uvLight.y*3.)));
+     float edge=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.);
+     float top=max(0.,dot(normal,vec3(.25,.87,-.41)));
+     gl_FragColor.rgb*=1.+(1.-night)*(.06+.36*light)*top*vein;
+     gl_FragColor.rgb+=vec3(.04,.44,.55)*edge*(.11+.62*night)*(.45+top);
+     float rangeToEye=fogDensity*vFogDepth;
+     float haze=pow(max(0.,rangeToEye-.19),2.);
+     float clearWater=exp(-haze)*(1.-smoothstep(.59,.91,rangeToEye));
+     gl_FragColor.rgb=mix(gl_FragColor.rgb,waterColor(gl_FragCoord.xy/resolution),1.-clearWater);
      `,
       )}`;
     };
@@ -453,10 +473,23 @@ export function canyon(
     const t = clock.value,
       phone = width < 720 && height > width;
     const altitude = swim?.pose.y ?? level;
+    const instant = state.reduced || state.paused;
+    if (lastKind !== state.kind) {
+      lastKind = state.kind;
+      arrival = t;
+    }
+    if (instant || swim || state.zoom !== 1) arrival = t - 4;
+    const distant = approach(t - arrival);
+    night.value = adapt(night.value, state.torch, dt, instant);
+    const dark = night.value;
+    trail.time.value = t;
+    trail.cloud.position.set(0, swim ? 9 : level, 0);
+    trail.swim.value = swim ? 1 : 0;
+    trail.visitor.value.set(0, 100, 0);
+    trail.power.value = dark * (swim ? 1.28 : 0.94);
+    trail.cloud.visible = !shallow && dark > 0.01;
     light.value = shallow
-      ? state.torch
-        ? 1.18
-        : -0.37
+      ? 1.18
       : T.MathUtils.clamp((altitude - 1.43) / 14.57, 0, 1);
 
     if (swim) {
@@ -469,7 +502,7 @@ export function canyon(
       camera.updateProjectionMatrix();
       camera.position.set(pose.x, pose.y, pose.z);
       camera.rotation.set(pose.pitch, -pose.yaw, 0, "YXZ");
-      fog.density = 0.105;
+      fog.density = 0.066;
       lamp.position
         .set(-0.6, 0.6, -1.7)
         .applyQuaternion(camera.quaternion)
@@ -506,16 +539,17 @@ export function canyon(
       lamp.position.y += level + 1.35;
       lamp.position.x -= 1.75;
     }
-    lamp.intensity = state.torch ? (shallow ? 37 : 68) : 0;
-    ambient.intensity = shallow ? (state.torch ? 1.7 : 0.6) : 0.86;
-    rim.intensity = shallow ? (state.torch ? 3.2 : 1.38) : 2.84;
+    lamp.intensity = (1 - dark) ** 3 * (shallow ? 37 : 68);
+    ambient.intensity = T.MathUtils.lerp(shallow ? 1.7 : 0.86, 0.21, dark);
+    rim.intensity = T.MathUtils.lerp(shallow ? 3.2 : 2.84, 1.85, dark);
     if (shallow)
       shallows?.update(
         t,
         state.paused ? 0 : dt,
         camera.position,
         state.available,
-        !state.torch && state.sparkle,
+        state.sparkle ? dark : 0,
+        distant,
         swim ? null : state.kind,
         pin,
       );
@@ -530,7 +564,15 @@ export function canyon(
       if (model.group.visible) {
         model.group.position.y = y + 0.095 * Math.sin(t * 0.9);
         model.animate(t);
-        model.group.position.z = swim ? site.z : 0;
+        model.group.position.z = swim ? site.z : -distant * 10;
+        if (!swim) {
+          model.group.position.x += distant * (key === "squid" ? -4 : 4);
+          model.group.rotation.y += distant * (key === "squid" ? -0.82 : 0.8);
+          if (state.kind === key)
+            trail.visitor.value
+              .copy(model.group.position)
+              .sub(trail.cloud.position);
+        }
         if (swim) model.group.position.x += site.x;
       }
     }

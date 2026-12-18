@@ -32,6 +32,11 @@ try {
   const context = await browser.newContext({ hasTouch: true });
   const page = await context.newPage();
   const base = "http://127.0.0.1:4192/";
+  const shaderErrors = [];
+  page.on("console", (message) => {
+    if (/shader error|VALIDATE_STATUS.*false/i.test(message.text()))
+      shaderErrors.push(message.text());
+  });
   const external = [];
   await page.route("**/*", (route) => {
     const url = route.request().url();
@@ -203,7 +208,33 @@ try {
         .getAttribute("href"),
     ]);
   }
+  // Sample the composited water between the header and the species card.
+  // The drawing buffer is cleared after presentation, so read a screenshot.
+  async function waterBrightness() {
+    const png = await page.screenshot({
+      clip: { x: 70, y: 140, width: 230, height: 205 },
+    });
+    return page.evaluate(async (data) => {
+      const img = new Image();
+      img.src = "data:image/png;base64," + data;
+      await img.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = img.width;
+      canvas.height = img.height;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0);
+      const rgba = ctx.getImageData(0, 0, img.width, img.height).data;
+      let total = 0;
+      for (let i = 0; i < rgba.length; i += 4)
+        total += rgba[i] + rgba[i + 1] + rgba[i + 2];
+      return total / (img.width * img.height * 3);
+    }, png.toString("base64"));
+  }
+  const day = await waterBrightness();
   await swimButton("Dive light").tap();
+  await expect.poll(waterBrightness).toBeLessThan(day * 0.8);
+  expect(await waterBrightness()).toBeGreaterThan(5);
+  expect(shaderErrors).toEqual([]);
   const glow = page.getByRole("link", { name: /Sea sparkle · 27 m/ });
   await expect(glow).toBeVisible();
   links.push(["Noctiluca scintillans", await glow.getAttribute("href")]);
