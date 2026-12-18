@@ -1,0 +1,359 @@
+import { useEffect, useRef, useState } from "react";
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  Flashlight,
+  Minus,
+  Plus,
+  Pause,
+  Play,
+  RotateCcw,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react";
+import { biomes, type Biome } from "../../../../packages/science/biomes";
+import { ease } from "../../../../packages/science/orbit";
+import type { Diary } from "./diary";
+import type { Shutter } from "./album";
+import { useMix } from "./Sound";
+import "./habitat.css";
+
+const clamp = (v: number, limit: number) =>
+  Math.max(-limit, Math.min(limit, v));
+export function Habitat({
+  site,
+  diary,
+  shutter,
+}: {
+  site: Biome;
+  diary: Diary;
+  shutter: Shutter;
+}) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const [status, set] = useState("loading");
+  const [attempt, retry] = useState(0);
+  const [paused, pause] = useState(
+    () => matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
+  const [lit, light] = useState(true);
+  const [stop, select] = useState(0);
+  const [moving, travel] = useState(false);
+  const state = useRef({ paused, lit, yaw: 0, tilt: 0, zoom: 1, target: 0 });
+  const sound = useMix(() => ({
+    depth: site.mix,
+    habitat: site.id,
+    meadow: site.id === "lagoon",
+    dark: !lit,
+    motion: moving ? 0.75 : 0,
+    pan: state.current.yaw,
+  }));
+  function reset() {
+    Object.assign(state.current, { yaw: 0, tilt: 0, zoom: 1 });
+  }
+  function visit(i: number) {
+    if (i === state.current.target || i < 0 || i > 2) return;
+    reset();
+    state.current.target = i;
+    select(i);
+  }
+  function look(dx: number, dy: number) {
+    const s = state.current;
+    s.yaw = clamp(s.yaw + dx, 1.04);
+    s.tilt = clamp(s.tilt + dy, 1.15);
+  }
+  function zoom(z: number) {
+    state.current.zoom = 1.28 + clamp(state.current.zoom + z - 1.28, 0.54);
+  }
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const media = matchMedia("(prefers-reduced-motion: reduce)");
+    const s = state.current;
+    function reduce() {
+      s.paused = true;
+      pause(true);
+    }
+    media.addEventListener("change", reduce);
+    let active = true,
+      raf = 0,
+      renderer: ReturnType<typeof import("./biomeSea").sea> | undefined;
+    function cleanup() {
+      cancelAnimationFrame(raf);
+      shutter.current = null;
+      renderer?.dispose();
+      renderer = undefined;
+    }
+    function lost() {
+      if (!active) return;
+      cleanup();
+      set("failed");
+      travel(false);
+    }
+    el.addEventListener("webglcontextlost", lost);
+    set("loading");
+    import("./biomeSea")
+      .then(({ sea }) => {
+        if (!active) return;
+        renderer = sea(el, site);
+        let last = performance.now(),
+          t = 0,
+          position = s.target,
+          start = position,
+          goal = position,
+          progress = 1,
+          arrived = -1,
+          previous = "";
+        function draw(now: number) {
+          if (!active || !renderer || !el) return;
+          const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
+          last = now;
+          raf = requestAnimationFrame(draw);
+          if (document.hidden || document.querySelector("dialog[open]")) return;
+          if (goal !== s.target) {
+            goal = s.target;
+            start = position;
+            progress = 0;
+            arrived = -1;
+            travel(true);
+          }
+          if (!s.paused) t += dt;
+          progress = s.paused
+            ? 1
+            : Math.min(
+                1,
+                progress + dt / (1.55 + 0.42 * Math.abs(start - goal)),
+              );
+          position =
+            progress === 1 ? goal : start + (goal - start) * ease(progress);
+          const key = [
+            el.clientWidth,
+            el.clientHeight,
+            t,
+            position,
+            s.yaw,
+            s.tilt,
+            s.zoom,
+            s.lit,
+          ].join(",");
+          if (key === previous) return;
+          previous = key;
+          try {
+            renderer.render(t, position, s.yaw, s.tilt, s.zoom, s.lit);
+            const room = renderer;
+            const title =
+              position === goal ? site.stops[goal][0] : "In transit";
+            const beam = s.lit;
+            shutter.current = () => ({
+              canvas: room.capture(),
+              scene: `${site.region} · ${site.name}`,
+              subject: title,
+              light: beam ? "Dive light on" : "Dive light off",
+            });
+            if (position === goal && arrived !== goal) {
+              arrived = goal;
+              diary.record({
+                kind: "place",
+                label: site.stops[goal][0],
+                region: site.region,
+              });
+              if (t > 0 && start !== goal) sound.cue("find");
+              travel(false);
+              set("ready");
+            }
+          } catch {
+            lost();
+          }
+        }
+        raf = requestAnimationFrame(draw);
+      })
+      .catch(lost);
+    return () => {
+      active = false;
+      cleanup();
+      media.removeEventListener("change", reduce);
+      el.removeEventListener("webglcontextlost", lost);
+    };
+  }, [attempt, site, diary, shutter, sound]);
+  const pointer = useRef<{ id: number; x: number; y: number } | undefined>(
+    undefined,
+  );
+  const next = biomes[(biomes.indexOf(site) + 1) % biomes.length];
+  const [title, note] = site.stops[stop];
+  const snapshot = new URLSearchParams(location.search).get("snapshot");
+  const terrain = new URLSearchParams({
+    explore: "world",
+    layer: "Terrain",
+    at: `${site.lat},${site.lon}`,
+  });
+  if (snapshot !== null) terrain.set("snapshot", snapshot);
+  return (
+    <div className="habitat">
+      <canvas
+        key={attempt}
+        ref={ref}
+        className="habitatWater"
+        tabIndex={0}
+        aria-label="Underwater panorama. Drag or use arrows to look around. Plus and minus zoom. Home resets the view."
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          pointer.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+        }}
+        onLostPointerCapture={() => {
+          pointer.current = undefined;
+        }}
+        onPointerMove={(e) => {
+          const p = pointer.current;
+          if (!p || p.id !== e.pointerId) return;
+          look((p.x - e.clientX) * 0.005, (e.clientY - p.y) * 0.005);
+          p.x = e.clientX;
+          p.y = e.clientY;
+        }}
+        onKeyDown={(e) => {
+          switch (e.key) {
+            case "ArrowLeft":
+              look(-0.14, 0);
+              break;
+            case "ArrowRight":
+              look(0.14, 0);
+              break;
+            case "ArrowUp":
+              look(0, 0.14);
+              break;
+            case "ArrowDown":
+              look(0, -0.14);
+              break;
+            case "+":
+            case "=":
+              zoom(0.15);
+              break;
+            case "-":
+              zoom(-0.15);
+              break;
+            case "Home":
+              reset();
+              break;
+            default:
+              return;
+          }
+          e.preventDefault();
+        }}
+      />
+      <div className="habitatShade" />
+      <a className="toEarth" href="#ecosystems">
+        <ArrowLeft />
+        Ecosystems
+      </a>
+      <a className="toNext" href={`#${next.id}`}>
+        {next.name}
+        <ChevronRight />
+      </a>
+      <section className="diveText">
+        <div className="overline">{site.region}</div>
+        <h1 tabIndex={-1}>{site.name}</h1>
+        <div aria-live="polite">
+          <h2>
+            {moving ? "Gliding to " : ""}
+            {title}
+          </h2>
+          <p>{note}</p>
+        </div>
+        {status === "ready" ? (
+          <div className="stations">
+            <button
+              type="button"
+              disabled={stop === 0}
+              aria-label="Previous stop"
+              onClick={() => visit(stop - 1)}
+            >
+              <ChevronLeft />
+            </button>
+            {site.stops.map(([name], i) => (
+              <button
+                type="button"
+                key={name}
+                aria-label={`0${i + 1} · ${name}`}
+                title={name}
+                aria-pressed={i === stop}
+                onClick={() => visit(i)}
+              >
+                0{i + 1}
+              </button>
+            ))}
+            <button
+              type="button"
+              disabled={stop === 2}
+              aria-label="Next stop"
+              onClick={() => visit(stop + 1)}
+            >
+              <ChevronRight />
+            </button>
+          </div>
+        ) : status === "failed" ? (
+          <div role="alert">
+            3D unavailable.{" "}
+            <button type="button" onClick={() => retry(attempt + 1)}>
+              Retry dive
+            </button>
+          </div>
+        ) : (
+          <p role="status">Entering the water…</p>
+        )}
+      </section>
+      {status === "ready" && (
+        <div className="divePad">
+          <button
+            type="button"
+            aria-label="Dive light"
+            aria-pressed={lit}
+            onClick={() => {
+              sound.cue("lamp");
+              state.current.lit = !lit;
+              light(!lit);
+            }}
+          >
+            <Flashlight />
+          </button>
+          <button
+            type="button"
+            aria-label={paused ? "Resume motion" : "Pause motion"}
+            onClick={() => {
+              state.current.paused = !paused;
+              pause(!paused);
+            }}
+          >
+            {paused ? <Play /> : <Pause />}
+          </button>
+          <button type="button" aria-label="Zoom in" onClick={() => zoom(0.2)}>
+            <Plus />
+          </button>
+          <button
+            type="button"
+            aria-label="Zoom out"
+            onClick={() => zoom(-0.2)}
+          >
+            <Minus />
+          </button>
+          <button type="button" aria-label="Reset view" onClick={reset}>
+            <RotateCcw />
+          </button>
+        </div>
+      )}
+      <div className="diveBase">
+        <span>
+          Illustrated habitat ·{" "}
+          <a
+            href={site.url}
+            title={site.source}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Field notes <ArrowUpRight />
+          </a>
+        </span>
+        <a href={`?${terrain}`}>
+          Inspect terrain <ArrowUpRight />
+        </a>
+      </div>
+    </div>
+  );
+}

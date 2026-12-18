@@ -1,3 +1,13 @@
+import { biomes, crossing } from "../../../../packages/science/biomes";
+import {
+  Fish,
+  TreePine,
+  Snowflake,
+  Flame,
+  Sparkles,
+  Globe2,
+  ChevronRight,
+} from "lucide-react";
 import { useMix } from "./Sound";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import {
@@ -36,6 +46,7 @@ import { bedDepth } from "./Seafloor";
 import "./planet.css";
 
 type Props = {
+  expeditions: boolean;
   pack: Release;
   row: Row;
   camera: Camera;
@@ -50,7 +61,31 @@ type Trip = {
 type Point = { x: number; y: number };
 const separation = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 const duration = 6800;
-export function Planet({ pack, row, camera, move }: Props) {
+export function Planet({ expeditions, pack, row, camera, move }: Props) {
+  const [picked, pick] = useState(() =>
+    biomes.reduce((a, b) =>
+      Math.hypot(a.lat - camera.lat, wrap(a.lon - camera.lon)) <
+      Math.hypot(b.lat - camera.lat, wrap(b.lon - camera.lon))
+        ? a
+        : b,
+    ),
+  );
+  const [flying, fly] = useState(false);
+  useEffect(() => {
+    if (!expeditions) return;
+    const start = camera,
+      begin = performance.now();
+    const media = matchMedia("(prefers-reduced-motion: reduce)");
+    let id = 0;
+    function tick(now: number) {
+      const t = media.matches ? 1 : Math.min(1, (now - begin) / 1350);
+      move(crossing(start, picked, t));
+      fly(t < 1);
+      if (t < 1) id = requestAnimationFrame(tick);
+    }
+    tick(begin);
+    return () => cancelAnimationFrame(id);
+  }, [picked, expeditions, move]);
   const ref = useRef<HTMLCanvasElement>(null);
   const engine = useRef<ReturnType<typeof renderer> | undefined>(undefined);
   const [size, resize] = useState({ w: innerWidth, h: innerHeight });
@@ -167,14 +202,14 @@ export function Planet({ pack, row, camera, move }: Props) {
     if (trip?.playing && trip.progress === 1 && location.hash === "#world")
       location.hash = trip.end;
   }, [trip]);
-  const moving = dragging || !!trip?.playing;
+  const moving = flying || dragging || !!trip?.playing;
   useEffect(() => {
     if (ready && w && h)
       engine.current?.draw(w, h, frame(w, h, view.zoom), view, moving);
   }, [ready, w, h, view, moving]);
   useEffect(() => {
     const el = ref.current;
-    if (!el || !ready || trip) return;
+    if (!el || !ready || trip || expeditions) return;
     const wheel = (e: WheelEvent) => {
       e.preventDefault();
       move(
@@ -186,7 +221,7 @@ export function Planet({ pack, row, camera, move }: Props) {
     };
     el.addEventListener("wheel", wheel, { passive: false });
     return () => el.removeEventListener("wheel", wheel);
-  }, [camera, move, ready, trip]);
+  }, [camera, move, ready, trip, expeditions]);
   function start(end: Trip["end"]) {
     if (!ready) {
       location.hash = end;
@@ -266,9 +301,10 @@ export function Planet({ pack, row, camera, move }: Props) {
         ref={ref}
         className="earthGL"
         aria-label="Earth. Drag or use arrows to rotate. Plus and minus zoom. Tap a location to centre it."
-        tabIndex={ready ? 0 : -1}
+        tabIndex={ready && !expeditions ? 0 : -1}
+        aria-hidden={expeditions}
         onPointerDown={(e) => {
-          if (!ready || trip) return;
+          if (!ready || trip || expeditions) return;
           const p = { x: e.clientX, y: e.clientY };
           tap.current = fingers.current.size ? null : p;
           fingers.current.set(e.pointerId, p);
@@ -340,7 +376,8 @@ export function Planet({ pack, row, camera, move }: Props) {
           )}
         </div>
       )}
-      {ready &&
+      {!expeditions &&
+        ready &&
         point &&
         point.left > 0 &&
         point.top > 0 &&
@@ -358,7 +395,8 @@ export function Planet({ pack, row, camera, move }: Props) {
             )}
           </div>
         )}
-      {ready &&
+      {!expeditions &&
+        ready &&
         !trip &&
         monterey &&
         monterey.left > 62 &&
@@ -371,7 +409,7 @@ export function Planet({ pack, row, camera, move }: Props) {
             </a>
           </div>
         )}
-      {ready && !trip && (
+      {!expeditions && ready && !trip && (
         <>
           <div className="orbitTools">
             <button
@@ -414,7 +452,48 @@ export function Planet({ pack, row, camera, move }: Props) {
           </div>
         </>
       )}
-      {trip ? (
+      {expeditions ? (
+        <>
+          {ready && !flying && (
+            <div className="destination ecoPin" style={{ left: f.x, top: f.y }}>
+              <a href={`#${picked.id}`}>
+                {picked.region} <ArrowDown />
+              </a>
+            </div>
+          )}
+          <div className="passport">
+            <a href="#world">
+              <Globe2 />
+              Back to globe
+            </a>
+            <h1 tabIndex={-1}>Ocean ecosystems</h1>
+            <div className="passList">
+              {biomes.map((b, i) => {
+                const Icon = [Fish, TreePine, Snowflake, Flame, Sparkles][i];
+                return (
+                  <button
+                    type="button"
+                    key={b.id}
+                    aria-pressed={picked === b}
+                    onClick={() => pick(b)}
+                  >
+                    <Icon style={{ color: b.accent }} />
+                    <span>
+                      {b.name}
+                      <small>{b.region}</small>
+                    </span>
+                    <ChevronRight />
+                  </button>
+                );
+              })}
+            </div>
+            <a href={`#${picked.id}`} className="mint">
+              Dive in · {picked.region} <ArrowDown />
+            </a>
+            <small>{formatPoint(picked)} · Illustrated habitats</small>
+          </div>
+        </>
+      ) : trip ? (
         <div className="routePanel">
           <h1 className="sr">Flight to Lacaze-Duthiers Canyon</h1>
           <div className="overline" aria-live="polite">
@@ -478,7 +557,10 @@ export function Planet({ pack, row, camera, move }: Props) {
         </div>
       ) : (
         <div className="story">
-          <div className="overline">Mediterranean</div>
+          <a className="allSeas" href="#ecosystems">
+            <Globe2 />
+            Ocean ecosystems <ChevronRight />
+          </a>
           <h1 tabIndex={-1}>Gulf of Lion</h1>
           <p>
             {bed && row.depth && bed > row.depth

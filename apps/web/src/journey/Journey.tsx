@@ -1,3 +1,5 @@
+import { biomes } from "../../../../packages/science/biomes";
+import { Habitat } from "./Habitat";
 import { Encyclopedia } from "./Encyclopedia";
 import { Journal } from "./Journal";
 import { Diary } from "./diary";
@@ -42,6 +44,8 @@ import dive from "./cinematic.webp";
 import "./journey.css";
 
 const scenes = [
+  "ecosystems",
+  ...biomes.map((s) => s.id),
   "life",
   "reef",
   "deep",
@@ -255,6 +259,12 @@ function Directory({
   }, [search]);
   const atlas = `?release=${pack.revision}`;
   const links = [
+    [
+      "Ocean ecosystems",
+      "Five illustrated dives around Earth",
+      "#ecosystems",
+      Globe2,
+    ],
     ["Gulf of Lion", "Lacaze-Duthiers Canyon · Coral", "#life", Fish],
     [
       "Canyon survey",
@@ -410,6 +420,10 @@ function Chapters({ pack }: { pack: Release }) {
     window.addEventListener("hashchange", change);
     return () => window.removeEventListener("hashchange", change);
   }, [pack.revision]);
+  useEffect(() => {
+    const target = biomes.find((b) => b.id === scene);
+    if (target) move({ lon: target.lon, lat: target.lat, zoom: 0.44 });
+  }, [scene]);
   if (!row?.depth)
     return (
       <main className="loading">
@@ -421,11 +435,15 @@ function Chapters({ pack }: { pack: Release }) {
     dateStyle: "medium",
     timeZone: "UTC",
   });
+  const site = biomes.find((b) => b.id === scene);
   const life = scene === "life",
-    world = scene === "world",
+    world = scene === "world" || scene === "ecosystems",
     depth = scene === "depth" || scene === "floor";
   return (
-    <main className={`journey j-${depth ? "depth" : scene}`} ref={root}>
+    <main
+      className={`journey j-${depth ? "depth" : world ? "world" : site ? "reef" : scene}`}
+      ref={root}
+    >
       <div className="jtop">
         <a href="#world" className="jbrand">
           <Waves />
@@ -436,13 +454,17 @@ function Chapters({ pack }: { pack: Release }) {
             <Globe2 />
             World
           </a>
-          {!world && (
-            <>
-              <ChevronRight />
-              Mediterranean
-              <ChevronRight />
-              <a href="#life">Gulf of Lion</a>
-            </>
+          {site ? (
+            <span> / {site.region}</span>
+          ) : (
+            !world && (
+              <>
+                <ChevronRight />
+                Mediterranean
+                <ChevronRight />
+                <a href="#life">Gulf of Lion</a>
+              </>
+            )
           )}
         </div>
         <div className="tools">
@@ -451,7 +473,7 @@ function Chapters({ pack }: { pack: Release }) {
             chapter={diary.id}
             key={scene}
             shutter={shutter}
-            enabled={scene === "reef" || scene === "deep"}
+            enabled={!!site || scene === "reef" || scene === "deep"}
             synthetic={pack.synthetic}
             revision={pack.revision}
           />
@@ -547,29 +569,41 @@ function Chapters({ pack }: { pack: Release }) {
             shutter={shutter}
           />
         )}
-        {world && <Planet pack={pack} row={row} camera={center} move={move} />}
+        {site && <Habitat site={site} diary={diary} shutter={shutter} />}
+        {world && (
+          <Planet
+            expeditions={scene === "ecosystems"}
+            pack={pack}
+            row={row}
+            camera={center}
+            move={move}
+          />
+        )}
         {scene === "evidence" && <Evidence pack={pack} anchor={row} />}
         {scene === "unknown" && <Gaps pack={pack} anchor={row} />}
       </div>
-      {scene !== "reef" && scene !== "deep" && (
-        <nav className="jdock" aria-label="Journey">
-          {dock.map(([key, title, Icon]) => (
-            <a
-              key={key}
-              href={`#${key}`}
-              aria-current={
-                (scene === "evidence" ? "life" : depth ? "depth" : scene) ===
-                key
-                  ? "page"
-                  : undefined
-              }
-            >
-              <Icon />
-              {title}
-            </a>
-          ))}
-        </nav>
-      )}
+      {!site &&
+        scene !== "ecosystems" &&
+        scene !== "reef" &&
+        scene !== "deep" && (
+          <nav className="jdock" aria-label="Journey">
+            {dock.map(([key, title, Icon]) => (
+              <a
+                key={key}
+                href={`#${key}`}
+                aria-current={
+                  (scene === "evidence" ? "life" : depth ? "depth" : scene) ===
+                  key
+                    ? "page"
+                    : undefined
+                }
+              >
+                <Icon />
+                {title}
+              </a>
+            ))}
+          </nav>
+        )}
       {(life || depth) && (
         <span className="artLabel">
           {artError ? "Illustration unavailable" : "Illustrative scene"}

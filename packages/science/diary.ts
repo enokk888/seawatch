@@ -2,6 +2,7 @@ export type Entry = {
   kind: "place" | "discovery" | "moment" | "preview" | "swim";
   label: string;
   depth?: number;
+  region?: string;
 };
 export type Chapter = {
   id: string;

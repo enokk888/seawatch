@@ -10,6 +10,7 @@ export function heading(c: Chapter) {
     c.entries.find((e) => e.kind === kind)?.label;
   return (
     c.title.trim() ||
+    c.entries.find((e) => e.region)?.region ||
     first("moment") ||
     first("discovery") ||
     c.entries.filter((e) => e.kind === "place").at(-1)?.label ||
@@ -39,13 +40,15 @@ export function summary(c: Chapter) {
     "Practice observation": "a practice observation",
   };
   return [
-    deepest
-      ? `I entered the canyon at ${places[0].depth} m.`
-      : reef
-        ? "I began in the waters of Lacaze-Duthiers Canyon."
-        : places.length
-          ? `I started at ${places[0].label}.`
-          : "",
+    places[0]?.region
+      ? `I began at ${places[0].label} in ${places[0].region}.`
+      : deepest
+        ? `I entered the canyon at ${places[0].depth} m.`
+        : reef
+          ? "I began in the waters of Lacaze-Duthiers Canyon."
+          : places.length
+            ? `I started at ${places[0].label}.`
+            : "",
     deepest
       ? places.length > 1
         ? `I reached ${places.length} stops on the descent.`
@@ -153,6 +156,7 @@ export class Diary {
                   e.kind,
                 ) &&
                 typeof e.label === "string" &&
+                (e.region === undefined || typeof e.region === "string") &&
                 (e.depth === undefined || Number.isFinite(e.depth)),
             )
           )

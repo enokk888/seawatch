@@ -1,0 +1,489 @@
+import * as T from "three";
+import { batch, randomStream } from "./marine";
+import type { Biome } from "../../../../packages/science/biomes";
+const V = T.Vector3;
+const tau = Math.PI * 2;
+const lit = (color: string) =>
+  new T.MeshStandardMaterial({ color, roughness: 0.52 });
+function oval(
+  parent: T.Object3D,
+  mat: T.Material,
+  x: number,
+  y: number,
+  z: number,
+  a: number,
+  b: number,
+  c: number,
+) {
+  const mesh = new T.Mesh(new T.SphereGeometry(1, 24, 16), mat);
+  mesh.position.set(x, y, z);
+  mesh.scale.set(a, b, c);
+  parent.add(mesh);
+  return mesh;
+}
+// Elliptical sections run from the animal's nose to its tail. A travelling
+// displacement grows towards the flukes while the head stays stable.
+function mammal(
+  parent: T.Group,
+  whale: boolean,
+  ticks: ((t: number) => void)[],
+) {
+  const body = new T.Group();
+  parent.add(body);
+  const coat = lit(whale ? "#e6f4ff" : "#886449"),
+    ink = lit("#081728");
+  const sections = whale
+    ? [
+        [0, 0.03, 0.03],
+        [0.1, 0.12, 0.04],
+        [0.21, 0.15, 0.04],
+        [0.29, 0.29, 0.12],
+        [0.48, 0.39, 0.13],
+        [0.72, 0.4, 0.06],
+        [1.14, 0.42, 0],
+        [1.56, 0.36, -0.05],
+        [2.12, 0.24, -0.1],
+        [2.6, 0.12, -0.14],
+        [3, 0.08, -0.14],
+      ]
+    : [
+        [0, 0.06, 0],
+        [0.15, 0.135, 0],
+        [0.3, 0.19, 0.04],
+        [0.46, 0.2, 0.04],
+        [0.71, 0.19, -0.06],
+        [1, 0.29, -0.12],
+        [1.38, 0.29, -0.14],
+        [1.87, 0.21, -0.15],
+        [2.22, 0.11, -0.13],
+        [2.38, 0.06, -0.12],
+      ];
+  const geo = new T.BufferGeometry(),
+    pts: number[] = [],
+    idx = [];
+  for (const [j, [x, r, y]] of sections.entries())
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * tau;
+      pts.push(x, y + Math.sin(a) * r, Math.cos(a) * r * 0.9);
+      const k = j * 24 + i,
+        n = j * 24 + ((i + 1) % 24);
+      if (j) idx.push(k - 24, k, n, n, n - 24, k - 24);
+    }
+  geo.setAttribute("position", new T.Float32BufferAttribute(pts, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  coat.side = T.DoubleSide;
+  const mesh = new T.Mesh(geo, coat);
+  body.add(mesh);
+  const tail = new T.Group();
+  body.add(tail);
+  const end = sections[sections.length - 1][0];
+  for (const sign of [-1, 1]) {
+    oval(
+      body,
+      ink,
+      whale ? 0.44 : 0.235,
+      whale ? 0.07 : 0.074,
+      sign * (whale ? 0.336 : 0.147),
+      0.043,
+      0.036,
+      0.03,
+    );
+    oval(
+      body,
+      lit("#fff9df"),
+      whale ? 0.43 : 0.225,
+      whale ? 0.082 : 0.085,
+      sign * (whale ? 0.361 : 0.17),
+      0.011,
+      0.011,
+      0.011,
+    );
+    const fin = oval(
+      body,
+      coat,
+      1.19,
+      -0.29,
+      sign * 0.46,
+      whale ? 0.45 : 0.61,
+      0.062,
+      0.157,
+    );
+    fin.rotation.y = -sign * 0.51;
+    fin.rotation.z = -0.42;
+    const fluke = oval(
+      tail,
+      coat,
+      0.125,
+      0,
+      sign * (whale ? 0.28 : 0.12),
+      0.15,
+      0.049,
+      whale ? 0.39 : 0.245,
+    );
+    fluke.rotation.y = sign * (whale ? 0.48 : 1.04);
+  }
+  if (!whale) {
+    oval(body, ink, 0.035, 0.005, 0, 0.074, 0.065, 0.09);
+    for (const side of [-1, 1]) {
+      oval(body, coat, 0.429, 0.073, 0.18 * side, 0.061, 0.036, 0.027);
+      for (let i = 0; i < 6; i++)
+        body.add(
+          new T.Line(
+            new T.BufferGeometry().setFromPoints([
+              new V(0.085, -0.04, 0.09 * side),
+              new V(0.107 + i * 0.018, -0.054 - i * 0.004, 0.19 * side),
+              new V(
+                0.132 + i * 0.049,
+                -0.07 - i * 0.02,
+                (0.21 + i * 0.01) * side,
+              ),
+            ]),
+            new T.LineBasicMaterial({ color: "#f8dbc1" }),
+          ),
+        );
+    }
+  } else {
+    for (const side of [-1, 1])
+      body.add(
+        new T.Line(
+          new T.BufferGeometry().setFromPoints([
+            new V(0.012, 0.012, 0.02 * side),
+            new V(0.094, 0.006, 0.114 * side),
+            new V(0.2, 0.023, 0.151 * side),
+          ]),
+          new T.LineBasicMaterial({ color: "#637787" }),
+        ),
+      );
+  }
+  body.position.x = -end * 0.5;
+  ticks.push((t) => {
+    const p = geo.getAttribute("position");
+    for (let i = 0; i < p.count; i++) {
+      const x = pts[i * 3];
+      p.setY(
+        i,
+        pts[i * 3 + 1] + 0.28 * (x / end) ** 2 * Math.sin(2 * t - 1.6 * x),
+      );
+    }
+    p.needsUpdate = true;
+    geo.computeVertexNormals();
+    tail.position.set(end, -0.13 + 0.28 * Math.sin(2 * t - end * 1.6), 0);
+    tail.rotation.z = -0.32 * Math.cos(2 * t - end * 1.6);
+  });
+}
+function manta(parent: T.Group, ticks: ((t: number) => void)[]) {
+  const wing = new T.PlaneGeometry(1, 1, 52, 16),
+    p = wing.getAttribute("position");
+  const points = Array.from({ length: p.count }, (_, i) => [
+    p.getX(i) * 2,
+    p.getY(i),
+  ]);
+  const coat = lit("#25405a");
+  coat.side = T.DoubleSide;
+  parent.add(new T.Mesh(wing, coat));
+  ticks.push((t) => {
+    points.forEach(([s, v], i) => {
+      const f = Math.abs(s);
+      p.setXYZ(
+        i,
+        s * 2.35,
+        0.17 * (1 - f) +
+          1.02 * f ** 1.6 * Math.sin(1.54 * t - f * 1.55 + v * 0.78),
+        v * (2.14 * (1 - f) ** 1.5 + 0.035) + 0.18 - 0.6 * f,
+      );
+    });
+    p.needsUpdate = true;
+    wing.computeVertexNormals();
+  });
+  oval(parent, coat, 0, 0.04, 0.16, 0.51, 0.22, 1.02);
+  oval(parent, lit("#dde6d9"), 0, -0.055, 0.25, 0.49, 0.158, 0.9);
+  const tail = new T.Mesh(new T.ConeGeometry(0.05, 2.25, 8), coat);
+  tail.rotation.x = -Math.PI / 2;
+  tail.position.z = -1.78;
+  parent.add(tail);
+  for (const sign of [-1, 1]) {
+    oval(parent, coat, 0.39 * sign, 0.048, 1.14, 0.11, 0.094, 0.36).rotation.y =
+      -sign * 0.12;
+    oval(parent, lit("#15202b"), 0.437 * sign, 0.09, 0.79, 0.071, 0.061, 0.084);
+    oval(
+      parent,
+      lit("#93cbd5"),
+      0.42 * sign,
+      0.205,
+      0.48,
+      0.068,
+      0.025,
+      0.31,
+    ).rotation.y = -0.7 * sign;
+  }
+  parent.rotation.y = -0.54;
+  parent.rotation.x = 0.37;
+}
+function jelly(
+  parent: T.Group,
+  phase: number,
+  ticks: ((t: number) => void)[],
+  haloMap: T.Texture,
+  lamp: () => boolean,
+) {
+  const tint = phase % 2 ? "#7edaff" : "#bd87ff";
+  const bell = new T.Group();
+  parent.add(bell);
+  const mat = new T.MeshBasicMaterial({
+    color: tint,
+    transparent: true,
+    opacity: 0.27,
+    blending: T.AdditiveBlending,
+    depthWrite: false,
+    side: T.DoubleSide,
+  });
+  const dome = new T.Mesh(
+    new T.SphereGeometry(0.64, 32, 14, 0, tau, 0, 1.73),
+    mat,
+  );
+  bell.add(dome);
+  // Radial falloff in view space keeps the bell's halo attached during orbits.
+  const halo = new T.Sprite(
+    new T.SpriteMaterial({
+      map: haloMap,
+      color: tint,
+      blending: T.AdditiveBlending,
+      depthWrite: false,
+      opacity: 0.66,
+    }),
+  );
+  halo.scale.setScalar(3.34);
+  halo.position.y = 0.12;
+  bell.add(halo);
+  const organ = lit("#eb9dff");
+  organ.emissive.set(tint);
+  organ.emissiveIntensity = 0.9;
+  for (let i = 0; i < 5; i++) {
+    const a = (i * tau) / 5;
+    oval(
+      bell,
+      organ,
+      Math.cos(a) * 0.177,
+      0.23,
+      Math.sin(a) * 0.177,
+      0.066,
+      0.148,
+      0.046,
+    ).rotation.z = Math.sin(a) * 0.94;
+  }
+  const ring = batch(
+    bell,
+    new T.SphereGeometry(1, 5, 4),
+    new T.MeshBasicMaterial(),
+  );
+  for (let i = 0; i < 88; i++) {
+    const a = (i * tau) / 88;
+    ring.add(
+      new V(Math.cos(a) * 0.636, -0.094, Math.sin(a) * 0.636),
+      0.017,
+      0.021,
+      0.017,
+      new T.Color(i % 3 ? tint : "#eeffff"),
+    );
+  }
+  ring.finish();
+  const rim = new T.Mesh(
+    new T.TorusGeometry(0.63, 0.011, 7, 48),
+    new T.MeshBasicMaterial({ color: tint }),
+  );
+  rim.rotation.x = Math.PI / 2;
+  rim.position.y = -0.1;
+  bell.add(rim);
+  for (let i = 0; i < 14; i++) {
+    const a = (i * tau) / 14;
+    const arc = new T.Mesh(new T.TorusGeometry(0.648, 0.007, 4, 22, 1.65), mat);
+    arc.rotation.y = a;
+    bell.add(arc);
+    const x = Math.sin(a) * 0.5,
+      z = Math.cos(a) * 0.5;
+    const points = Array.from(
+      { length: 20 },
+      (_, j) => new V(x, -0.1 - j * (0.06 + (i % 3) * 0.02), z),
+    );
+    const g = new T.BufferGeometry().setFromPoints(points);
+    const thread = new T.Line(
+      g,
+      new T.LineBasicMaterial({
+        color: tint,
+        transparent: true,
+        opacity: 0.56,
+      }),
+    );
+    parent.add(thread);
+    ticks.push((t) => {
+      const p = g.getAttribute("position");
+      for (let j = 0; j < 20; j++)
+        p.setX(j, x + 0.013 * j * Math.sin(t * 1.6 - j * 0.35 + a));
+      p.needsUpdate = true;
+    });
+  }
+  ticks.push((t) => {
+    const pulse = Math.sin(t * 2.25 + phase);
+    bell.scale.set(1 + 0.12 * pulse, 0.84 - 0.13 * pulse, 1 + 0.12 * pulse);
+    mat.opacity = 0.23 + 0.08 * pulse;
+    halo.material.opacity = (lamp() ? 0.47 : 0.99) * (0.7 + 0.3 * pulse);
+    organ.emissiveIntensity = 0.88 + 0.48 * pulse;
+  });
+}
+export function creatures(
+  scene: T.Scene,
+  site: Biome,
+  ticks: ((t: number) => void)[],
+) {
+  const rand = randomStream(824);
+  const ice = site.id === "arctic",
+    reef = site.id === "lagoon",
+    abyss = site.id === "abyss";
+  if (site.id === "vents") return;
+  let haloMap: T.CanvasTexture | undefined;
+  if (abyss) {
+    const c = document.createElement("canvas");
+    c.width = c.height = 128;
+    const ctx = c.getContext("2d");
+    if (!ctx) throw Error();
+    const grad = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+    grad.addColorStop(0, "#fff");
+    grad.addColorStop(0.36, "#ffffff65");
+    grad.addColorStop(1, "#ffffff00");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 128, 128);
+    haloMap = new T.CanvasTexture(c);
+  }
+  for (let j = 0; j < (abyss ? 24 : ice ? 3 : 2); j++) {
+    const g = new T.Group(),
+      animal = new T.Group();
+    g.add(animal);
+    scene.add(g);
+    const first = !j,
+      base = j === 1 ? 20 : !j ? 0 : ice ? 19 : rand() * 30 - 5;
+    if (haloMap) jelly(animal, j, ticks, haloMap, () => scene.userData.lit);
+    else if (reef) manta(animal, ticks);
+    else mammal(animal, ice, ticks);
+    const scale = first
+      ? 1
+      : abyss
+        ? 0.35 + rand() * 0.65
+        : j === 1
+          ? 0.89
+          : 0.48;
+    g.scale.setScalar(scale);
+    const y = first ? 2.24 : abyss ? 1.7 + rand() * 4 : j === 1 ? 2.2 : 3.47;
+    const z = first ? 0 : abyss ? -rand() * 6 : -1.6;
+    const a = rand() * 6;
+    ticks.push((t) => {
+      if (abyss) {
+        g.position.set(
+          base + 0.48 * Math.sin(0.28 * t + a),
+          y + 0.24 * Math.sin(t * 0.81 + a),
+          z + 0.29 * Math.cos(0.49 * t + a),
+        );
+        g.rotation.y = t * 0.12;
+      } else {
+        // Follow a looping route, pointing the nose along its tangent.
+        const u =
+          t * (ice ? 0.21 : reef ? 0.22 : 0.32) +
+          (first ? (reef ? -0.59 : 0) : a);
+        g.position.set(
+          base - 1.42 * Math.sin(u),
+          y + 0.28 * Math.sin(t * 0.81 + a),
+          z + 1.06 * Math.cos(u) - 0.91,
+        );
+        g.rotation.order = "YXZ";
+        g.rotation.y =
+          Math.atan2(-1.06 * Math.sin(u), 1.42 * Math.cos(u)) -
+          (reef ? 1.04 : 0);
+        g.rotation.z = (reef ? 0.34 : 0.105) * Math.sin(0.73 * t + a);
+      }
+    });
+  }
+  if (abyss) return;
+  const gold = reef
+    ? ["#ffbd30", "#f58348", "#78f7ed"]
+    : ["#76c9ec", "#b2deed", "#6a9bca"];
+  // One instanced draw per body part. Independent phases give the school
+  // a soft edge and keep the tails moving even as the shoal turns.
+  const count = ice ? 46 : 152;
+  const bodies = new T.InstancedMesh(
+    new T.SphereGeometry(1, 10, 7),
+    new T.MeshStandardMaterial({ roughness: 0.36 }),
+    count,
+  );
+  const tails = new T.InstancedMesh(
+    new T.ConeGeometry(1, 1, 4),
+    new T.MeshStandardMaterial(),
+    count,
+  );
+  const eyes = new T.InstancedMesh(
+    new T.SphereGeometry(1, 6, 4),
+    lit("#0c1521"),
+    count * 2,
+  );
+  scene.add(bodies, tails, eyes);
+  const fish = new T.Object3D(),
+    part = new T.Object3D(),
+    matrix = new T.Matrix4();
+  const school = Array.from({ length: count }, (_, i) => {
+    const size = 0.105 + rand() * 0.16;
+    const c = new T.Color(gold[i % 3]).multiplyScalar(0.62 + rand() * 0.66);
+    bodies.setColorAt(i, c);
+    tails.setColorAt(i, c);
+    return {
+      size,
+      phase: rand() * 1.7 - 0.85,
+      home: (i % 3) * 10,
+      dx: rand() * 5 - 2.5,
+      height: 1.04 + rand() * 1.53 + (i % 3 === 2 ? 0.75 : 0),
+      z: -1.9 - rand() * 3,
+    };
+  });
+  ticks.push((t) => {
+    school.forEach(({ size, phase, home, dx, height, z }, i) => {
+      const u = t * 0.41 + phase + home;
+      const x = dx - 2.28 * Math.sin(u);
+      fish.position.set(
+        home + x,
+        height +
+          0.36 * Math.sin(x * 1.1 + t * 0.47) +
+          0.15 * Math.sin(phase * 10 + t * 2),
+        z + 1.03 * Math.cos(u),
+      );
+      fish.rotation.set(
+        0,
+        Math.atan2(-Math.sin(u), 2.28 * Math.cos(u)),
+        0.16 * Math.sin(u * 2 + phase),
+        "YXZ",
+      );
+      fish.scale.setScalar(size);
+      fish.updateMatrix();
+      function draw(mesh: T.InstancedMesh, index: number) {
+        part.updateMatrix();
+        mesh.setMatrixAt(
+          index,
+          matrix.multiplyMatrices(fish.matrix, part.matrix),
+        );
+      }
+      part.position.set(0, 0, 0);
+      part.rotation.set(0, 0, 0);
+      part.scale.set(1, 0.43, 0.28);
+      draw(bodies, i);
+      const swing = 0.45 * Math.sin(t * 10 + i * 2);
+      part.position.set(1.11, 0, swing * 0.39);
+      part.rotation.set(0, -swing, Math.PI / 2, "YXZ");
+      part.scale.set(0.41, 0.78, 0.18);
+      draw(tails, i);
+      part.scale.setScalar(0.095);
+      for (let n = 0; n < 2; n++) {
+        part.position.set(-0.56, 0.092, n ? 0.224 : -0.224);
+        draw(eyes, i * 2 + n);
+      }
+    });
+    for (const mesh of [bodies, tails, eyes])
+      mesh.instanceMatrix.needsUpdate = true;
+  });
+}

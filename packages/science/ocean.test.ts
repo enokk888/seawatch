@@ -77,3 +77,19 @@ test.each([44100, 48000, 96000])(
     expect(m.rms).toBeGreaterThan(0.01);
   },
 );
+
+test("the five habitat mixes stay distinct and bounded", () => {
+  const levels = ["lagoon", "kelp", "arctic", "vents", "abyss"].map(
+    (habitat) => {
+      const result = sample({
+        habitat,
+        depth: 25,
+        meadow: habitat === "lagoon",
+      }).measure(1);
+      expect(result.peak).toBeLessThan(0.76);
+      expect(result.rms).toBeGreaterThan(0.001);
+      return result.brightness;
+    },
+  );
+  expect(new Set(levels).size).toBe(5);
+});

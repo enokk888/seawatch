@@ -53,7 +53,11 @@ function Route({ chapter }: { chapter: Chapter }) {
     <div className="logRoute">
       <div>
         <b>Route sketch</b>
-        <span>{max ? `Deepest stop · ${max} m` : "Gulf of Lion"}</span>
+        <span>
+          {max
+            ? `Deepest stop · ${max} m`
+            : (stops[0]?.region ?? "Gulf of Lion")}
+        </span>
       </div>
       <svg
         viewBox="0 0 368 134"

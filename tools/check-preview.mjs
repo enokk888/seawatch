@@ -109,6 +109,27 @@ try {
   );
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(base + "#ecosystems");
+  for (const [region, stop] of [
+    ["Maldives", "Channel of gold"],
+    ["Monterey Bay", "Holdfast reef"],
+    ["Baffin Bay", "Breathing room"],
+    ["East Pacific Rise", "Mineral towers"],
+    ["North Pacific", "Midnight bloom"],
+  ]) {
+    await page.locator(".passList button").filter({ hasText: region }).tap();
+    await page.getByRole("link", { name: "Dive in · " + region }).tap();
+    const next = page.getByRole("button", { name: "Next stop" });
+    await expect(next).toBeVisible({ timeout: 15000 });
+    await next.tap();
+    await next.tap();
+    await expect(page.locator(".diveText h2")).toHaveText(stop);
+    await page.getByRole("button", { name: "Take photo" }).tap();
+    await expect(page.locator(".photoNotes h2")).toHaveText(stop);
+    await page.getByRole("button", { name: "Close photography" }).tap();
+    await page.getByRole("link", { name: "Ecosystems", exact: true }).tap();
+  }
+  console.log("Verified five illustrated habitat routes and camera stops");
   await page.goto(base + "#deep");
   await expect(page.locator(".deepStory h1")).toHaveText("White branches");
   await page.getByRole("button", { name: "Take photo" }).tap();

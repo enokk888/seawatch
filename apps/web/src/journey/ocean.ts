@@ -7,6 +7,7 @@ export type WaterMix = {
   meadow: boolean;
   dark: boolean;
   gap: boolean;
+  habitat?: string;
 };
 export const surface: WaterMix = {
   depth: 0,
@@ -79,6 +80,7 @@ export class Ocean {
   dropSide = 0;
   findAge = 4;
   lampAge = 1;
+  colour = 0;
   constructor(rate: number, start: WaterMix) {
     this.rate = rate;
     this.depth = start.depth;
@@ -102,6 +104,12 @@ export class Ocean {
       (Math.max(m.motion, clamp(drift / 12)) - this.drive) *
       (1 - Math.exp(-span * 4));
     this.pan += (m.pan - this.pan) * (1 - Math.exp(-span * 7));
+    const kelp = m.habitat === "kelp",
+      ice = m.habitat === "arctic",
+      vent = m.habitat === "vents",
+      abyss = m.habitat === "abyss";
+    const tint = ice ? 1 : vent ? -1 : kelp ? 0.45 : abyss ? -0.4 : 0;
+    this.colour += (tint - this.colour) * (1 - Math.exp(-span * 2));
     const light = Math.exp(-this.depth / 89);
     const reach = 1 - 0.46 * clamp(this.depth / 690);
     const target = m.presence * reach * (m.gap ? 0.065 : m.dark ? 0.64 : 1);
@@ -112,7 +120,8 @@ export class Ocean {
       high = 1 - Math.exp(-tau * (1200 + 3500 * light) * dt);
     const swell =
       0.5 + 0.32 * sin(this.time * 0.86) + 0.18 * sin(this.time * 1.39 + 0.6);
-    const air = light * (0.06 + 0.23 * swell);
+    const air =
+      light * (0.06 + 0.23 * swell) * (kelp ? 0.42 : 1) + (vent ? 0.082 : 0);
     const scale = Math.sqrt(this.rate / 48000);
     const a = this.left,
       b = this.right;
@@ -130,7 +139,17 @@ export class Ocean {
         b.wash(0.67 * n + 0.8 * this.random() - 0.4, low, mid, high, air);
       // A low beating undertow and the changing load of the vehicle.
       this.motor += dt * tau * (63 + 17 * this.drive + 1.6 * sin(2 * t));
+      const texture =
+        Math.abs(this.colour) *
+        (this.colour > 0
+          ? 0.034 *
+            sin(2.2 * t + sin(t)) ** 8 *
+            sin(tau * (ice ? 462 : 105) * t + 15 * sin(t * 0.71))
+          : 0.065 *
+            sin(145 * t + 1.6 * sin(3 * t)) *
+            (0.65 + 0.35 * sin(t * 1.41)));
       const hum =
+        texture +
         (0.012 + 0.023 * (1 - light)) *
           (0.72 + 0.28 * sin(t * 0.51)) *
           (sin(345 * t + 4 * sin(0.84 * t)) +
@@ -167,13 +186,18 @@ export class Ocean {
       // Scattered rising bubbles and tiny meadow snaps.
       if (t >= this.nextDrop) {
         this.dropAge = 0;
-        this.dropPitch = 360 + this.random() * (m.meadow ? 2300 : 880);
+        this.dropPitch =
+          (ice ? 1280 : abyss ? 620 : vent ? 92 : 360) +
+          this.random() * (m.meadow ? 2300 : 880);
         this.dropSide = this.random() * 1.8 - 0.9;
         this.nextDrop =
           t +
           0.055 +
           this.random() ** 2 /
-            (0.18 + light * 1.8 + this.drive * 2 + (m.meadow ? 3 : 0));
+            ((vent ? 4 : 0.18) +
+              light * 1.8 +
+              this.drive * 2 +
+              (m.meadow ? 3 : 0));
       }
       const d = this.dropAge;
       this.dropAge += dt;

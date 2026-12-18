@@ -30,6 +30,8 @@ An ocean atlas for investigating what lives somewhere, how we know, and what the
 
 **[Ocean encyclopedia](docs/decisions/028-encyclopedia.md)** · Open **Menu → Ocean encyclopedia**, choose the fish in your journal or tap a scientific name in the reef. Highlight anatomical features, explore worldwide OBIS observations and revisit your own discoveries. The collection follows your saved chapters.
 
+**[Ocean ecosystems](docs/decisions/029-ecosystems.md)** · Open Explore → Ocean ecosystems, or go straight to `/#ecosystems`. Pick a region on the globe, choose **Dive in** and visit three stops. Drag or use arrows to look around. Try the North Pacific with the dive light off. Photography, the journal and optional sound work throughout.
+
 **Research tools** · Open `/?view=atlas` and choose **Start here** in the canyon map key. Follow a coral detection, compare survey coverage, find a site to revisit or explore predicted habitats. For a usability session see the [walkthrough](docs/pilot-walkthrough.md) and [developer results](docs/decisions/015-first-visit.md).
 
 ## Run locally

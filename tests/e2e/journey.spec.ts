@@ -428,3 +428,42 @@ test("the encyclopedia remembers practice finds and photos without inventing wor
   await page.locator(".ecoEntry").click();
   await expect(guide.locator(".ecoShelf > button")).toHaveCount(7);
 });
+
+test("ecosystem waypoints keep a separate illustrated dive and recover from graphics loss", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/#world");
+  await page.getByRole("link", { name: "Ocean ecosystems" }).press("Enter");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await page.getByRole("button", { name: /Under the ice/ }).press("Enter");
+  await page.getByRole("link", { name: "Dive in · Baffin Bay" }).press("Enter");
+  await expect(page.locator(".diveText h1")).toHaveText("Under the ice");
+  await expect(button("Resume motion")).toBeVisible({ timeout: 15000 });
+  const canvas = page.locator(".habitatWater");
+  await canvas.press("ArrowRight");
+  await canvas.press("+");
+  await button("Next stop").press("Enter");
+  await expect(page.locator(".diveText h2")).toHaveText("Frozen cathedral");
+  await button("Dive light").press("Enter");
+  await expect(button("Dive light")).toHaveAttribute("aria-pressed", "false");
+  await page.keyboard.press("p");
+  await expect(page.locator(".photoNotes h2")).toHaveText("Frozen cathedral");
+  await expect(page.locator(".photoNotes")).toContainText("Baffin Bay");
+  await page.keyboard.press("Escape");
+  await button("Expedition journal").click();
+  await expect(page.locator(".logTrail .logItem")).toHaveCount(2);
+  await expect(page.locator(".logRoute")).toContainText("Baffin Bay");
+  await expect(page.locator(".logBook")).toContainText("Synthetic demo");
+  await page.keyboard.press("Escape");
+  await canvas.dispatchEvent("webglcontextlost");
+  await expect(page.getByRole("alert")).toContainText("3D unavailable");
+  await button("Retry dive").click();
+  await expect(button("Next stop")).toBeVisible({ timeout: 15000 });
+  await page.getByRole("link", { name: "Ecosystems", exact: true }).click();
+  await expect(
+    page.getByRole("link", { name: "Dive in · Baffin Bay" }),
+  ).toBeVisible();
+});
