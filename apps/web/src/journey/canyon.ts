@@ -1,4 +1,10 @@
 import {
+  Drift,
+  type Moment,
+  type Passage,
+} from "../../../../packages/science/moments";
+import { visitors } from "./visitors";
+import {
   AnimalResponse,
   observer as perceive,
 } from "../../../../packages/science/behaviour";
@@ -277,6 +283,7 @@ export function canyon(
   pack: Pack,
   row: Row,
   marker: HTMLSpanElement,
+  notify: (kind: Moment | undefined, preview: boolean) => void,
 ) {
   const renderer = new T.WebGLRenderer({
     canvas,
@@ -315,6 +322,10 @@ export function canyon(
     pitch = 0.12,
     zoom = 1;
   const variation = Math.floor(Math.random() * 4294967296);
+  const drift = new Drift(variation);
+  const visitors3D = visitors();
+  scene.add(visitors3D.group);
+  let current: Passage | undefined;
   const reactions = {
     squid: new AnimalResponse("squid", variation),
     hake: new AnimalResponse("hake", variation),
@@ -438,6 +449,13 @@ export function canyon(
     const switchZone = deep.visible === shallow;
     deep.visible = !shallow;
     if (shallows) shallows.group.visible = shallow;
+    if (
+      switchZone ||
+      wasSwimming !== !!swim ||
+      lastKind !== state.kind ||
+      state.inspecting
+    )
+      drift.clear();
     const moving =
       Math.abs(level - target) +
         Math.abs(yaw - state.yaw) +
@@ -618,6 +636,19 @@ export function canyon(
             .sub(trail.cloud.position);
       }
     }
+    const event = drift.step(
+      state.inspecting || swim?.pose.guide ? 0 : step,
+      !state.torch,
+      shallow,
+    );
+    visitors3D.draw(event, camera, dark, !!swim);
+    // Give arrivals a chance to enter the frame before counting a moment.
+    const visible =
+      event && (event.preview || event.progress >= 0.2) ? event : undefined;
+    if (visible !== current) {
+      current = visible;
+      notify(visible?.kind, !!visible?.preview);
+    }
     shelf.visible = !!swim;
     renderer.render(scene, camera);
     if (swim) return;
@@ -640,6 +671,11 @@ export function canyon(
   frame = requestAnimationFrame(draw);
   return {
     state,
+    preview(kind?: Moment) {
+      if (kind) drift.preview(kind, state.paused);
+      else drift.clear();
+      dirty = true;
+    },
     refresh() {
       dirty = true;
     },

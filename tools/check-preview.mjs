@@ -173,7 +173,23 @@ try {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 390, height: 844 });
   const swimButton = (name) => page.getByRole("button", { name, exact: true });
+  await swimButton("Dive moments").tap();
+  const moments = page.getByRole("dialog", { name: "Dive moments" });
+  await expect(moments).toContainText("Still previews");
+  await swimButton("Preview Passing shadow").tap();
+  await expect(page.locator(".momentNow")).toContainText("Passing shadow");
+  await swimButton("Dive moments").tap();
+  await expect(moments).toContainText("0 of 3 appeared");
+  await swimButton("Preview Glass bells").tap();
+  await expect(page.locator(".momentNow")).toContainText("Glass bells");
   await swimButton("Free swim").tap();
+  await expect(page.locator(".momentNow")).toBeEmpty();
+  await swimButton("Dive moments").press("Enter");
+  await swimButton("Preview Blue tide").press("Enter");
+  await expect(page.locator(".momentNow")).toContainText("Blue tide");
+  await swimButton("Dive moments").tap();
+  await swimButton("Clear scene").tap();
+  await expect(page.locator(".momentNow")).toBeEmpty();
   await swimButton("Guide me").tap();
   for (const species of [
     "Cold-water coral",

@@ -42,6 +42,7 @@ const movement = [
 ] as const;
 
 export function SwimControls({
+  moments,
   session,
   changeZone,
   stops,
@@ -58,6 +59,7 @@ export function SwimControls({
   unavailable,
   canvas,
 }: {
+  moments: React.ReactNode;
   session: SwimSession;
   changeZone?: () => void;
   stops: Stop[];
@@ -187,6 +189,7 @@ export function SwimControls({
           Encounters
         </button>
         <div>
+          {moments}
           <button
             type="button"
             title="Dive light"

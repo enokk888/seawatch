@@ -1,3 +1,5 @@
+import { Moments } from "./Moments";
+import type { Moment } from "../../../../packages/science/moments";
 import { useMix } from "./Sound";
 import { Swim, sites, inMeadow } from "../../../../packages/science/swim";
 import { SwimControls, type SwimSession } from "./SwimControls";
@@ -68,6 +70,8 @@ export function Reef({ pack, row }: { pack: Release; row: Row }) {
   const [paused, pause] = useState(
     () => matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
+  const [activeMoment, activate] = useState<Moment>();
+  const [seen, remember] = useState<Moment[]>([]);
   const [torch, shine] = useState(true);
   const shallow = inMeadow(kind);
   const sound = useMix(() => {
@@ -145,6 +149,7 @@ export function Reef({ pack, row }: { pack: Release; row: Row }) {
       engine.current?.dispose();
       engine.current = null;
       if (active) {
+        activate(undefined);
         inspect(false);
         setSwim(null);
         setStatus("failed");
@@ -156,7 +161,18 @@ export function Reef({ pack, row }: { pack: Release; row: Row }) {
     import("./canyon")
       .then(({ canyon }) => {
         if (!active || !marker.current) return;
-        engine.current = canyon(canvas, pack, row, marker.current);
+        engine.current = canyon(
+          canvas,
+          pack,
+          row,
+          marker.current,
+          (kind, preview) => {
+            if (!active) return;
+            activate(kind);
+            if (kind && !preview)
+              remember((old) => (old.includes(kind) ? old : [...old, kind]));
+          },
+        );
         engine.current.state.reduced = media.matches;
         setStatus("ready");
       })
@@ -240,6 +256,17 @@ export function Reef({ pack, row }: { pack: Release; row: Row }) {
     distance: number;
   } | null>(null);
   const ready = status === "ready";
+  const moments = ready && (
+    <Moments
+      active={activeMoment}
+      seen={seen}
+      paused={paused}
+      preview={(kind) => {
+        if (close) resetCamera();
+        engine.current?.preview(kind);
+      }}
+    />
+  );
   return (
     <>
       <canvas
@@ -355,6 +382,7 @@ export function Reef({ pack, row }: { pack: Release; row: Row }) {
       {surprise && <div className="sparkleHint">{surprise}</div>}
       {swim ? (
         <SwimControls
+          moments={moments}
           session={swim}
           changeZone={
             other
@@ -409,6 +437,7 @@ export function Reef({ pack, row }: { pack: Release; row: Row }) {
               {resume.current ? "Resume swim" : "Free swim"}
             </button>
           )}
+          {moments}
           <a className="reefBack" href="#life">
             <ArrowLeft />
             Life
