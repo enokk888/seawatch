@@ -332,8 +332,10 @@ export function Deep({
                 ? "Practice observation"
                 : "Lacaze-Duthiers Canyon"}
         </div>
+        {/* The renderer owns the readout from the first frame. Clearing a loading
+            label on the ready commit can erase that frame while motion is paused. */}
         <output aria-live="off" ref={readout}>
-          {status === "ready" ? null : `${stop.depth} m`}
+          {status === "failed" ? `${stop.depth} m` : null}
         </output>
         <div aria-live="polite">
           <h1 tabIndex={-1}>

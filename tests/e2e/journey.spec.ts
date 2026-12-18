@@ -367,11 +367,9 @@ test("the expedition journal links only this dive’s album photos, exports note
     .fill("Looking up <em>through</em> the water");
   await page.keyboard.press("Escape");
   await page.goto("/#deep");
-  await page
-    .getByRole("button", { name: "Find signal" })
-    .or(page.locator(".deepStory output"))
-    .first()
-    .waitFor({ state: "attached" });
+  await expect(page.locator(".deepStory h1")).toHaveText("Practice coral", {
+    timeout: 15000,
+  });
   await expect(page.locator(".deepStory output")).toHaveText(/\d+ m/);
   await button("Expedition journal").click();
   await expect(journal.locator("figure")).toHaveCount(0);
