@@ -1,3 +1,4 @@
+import type { Diary } from "./diary";
 import type { Shutter } from "./album";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -19,10 +20,12 @@ import "./deep.css";
 export function Deep({
   pack,
   row,
+  diary,
   shutter,
 }: {
   pack: Release;
   row: Row;
+  diary: Diary;
   shutter: Shutter;
 }) {
   const route = useMemo(
@@ -95,7 +98,9 @@ export function Deep({
       last = 0,
       t = 0,
       position = state.index,
+      logged = -1,
       hit = -1;
+    const lit = new Set<number>();
     let renderer: ReturnType<typeof deepScene> | undefined;
     const media = matchMedia("(prefers-reduced-motion: reduce)");
     function reduce() {
@@ -192,12 +197,27 @@ export function Deep({
               distance < el.clientHeight * (wide ? 0.24 : 0.126)
             ) {
               hit = i;
+              lit.add(i);
+              logged = -1;
               sound.cue("find");
               save((old) => (old.includes(i) ? old : [...old, i]));
             }
           }
           renderer.render(position, x, y, t, wide);
-          const title = position === i ? route[i].title : "Canyon descent";
+          const title =
+            position !== i
+              ? "Canyon descent"
+              : lit.has(i) || route[i].kind === "gap"
+                ? route[i].title
+                : "Unlit stop";
+          if (position === i && logged !== i) {
+            logged = i;
+            diary.record({
+              kind: "place",
+              label: title,
+              depth: route[i].depth,
+            });
+          }
           const snapshot = renderer.capture;
           shutter.current = () => ({
             canvas: snapshot(),
@@ -214,7 +234,7 @@ export function Deep({
       media.removeEventListener("change", reduce);
       el.removeEventListener("webglcontextlost", fail);
     };
-  }, [state, route, version, sound, shutter]);
+  }, [state, route, version, sound, shutter, diary]);
   return (
     <>
       <canvas

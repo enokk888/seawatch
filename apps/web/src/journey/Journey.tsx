@@ -1,8 +1,10 @@
+import { Journal } from "./Journal";
+import { Diary } from "./diary";
 import { Photography } from "./Photography";
 import type { Shutter } from "./album";
 import { Sound, SoundContext, SoundTrack, useMix } from "./Sound";
 import { flushSync } from "react-dom";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Box,
   ArrowDown,
@@ -344,6 +346,10 @@ function Chapters({ pack }: { pack: Release }) {
   const shutter = useRef<Shutter["current"]>(null);
   const [center, move] = useState(orbit);
   const [scene, go] = useState(current);
+  const diary = useMemo(
+    () => new Diary(pack.revision, pack.synthetic),
+    [scene, pack.revision, pack.synthetic],
+  );
   const [panel, show] = useState<"search" | "menu">();
   const [artError, fail] = useState(false);
   const root = useRef<HTMLElement>(null);
@@ -413,7 +419,9 @@ function Chapters({ pack }: { pack: Release }) {
           )}
         </div>
         <div className="tools">
+          <Journal diary={diary} key={`journal${scene}`} />
           <Photography
+            chapter={diary.id}
             key={scene}
             shutter={shutter}
             enabled={scene === "reef" || scene === "deep"}
@@ -500,8 +508,12 @@ function Chapters({ pack }: { pack: Release }) {
             full={scene === "floor"}
           />
         )}
-        {scene === "deep" && <Deep pack={pack} row={row} shutter={shutter} />}
-        {scene === "reef" && <Reef pack={pack} row={row} shutter={shutter} />}
+        {scene === "deep" && (
+          <Deep diary={diary} pack={pack} row={row} shutter={shutter} />
+        )}
+        {scene === "reef" && (
+          <Reef diary={diary} pack={pack} row={row} shutter={shutter} />
+        )}
         {world && <Planet pack={pack} row={row} camera={center} move={move} />}
         {scene === "evidence" && <Evidence pack={pack} anchor={row} />}
         {scene === "unknown" && <Gaps pack={pack} anchor={row} />}

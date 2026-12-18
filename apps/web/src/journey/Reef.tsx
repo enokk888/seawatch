@@ -1,4 +1,6 @@
+import type { Diary } from "./diary";
 import type { Shutter } from "./album";
+import { moments as events } from "../../../../packages/science/moments";
 import { Moments } from "./Moments";
 import type { Moment } from "../../../../packages/science/moments";
 import { useMix } from "./Sound";
@@ -55,10 +57,12 @@ const clamp = (v: number, min: number, max: number) =>
 export function Reef({
   pack,
   row,
+  diary,
   shutter,
 }: {
   pack: Release;
   row: Row;
+  diary: Diary;
   shutter: Shutter;
 }) {
   const [swim, setSwim] = useState<SwimSession | null>(null);
@@ -179,6 +183,11 @@ export function Reef({
           (kind, preview) => {
             if (!active) return;
             activate(kind);
+            if (kind)
+              diary.record({
+                kind: preview ? "preview" : "moment",
+                label: events[kind].name,
+              });
             if (kind && !preview)
               remember((old) => (old.includes(kind) ? old : [...old, kind]));
           },
@@ -200,7 +209,7 @@ export function Reef({
       engine.current?.dispose();
       engine.current = null;
     };
-  }, [pack, row, version, shutter]);
+  }, [pack, row, version, shutter, diary]);
   useEffect(() => {
     const c = engine.current;
     if (!c) return;
@@ -272,6 +281,19 @@ export function Reef({
     distance: number;
   } | null>(null);
   const ready = status === "ready";
+  useEffect(() => {
+    if (!ready) return;
+    diary.record({
+      kind: "place",
+      label: shallow ? "Seagrass meadow" : "Lacaze-Duthiers Canyon",
+    });
+    if (swim) diary.record({ kind: "swim", label: "Free swim" });
+    for (const k of found)
+      diary.record({
+        kind: "discovery",
+        label: pack.synthetic ? "Practice observation" : names[k],
+      });
+  }, [diary, ready, shallow, swim, found, pack.synthetic]);
   const moments = ready && (
     <Moments
       active={activeMoment}

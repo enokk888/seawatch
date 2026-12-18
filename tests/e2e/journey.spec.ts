@@ -337,3 +337,59 @@ test("a blocked photo store still lets the diver download the shot", async ({
   await page.getByRole("button", { name: "Download JPEG" }).click();
   expect((await download).suggestedFilename()).toMatch(/\.jpg$/);
 });
+
+test("the expedition journal links only this dive’s album photos, exports notes and preserves separate visits", async ({
+  page,
+}) => {
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/#reef");
+  await button("Look closer").click();
+  await button("Dive moments").click();
+  await button("Preview Glass bells").click();
+  await expect(page.locator(".momentNow")).toContainText("Glass bells");
+  await page.keyboard.press("p");
+  await page.getByLabel("Photo caption").fill("Lanterns");
+  await button("Save to album").click();
+  await expect(page.locator(".photoRoom")).toBeHidden();
+  await button("Expedition journal").press("Enter");
+  const journal = page.locator(".logBook");
+  await expect(journal).toContainText("Synthetic demo");
+  await expect(journal.locator(".logTrail")).toContainText("Discovery");
+  await expect(journal.locator(".logTrail")).toContainText("Preview");
+  await expect(journal.locator(".logTrail")).not.toContainText("Spontaneous");
+  await expect(journal.locator("figure")).toContainText("Lanterns");
+  await button("Rename chapter").click();
+  await page.getByLabel("Chapter title").fill("First swim");
+  await page
+    .getByLabel("Dive notes")
+    .fill("Looking up <em>through</em> the water");
+  await page.keyboard.press("Escape");
+  await page.goto("/#deep");
+  await page
+    .getByRole("button", { name: "Find signal" })
+    .or(page.locator(".deepStory output"))
+    .first()
+    .waitFor({ state: "attached" });
+  await expect(page.locator(".deepStory output")).toHaveText(/\d+ m/);
+  await button("Expedition journal").click();
+  await expect(journal.locator("figure")).toHaveCount(0);
+  await expect(journal.locator(".logRoute")).toContainText("Deepest stop");
+  await button("Older chapter").click();
+  await expect(journal.locator("h2")).toHaveText("First swim");
+  const download = page.waitForEvent("download");
+  await button("Download chapter").click();
+  const stream = await (await download).createReadStream();
+  let html = "";
+  for await (const part of stream) html += part;
+  expect(html).toContain("data:image/jpeg;base64,");
+  expect(html).toContain("&lt;em&gt;through&lt;/em&gt;");
+  expect(html).not.toContain("blob:");
+  await button("Delete chapter").click();
+  await button("Delete").click();
+  await expect(button("Older chapter")).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await button("Expedition album").click();
+  await expect(page.locator(".photoShelf")).toContainText("Lanterns");
+});

@@ -26,6 +26,8 @@ An ocean atlas for investigating what lives somewhere, how we know, and what the
 
 **[Underwater photography](docs/decisions/026-photography.md)** · Tap the camera or press **P** in the reef, free swim or deep canyon. Freeze a passing encounter, frame it, add a caption and save to **Expedition album**. Open the stacked pictures in Journey to revisit favourites. Photos stay in this browser on this site. Download JPEGs before clearing site data.
 
+**[Expedition journal](docs/decisions/027-journal.md)** · Open the book in Journey to read your latest dive. Each visit to the 3D reef or deep canyon begins a chapter automatically. Add a title and notes, browse earlier chapters or download a standalone HTML keepsake with the photos you saved during that dive. The journal lives in this browser on this site.
+
 **Research tools** · Open `/?view=atlas` and choose **Start here** in the canyon map key. Follow a coral detection, compare survey coverage, find a site to revisit or explore predicted habitats. For a usability session see the [walkthrough](docs/pilot-walkthrough.md) and [developer results](docs/decisions/015-first-visit.md).
 
 ## Run locally

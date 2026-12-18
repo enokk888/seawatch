@@ -134,6 +134,11 @@ try {
   await page.getByRole("button", { name: "Descend", exact: true }).tap();
   await expect(page.locator(".deepStory h1")).toHaveText("Beyond the survey");
   await expect(page.locator(".deepStory output")).toHaveText("705 m");
+  await page.getByRole("button", { name: "Expedition journal" }).tap();
+  await expect(page.locator(".logRoute")).toContainText("Deepest stop · 705 m");
+  await expect(page.locator(".logItem")).toHaveCount(6);
+  await expect(page.locator(".logTrail")).toContainText("Living wall");
+  await page.getByRole("button", { name: "Close journal" }).tap();
   await page.getByRole("link", { name: "Check square" }).tap();
   await expect(page).toHaveURL(/cell=1073(?:,|%2C)9414/);
   await page.getByRole("button", { name: /Compare cells ·/ }).tap();

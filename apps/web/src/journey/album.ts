@@ -12,6 +12,7 @@ export type Capture = {
 export type Shutter = { current: (() => Capture) | null };
 export type Photo = Omit<Capture, "canvas"> & {
   id: string;
+  chapter?: string;
   date: number;
   caption: string;
   star: boolean;

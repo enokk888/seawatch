@@ -45,7 +45,7 @@ const when = (date: number) =>
   });
 const title = (p: Draft | Photo) =>
   p.moment ? moments[p.moment].name : (p.subject ?? p.scene);
-function Print({ photo }: { photo: Photo }) {
+export function Print({ photo }: { photo: Photo }) {
   const ref = useRef<HTMLImageElement>(null);
   useEffect(() => {
     const url = URL.createObjectURL(photo.image);
@@ -63,11 +63,13 @@ function download(image: Blob, date: number) {
 }
 
 export function Photography({
+  chapter,
   shutter,
   enabled,
   synthetic,
   revision,
 }: {
+  chapter: string;
   shutter: Shutter;
   enabled: boolean;
   synthetic: boolean;
@@ -190,6 +192,7 @@ export function Photography({
         const image = await jpeg(output.current);
         await storePhoto({
           ...meta,
+          chapter,
           id: crypto.getRandomValues(new Uint32Array(4)).join("-"),
           image,
           star,
