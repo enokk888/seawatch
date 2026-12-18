@@ -38,7 +38,7 @@ export async function openSite(site: Site) {
   return { meta, revision, region };
 }
 
-async function unzip(name: string) {
+export async function unzip(name: string) {
   const bytes = await payload(name);
   return new Response(
     new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip")),

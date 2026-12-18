@@ -71,6 +71,9 @@ def life_signature(folder):
     require(len(grid) == 1440 * 720 * 3 and len(places) == 5358, "Unexpected world size")
     result = {"images": manifest["images"], "places": digest(life.encode(places)),
               "grid": digest(grid)}
+    grids = json.loads(asset(folder, manifest["grids"], True))
+    result["observations"] = {key: digest(life.encode(sorted(g["cells"])))
+                              for key, g in grids.items()}
     for key, total in [("lion", 5502), ("monterey", 80550)]:
         region = json.loads(asset(folder, manifest["regions"][key], True))
         result[key] = region_signature(region, total)

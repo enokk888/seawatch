@@ -157,7 +157,13 @@ async function download(page: HTMLElement, c: Chapter, photos: Photo[]) {
   setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 }
 
-export function Journal({ diary }: { diary: Diary }) {
+export function Journal({
+  diary,
+  guide,
+}: {
+  diary: Diary;
+  guide: (kind: string) => void;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const page = useRef<HTMLElement>(null);
   const [book, setBook] = useState<Chapter[]>([]);
@@ -232,6 +238,16 @@ export function Journal({ diary }: { diary: Diary }) {
         <header>
           <BookOpen />
           Expedition journal
+          <button
+            type="button"
+            aria-label="Ocean encyclopedia"
+            title="Ocean encyclopedia"
+            className="ecoFromBook"
+            onClick={() => guide("all")}
+          >
+            <Fish />
+            <span>Encyclopedia</span>
+          </button>
           <button
             type="button"
             aria-label="Close journal"

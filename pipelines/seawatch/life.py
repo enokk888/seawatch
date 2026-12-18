@@ -466,7 +466,10 @@ def main(reviewed=None):
         manifest["regions"][key] = asset(
             out, gzip.compress(encode(region), mtime=0), "bin"
         )
-    from . import world
+    from . import atlas, world
+    grids = atlas.build(get)
+    validate(grids, "grids")
+    manifest["grids"] = asset(out, gzip.compress(encode(grids), mtime=0), "bin")
     manifest["world"] = world.build(get, lambda raw: asset(out, raw, "bin"), encode, validate)
     validate(manifest, "manifest")
     promote(out, manifest, reviewed)

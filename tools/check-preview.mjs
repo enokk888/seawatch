@@ -168,6 +168,18 @@ try {
     }
     await page.getByRole("button", { name: "Look closer" }).tap();
     await expect(page.locator(".reefMarker")).toHaveCSS("opacity", "1");
+    if (name === "Squid") {
+      await page
+        .getByRole("button", { name: "Open encyclopedia · Loligo vulgaris" })
+        .tap();
+      const guide = page.locator(".eco");
+      await expect(guide.locator(".ecoCoord")).toContainText("Cell 1 of");
+      await expect(guide.locator(".ecoTag")).toContainText("Discovered");
+      await expect(guide.locator(".ecoRegion")).toContainText("Lamarck");
+      await guide.getByRole("button", { name: "Next cell" }).press("Enter");
+      await expect(guide.locator(".ecoCoord")).toContainText("Cell 2 of");
+      await guide.getByRole("button", { name: "Close encyclopedia" }).tap();
+    }
     const record = page.getByRole("link", { name: "View record" });
     const link = new URL(await record.getAttribute("href"), base);
     await expect(link.searchParams.get("snapshot")).toMatch(/^[a-f0-9]{64}$/);

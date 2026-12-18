@@ -8,6 +8,7 @@ import { Swim, sites, inMeadow } from "../../../../packages/science/swim";
 import { SwimControls, type SwimSession } from "./SwimControls";
 import { useEffect, useRef, useState } from "react";
 import {
+  BookOpen,
   ArrowLeft,
   ArrowUpRight,
   Flashlight,
@@ -55,6 +56,7 @@ const defaults = { yaw: 0, pitch: 0.12, zoom: 1 };
 const clamp = (v: number, min: number, max: number) =>
   Math.min(max, Math.max(min, v));
 export function Reef({
+  guide,
   pack,
   row,
   diary,
@@ -62,6 +64,7 @@ export function Reef({
 }: {
   pack: Release;
   row: Row;
+  guide: (kind: string) => void;
   diary: Diary;
   shutter: Shutter;
 }) {
@@ -287,13 +290,15 @@ export function Reef({
       kind: "place",
       label: shallow ? "Seagrass meadow" : "Lacaze-Duthiers Canyon",
     });
+    if (shallow && sparkle && !torch && !pack.synthetic)
+      diary.record({ kind: "discovery", label: "Sea sparkle" });
     if (swim) diary.record({ kind: "swim", label: "Free swim" });
     for (const k of found)
       diary.record({
         kind: "discovery",
         label: pack.synthetic ? "Practice observation" : names[k],
       });
-  }, [diary, ready, shallow, swim, found, pack.synthetic]);
+  }, [diary, ready, shallow, swim, found, pack.synthetic, sparkle, torch]);
   const moments = ready && (
     <Moments
       active={activeMoment}
@@ -484,7 +489,15 @@ export function Reef({
             <div aria-live="polite">
               <div className="overline">Gulf of Lion · {current.depth} m</div>
               <h1 tabIndex={-1}>{names[kind]}</h1>
-              <em>{current.name}</em>
+              <button
+                type="button"
+                className="ecoLink"
+                aria-label={`Open encyclopedia · ${current.name}`}
+                onClick={() => guide(kind)}
+              >
+                <em>{current.name}</em>
+                <BookOpen />
+              </button>
               {close || status === "failed" ? (
                 <p>
                   {pack.synthetic

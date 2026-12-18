@@ -393,3 +393,40 @@ test("the expedition journal links only this dive’s album photos, exports note
   await button("Expedition album").click();
   await expect(page.locator(".photoShelf")).toContainText("Lanterns");
 });
+
+test("the encyclopedia remembers practice finds and photos without inventing world records", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.goto("/#reef");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("Look closer").press("Enter");
+  await page.keyboard.press("p");
+  await page.getByLabel("Photo caption").fill("My branch");
+  await button("Save to album").click();
+  await expect(page.locator(".photoRoom")).toBeHidden();
+  await page.reload();
+  await button("Expedition journal").click();
+  await button("Ocean encyclopedia").click();
+  const guide = page.locator(".eco");
+  await expect(guide).toContainText("1 of 7 discovered");
+  await button("My discoveries").click();
+  await expect(guide.locator(".ecoShelf > button")).toHaveCount(1);
+  await guide.getByRole("button", { name: /Cold-water coral/ }).click();
+  await expect(guide).toContainText("Synthetic demo");
+  await expect(guide.locator("canvas")).toHaveCount(0);
+  await expect(guide.locator("figcaption")).toContainText("My branch");
+  await button("Highlight coral cups").press("Enter");
+  await expect(button("Hide highlight")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".logBook")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await button("Menu").click();
+  await page.locator(".ecoEntry").click();
+  await expect(guide.locator(".ecoShelf > button")).toHaveCount(7);
+});

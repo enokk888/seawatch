@@ -3,6 +3,7 @@ const asset = z.string().regex(/^[a-f0-9]{64}\.(?:bin|png|jpg|json)$/);
 export const lifeManifest = z.object({
   version: z.literal(1),
   synthetic: z.boolean().default(false),
+  grids: asset.optional(),
   world: z.object({ grid: asset, places: asset }).optional(),
   images: z.object({
     world: asset,
@@ -91,3 +92,25 @@ export const gazetteer = z
   .nonempty()
   .refine((rows) => new Set(rows.map((r) => r.id)).size === rows.length);
 export type Place = z.infer<typeof gazetteer>[number];
+
+export const observationGrids = z.record(
+  z.string().regex(/^[1-9]\d*$/),
+  z.object({
+    raw: z.string().regex(/^[a-f0-9]{64}$/),
+    cells: z
+      .array(
+        z.tuple([
+          z.int().min(0).max(255),
+          z.int().min(0).max(127),
+          z.int().positive(),
+        ]),
+      )
+      .min(1)
+      .max(32768)
+      .refine(
+        (rows) =>
+          new Set(rows.map(([x, y]) => y * 256 + x)).size === rows.length,
+      ),
+  }),
+);
+export type ObservationGrids = z.infer<typeof observationGrids>;

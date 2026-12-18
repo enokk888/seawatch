@@ -1,3 +1,4 @@
+import { Encyclopedia } from "./Encyclopedia";
 import { Journal } from "./Journal";
 import { Diary } from "./diary";
 import { Photography } from "./Photography";
@@ -234,6 +235,7 @@ function Descent({
 }
 
 function Directory({
+  guide,
   pack,
   row,
   search,
@@ -241,6 +243,7 @@ function Directory({
 }: {
   pack: Release;
   row: Row;
+  guide: (kind: string) => void;
   search: boolean;
   close: () => void;
 }) {
@@ -292,6 +295,9 @@ function Directory({
     ["Ocean sounds", "Listen to recordings", "?view=sound", Headphones],
     ["Notebook", "Private investigations", "?view=notebook", NotebookPen],
   ] as const;
+  const showGuide = "ocean encyclopedia field guide creatures".includes(
+    query.trim().toLowerCase(),
+  );
   const results = links.filter(([title, desc]) =>
     `${title} ${desc}`.toLowerCase().includes(query.trim().toLowerCase()),
   );
@@ -319,7 +325,26 @@ function Directory({
         value={query}
         onChange={(e) => filter(e.target.value)}
       />
-      {!results.length && <p>No destinations found. Try “coral” or “atlas”.</p>}
+      {showGuide && (
+        <button
+          type="button"
+          className="ecoEntry"
+          onClick={() => {
+            ref.current?.close();
+            guide("all");
+          }}
+        >
+          <Fish />
+          <span>
+            Ocean encyclopedia
+            <small>Illustrations, observations and discoveries</small>
+          </span>
+          <ChevronRight />
+        </button>
+      )}
+      {!results.length && !showGuide && (
+        <p>No destinations found. Try “coral” or “atlas”.</p>
+      )}
       {results.map(([title, desc, url, Icon]) => (
         <a href={url} key={title} onClick={() => ref.current?.close()}>
           <Icon />
@@ -350,6 +375,7 @@ function Chapters({ pack }: { pack: Release }) {
     () => new Diary(pack.revision, pack.synthetic),
     [scene, pack.revision, pack.synthetic],
   );
+  const [profile, guide] = useState<string>();
   const [panel, show] = useState<"search" | "menu">();
   const [artError, fail] = useState(false);
   const root = useRef<HTMLElement>(null);
@@ -368,6 +394,7 @@ function Chapters({ pack }: { pack: Release }) {
     function change() {
       const update = () => {
         flushSync(() => {
+          guide(undefined);
           go(current());
           show(undefined);
         });
@@ -419,7 +446,7 @@ function Chapters({ pack }: { pack: Release }) {
           )}
         </div>
         <div className="tools">
-          <Journal diary={diary} key={`journal${scene}`} />
+          <Journal guide={guide} diary={diary} key={`journal${scene}`} />
           <Photography
             chapter={diary.id}
             key={scene}
@@ -512,7 +539,13 @@ function Chapters({ pack }: { pack: Release }) {
           <Deep diary={diary} pack={pack} row={row} shutter={shutter} />
         )}
         {scene === "reef" && (
-          <Reef diary={diary} pack={pack} row={row} shutter={shutter} />
+          <Reef
+            guide={guide}
+            diary={diary}
+            pack={pack}
+            row={row}
+            shutter={shutter}
+          />
         )}
         {world && <Planet pack={pack} row={row} camera={center} move={move} />}
         {scene === "evidence" && <Evidence pack={pack} anchor={row} />}
@@ -542,8 +575,17 @@ function Chapters({ pack }: { pack: Release }) {
           {artError ? "Illustration unavailable" : "Illustrative scene"}
         </span>
       )}
+      {profile && (
+        <Encyclopedia
+          initial={profile}
+          diary={diary}
+          synthetic={pack.synthetic}
+          close={() => guide(undefined)}
+        />
+      )}
       {panel && (
         <Directory
+          guide={guide}
           pack={pack}
           row={row}
           search={panel === "search"}
