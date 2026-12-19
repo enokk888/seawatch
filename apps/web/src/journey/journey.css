@@ -1,0 +1,923 @@
+.journey {
+  --sea: #85f3d4;
+  --edge: clamp(20px, 3vw, 60px);
+  --rim: 1px solid #abe3f238;
+  position: relative;
+  display: block;
+  height: 100dvh;
+  background: #021422;
+  color: white;
+  overflow: hidden;
+  font-size: clamp(14px, 1.14vw, 19px);
+}
+.journey a,
+.journey button {
+  color: inherit;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.56em;
+  font-size: inherit;
+  min-height: 44px;
+  font-weight: 650;
+  transition:
+    color 0.18s,
+    background 0.18s;
+}
+.journey a:hover,
+.journey button:hover {
+  color: var(--sea);
+  filter: none;
+}
+.journey :focus-visible {
+  outline: 3px solid #ffbd72;
+  outline-offset: 2px;
+}
+.journey h1:focus {
+  outline: none;
+}
+.journey svg {
+  width: 1.28em;
+  height: 1.28em;
+  stroke-width: 1.7;
+}
+.jtop,
+.tools,
+.crumb,
+.jdock,
+.storyActions,
+.depthLine,
+.jbrand {
+  display: flex;
+  align-items: center;
+}
+.jtop {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 3;
+  justify-content: space-between;
+  padding: clamp(8px, 2.1vh, 25px) var(--edge);
+  background: linear-gradient(#00111e99, transparent);
+}
+.journey .jbrand {
+  font-size: clamp(21px, 2.2vw, 40px);
+  font-weight: 850;
+  letter-spacing: -0.05em;
+  gap: 0.34em;
+}
+.jbrand svg {
+  color: var(--sea);
+  height: 1.4em;
+  width: 1.4em;
+  stroke-width: 2;
+}
+.tools {
+  gap: 4px;
+  font-size: 1.16em;
+}
+.tools :is(a, button),
+.sheet button,
+.directory button,
+.sheet .overline a,
+.depthLine button {
+  min-width: 44px;
+  justify-content: center;
+}
+.crumb {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  gap: 14px;
+  font-weight: 600;
+}
+.crumb > a:first-child svg {
+  color: var(--sea);
+  font-size: 1.5em;
+}
+.crumb > svg {
+  opacity: 0.65;
+  width: 1em;
+}
+.chapter,
+.backdrop,
+.vignette,
+.water {
+  position: absolute;
+  inset: 0;
+}
+.chapter {
+  animation: arrive 0.65s ease-out;
+  overflow: auto;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+}
+.backdrop {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+  object-position: 58% center;
+}
+.vignette {
+  background:
+    linear-gradient(90deg, #00121e89, transparent 58%),
+    linear-gradient(0deg, #00101db0, transparent 17%);
+}
+.story {
+  position: absolute;
+  top: 48%;
+  left: var(--edge);
+  transform: translateY(-50%);
+  text-shadow: 0 1px 14px #02142099;
+  max-width: 49vw;
+}
+.overline {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  font-size: 0.81em;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--sea);
+}
+.overline:before {
+  content: "";
+  height: 2px;
+  width: 3em;
+  background: currentColor;
+}
+.journey h1 {
+  font:
+    normal clamp(52px, min(7.5vw, 13.2dvh), 148px)/0.87 Georgia,
+    "Times New Roman",
+    serif;
+  margin: 0.29em 0 0.24em;
+  letter-spacing: -0.055em;
+}
+.story > em {
+  font:
+    italic clamp(25px, 2.55vw, 48px)/1.1 Georgia,
+    serif;
+}
+.journey p {
+  font-size: 1em;
+  line-height: 1.55;
+  color: #e3eff5;
+  margin: 1.2em 0;
+}
+.story > p {
+  font-size: 1.13em;
+  max-width: 28em;
+  margin: 1.25em 0 1.8em;
+}
+.storyActions {
+  gap: 2em;
+}
+.journey .mint {
+  border-radius: 3em;
+  min-height: 2.85em;
+  padding: 0.6em 1.25em;
+  background: var(--sea);
+  color: #001d25;
+  font-size: 1.1em;
+  font-weight: 800;
+  text-shadow: none;
+}
+.journey .mint:hover {
+  color: #00252c;
+  background: #c1ffea;
+}
+.journey .jpin {
+  position: absolute;
+  left: 64%;
+  top: 29%;
+  font-size: 0.92em;
+  min-height: 38px;
+  border: 1px solid #b1e6f998;
+  border-radius: 10px;
+  background: #021821de;
+  padding: 0.45em 0.88em;
+}
+.jpin span {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1.5px solid white;
+  left: -68px;
+  top: 52px;
+  background: radial-gradient(circle, #ff8a39 36%, transparent 40%);
+  box-shadow: 0 0 24px #ff8a394f;
+}
+.jpin span:after {
+  position: absolute;
+  content: "";
+  width: 57px;
+  height: 1px;
+  left: 27px;
+  top: 3px;
+  background: white;
+  transform-origin: left;
+  transform: rotate(-45deg);
+}
+.jdock {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: clamp(12px, 3vh, 36px);
+  transform: translateX(-50%);
+  background: #03141ee8;
+  border: 1px solid #b3dbe765;
+  box-shadow: 0 10px 40px #00101773;
+  backdrop-filter: blur(16px);
+  border-radius: 60px;
+  padding: 0.58em 1.15em;
+  gap: 0.1em;
+}
+.jdock a {
+  position: relative;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.23em;
+  font-size: 0.82em;
+  min-width: clamp(75px, 7vw, 138px);
+  padding: 0.26em 0;
+}
+.jdock svg {
+  width: 1.9em;
+  height: 1.9em;
+}
+.jdock [aria-current] {
+  color: var(--sea);
+}
+.jdock [aria-current]:after {
+  content: "";
+  position: absolute;
+  bottom: -0.64em;
+  height: 3px;
+  border-radius: 6px;
+  width: 54%;
+  background: var(--sea);
+}
+.artLabel,
+.jnotice {
+  position: absolute;
+  font-size: 0.76em;
+  bottom: 2.7vh;
+  right: var(--edge);
+  text-shadow: 0 1px 5px #000;
+}
+.journey .jnotice {
+  z-index: 4;
+  bottom: auto;
+  top: 76px;
+  color: #ffdd91;
+  background: #071e2a;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+.water {
+  background:
+    radial-gradient(ellipse at 70% -30%, #66dceb, transparent 60%),
+    linear-gradient(#085274, #010d1d);
+  pointer-events: none;
+}
+.j-depth .story {
+  max-width: min(520px, 48vw);
+}
+.j-depth h1 {
+  font-size: clamp(50px, min(6.6vw, 11vh), 118px);
+}
+.j-depth .story p {
+  margin: 1em 0;
+}
+.depthLine {
+  gap: 0.7em;
+}
+.depthLine button {
+  background: #07202bcc;
+  border-radius: 50%;
+  border: var(--rim);
+}
+.depthLine output {
+  font-size: 1.45em;
+  font-variant-numeric: tabular-nums;
+}
+.journey input[type="range"] {
+  width: 100%;
+  padding: 0;
+  accent-color: var(--sea);
+  cursor: pointer;
+  height: 36px;
+  margin: 0 0 1em;
+}
+.planet {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(ellipse at 70% 50%, #143d52, transparent 62%),
+    radial-gradient(#9fb9d073 0.6px, transparent 1px) 0 0/79px 107px,
+    #020d18;
+}
+.planet .orbit {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  right: 4%;
+  width: min(61vw, 79dvh);
+  top: 47%;
+  transform: translateY(-50%);
+}
+.planet .sphere {
+  width: 100%;
+  position: relative;
+  aspect-ratio: 1;
+}
+.planet canvas {
+  border-radius: 50%;
+  box-shadow:
+    0 0 50px #25bbe644,
+    0 0 7px #aff6ff;
+  cursor: grab;
+}
+.planet .sitepin {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  white-space: nowrap;
+  background: #061724eb;
+  border: 1px solid #a4d5dd78;
+  border-radius: 30px;
+  font-size: 13px;
+  padding: 0 12px;
+}
+.planet .sitepin:after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #ff8741;
+  box-shadow: 0 0 0 8px #f788314a;
+}
+.planet code {
+  font-size: 0.7em;
+  margin-top: 12px;
+  color: #b9dbe8;
+}
+.j-world .story {
+  max-width: 35vw;
+}
+.j-world h1 {
+  font-size: min(6.4vw, 12vh);
+}
+.directory {
+  margin: auto;
+  background: #061e2dfc;
+  color: white;
+  border: var(--rim);
+  border-radius: 24px;
+  padding: 1.4em;
+  width: min(460px, 94vw);
+  max-height: 85dvh;
+  overscroll-behavior: contain;
+}
+.directory::backdrop {
+  background: #000d19a8;
+  backdrop-filter: blur(8px);
+}
+.directory > div,
+.sheet dl div,
+.series > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.directory input {
+  border: var(--rim);
+  border-radius: 12px;
+  width: 100%;
+  height: 46px;
+  background: #0d3244;
+  padding: 0 14px;
+  margin: 1em 0;
+}
+.directory a {
+  display: flex;
+  padding: 0.72em 0.25em;
+  border-bottom: var(--rim);
+  gap: 1em;
+}
+.directory small,
+.plot small,
+.gapScene small {
+  display: block;
+  color: #b4cad8;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.directory svg {
+  color: var(--sea);
+}
+.directory a svg:last-child,
+.sheet .overline a {
+  margin-left: auto;
+}
+.survey,
+.gapScene {
+  height: 100%;
+  display: grid;
+  grid-template-columns: 1fr clamp(360px, 31vw, 510px);
+  background: #031522;
+}
+.plot {
+  position: relative;
+  overflow: hidden;
+}
+.plot canvas {
+  position: absolute;
+  cursor: default;
+}
+.plot small {
+  position: absolute;
+  bottom: 120px;
+  left: var(--edge);
+  padding: 8px 12px;
+  background: #011926dd;
+  border-radius: 10px;
+  color: white;
+}
+.sheet {
+  padding: 90px 2em 135px;
+  overflow: auto;
+  background: linear-gradient(145deg, #0c3040, #031523);
+  font-size: min(1em, 16px);
+}
+.sheet h1,
+.gapScene h1 {
+  font-size: clamp(36px, 3.8vw, 72px);
+  line-height: 1;
+}
+.sheet dl {
+  display: block;
+  font-size: 0.92em;
+}
+.sheet dl div {
+  border-top: var(--rim);
+  padding: 0.42em 0;
+}
+.sheet dd {
+  text-align: right;
+  margin: 0;
+}
+.sheet a,
+.gapScene a {
+  color: var(--sea);
+}
+.series {
+  border: var(--rim);
+  border-radius: 15px;
+  padding: 12px;
+  margin: 8px 0;
+  font-size: 0.86em;
+}
+.series > svg {
+  width: 100%;
+  height: auto;
+  margin-top: 10px;
+}
+.series input[type="range"] {
+  margin: 0;
+}
+.sheet .launchNotes {
+  background: var(--sea);
+  border-radius: 32px;
+  width: 100%;
+  color: #041e2a;
+}
+.sheet .launchNotes:hover {
+  background: white;
+  color: #041e2a;
+}
+.gapScene {
+  background:
+    radial-gradient(circle at 75% 38%, #104158, transparent 65%), #031625;
+  grid-template-columns: 1fr 1fr;
+  gap: 8vw;
+  align-items: center;
+  padding: 95px 10vw 125px;
+  height: auto;
+  min-height: 100%;
+}
+.gapScene h1 {
+  font-size: clamp(46px, 6.6vw, 118px);
+}
+.tileGrid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+  margin-bottom: 12px;
+}
+.tileGrid button {
+  border: var(--rim);
+  justify-content: center;
+  border-radius: 10px;
+  aspect-ratio: 1;
+  color: #c5e0ed;
+  background: #021b2b;
+  min-width: 0;
+  font:
+    500 clamp(11px, 1vw, 18px) "IBM Plex Mono",
+    monospace;
+}
+.tileGrid .sampled {
+  background: #15626d;
+  color: white;
+}
+.tileGrid [aria-pressed="true"] {
+  border: 2px solid #ffad6e;
+  background: #904520;
+  color: white;
+}
+.gapRead {
+  border-left: 2px solid var(--sea);
+  padding-left: 1em;
+}
+.gapRead p {
+  margin: 0.5em 0;
+}
+@media (max-width: 850px) {
+  .crumb {
+    display: none;
+  }
+  .journey .jnotice {
+    top: 60px;
+  }
+  .storyActions {
+    gap: 14px;
+  }
+  .survey {
+    grid-template-columns: 1fr 340px;
+  }
+  .gapScene {
+    padding-inline: 5vw;
+    gap: 5vw;
+  }
+}
+@media (max-width: 690px) {
+  .journey {
+    --edge: 18px;
+  }
+  .jtop {
+    padding: 8px 14px;
+    background: linear-gradient(#021322, transparent);
+  }
+  .journey .jbrand {
+    font-size: 21px;
+  }
+  .tools {
+    gap: 0;
+  }
+  .backdrop {
+    object-position: 73% center;
+  }
+  .vignette {
+    background: linear-gradient(
+      0deg,
+      #00101d 3%,
+      #00101ded 27%,
+      #0010206e 68%,
+      transparent
+    );
+  }
+  .journey .story {
+    top: auto;
+    bottom: 125px;
+    max-width: none;
+    right: var(--edge);
+    transform: none;
+  }
+  .journey h1 {
+    font-size: clamp(45px, 9vh, 78px);
+  }
+  .journey .story p {
+    margin: 0.75em 0 1.1em;
+    font-size: 1em;
+    max-width: 24em;
+  }
+  .overline {
+    font-size: 10px;
+  }
+  .journey .jpin {
+    left: auto;
+    right: 7vw;
+    top: 19%;
+    font-size: 12px;
+  }
+  .jdock {
+    bottom: 14px;
+    padding: 7px;
+    gap: 0;
+  }
+  .jdock a {
+    min-width: min(22vw, 78px);
+    font-size: 11px;
+  }
+  .artLabel {
+    bottom: 91px;
+  }
+  .journey .mint {
+    font-size: 14px;
+    padding: 10px 13px;
+  }
+  .storyActions {
+    gap: 13px;
+    font-size: 13px;
+  }
+  .planet .orbit {
+    top: 31%;
+    right: 50%;
+    transform: translate(50%, -50%);
+    width: min(80vw, 43dvh);
+  }
+  .planet code {
+    font-size: 9px;
+    white-space: nowrap;
+  }
+  .j-world h1,
+  .j-depth h1 {
+    font-size: clamp(38px, 6vh, 60px);
+  }
+  .j-world .story {
+    bottom: 97px;
+  }
+  .j-world .story p {
+    display: none;
+  }
+  .j-world .mint {
+    margin-top: 5px;
+  }
+  .j-depth .story {
+    bottom: 110px;
+  }
+  .survey,
+  .gapScene {
+    display: block;
+    height: auto;
+    padding: 65px 16px 110px;
+  }
+  .survey {
+    padding: 0;
+  }
+  .plot {
+    height: 34dvh;
+  }
+  .plot small {
+    bottom: 2px;
+    left: 8px;
+    right: 8px;
+    font-size: 10px;
+  }
+  .sheet {
+    padding: 12px 18px 110px;
+  }
+  .sheet h1,
+  .gapScene h1 {
+    font-size: 38px;
+  }
+  .tileGrid {
+    margin-top: 18px;
+  }
+}
+@media (max-height: 560px) {
+  .journey .chapter {
+    padding-top: 62px;
+    padding-bottom: 90px;
+  }
+  .journey .jtop {
+    padding-block: 3px;
+    background: #031522;
+  }
+  .journey .story {
+    position: relative;
+    transform: none;
+    top: auto;
+    bottom: auto;
+    max-width: calc(100% - 38px);
+    padding-bottom: 30px;
+  }
+  .journey h1 {
+    font-size: 38px;
+  }
+  .journey .jpin,
+  .artLabel {
+    display: none;
+  }
+  .journey .jdock {
+    bottom: 5px;
+  }
+  .j-world .planet {
+    position: relative;
+    height: 270px;
+  }
+  .planet .orbit {
+    width: 210px;
+    top: 46%;
+    right: 50%;
+    transform: translate(50%, -50%);
+  }
+  .survey {
+    height: auto;
+    display: block;
+  }
+  .plot {
+    height: 200px;
+  }
+  .sheet {
+    padding: 16px;
+  }
+  .plot small {
+    bottom: 0;
+  }
+  .gapScene {
+    display: block;
+    padding: 18px;
+  }
+  .tileGrid {
+    max-width: 350px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chapter {
+    animation: none;
+  }
+  .journey a,
+  .journey button {
+    transition: none;
+  }
+}
+.jdock {
+  height: auto;
+  width: auto;
+}
+.jdock svg {
+  display: block;
+}
+.water canvas {
+  cursor: default;
+}
+.series label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  cursor: pointer;
+}
+.series input[type="checkbox"] {
+  accent-color: var(--sea);
+  width: 16px;
+  height: 16px;
+}
+.sheet {
+  scroll-padding: 95px 0 115px;
+}
+.chapter {
+  scroll-padding: 78px 0 110px;
+}
+@supports (view-transition-name: chapter) {
+  .chapter {
+    view-transition-name: chapter;
+    animation: none;
+  }
+  .jtop {
+    view-transition-name: topbar;
+  }
+  .jdock {
+    view-transition-name: dock;
+  }
+  ::view-transition-group(chapter) {
+    animation-duration: 0.42s;
+  }
+}
+.plotControls {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  left: var(--edge);
+  top: 100px;
+  border-radius: 20px;
+  border: var(--rim);
+  background: #031827d9;
+}
+.plotControls button {
+  width: 44px;
+  justify-content: center;
+}
+.seriesStatus {
+  color: var(--sea);
+}
+@media (max-width: 690px), (max-height: 560px) {
+  .plotControls {
+    top: 68px;
+    flex-direction: row;
+  }
+  .j-evidence .chapter,
+  .j-unknown .chapter {
+    top: 60px;
+    bottom: 86px;
+    scroll-padding: 8px;
+  }
+  .j-evidence .plotControls {
+    top: 10px;
+  }
+  .j-evidence .sheet,
+  .j-unknown .gapScene {
+    padding-top: 12px;
+    padding-bottom: 18px;
+  }
+  .j-evidence .chapter,
+  .j-unknown .chapter {
+    padding: 0;
+  }
+  .j-evidence .jnotice,
+  .j-unknown .jnotice {
+    top: auto;
+    bottom: 86px;
+    pointer-events: none;
+  }
+}
+@media (min-width: 691px) and (max-width: 1080px) {
+  .j-evidence .jdock {
+    left: calc((100% - 340px) / 2);
+  }
+  .j-evidence .plot small {
+    left: 8px;
+    right: 8px;
+  }
+}
+
+.journey .soundButton[data-active="true"] {
+  color: var(--sea);
+}
+#oceanMix {
+  position: fixed;
+  inset: calc(48px + clamp(8px, 2.1vh, 25px)) var(--edge) auto auto;
+  margin: 0;
+  box-sizing: border-box;
+  width: min(298px, calc(100vw - 32px));
+  max-height: calc(100dvh - 84px);
+  overflow: auto;
+  padding: 20px;
+  color: white;
+  font-size: 16px;
+  border: var(--rim);
+  background: #062132f5;
+  box-shadow: 0 12px 50px #00101fcc;
+  border-radius: 20px;
+}
+#oceanMix p {
+  font-size: 14px;
+  line-height: 1.55;
+  color: #cee4ef;
+  margin: 6px 0 15px;
+}
+#oceanMix button {
+  width: 100%;
+  border-radius: 24px;
+  background: var(--sea);
+  color: #032034;
+}
+#oceanMix label {
+  display: block;
+  font-size: 14px;
+  margin-top: 16px;
+}
+#oceanMix span {
+  float: right;
+  color: var(--sea);
+}
+#oceanMix input {
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  accent-color: var(--sea);
+}
+@media (max-width: 359px) {
+  .journey .jbrand {
+    font-size: 18px;
+  }
+  .journey .jtop {
+    padding-inline: 8px;
+  }
+}

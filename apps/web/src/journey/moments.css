@@ -1,0 +1,184 @@
+.journey .momentsOpen {
+  position: absolute;
+  top: 12%;
+  left: calc(var(--edge) + 265px);
+  padding: 0 13px;
+  min-width: 44px;
+  justify-content: center;
+  border: var(--rim);
+  border-radius: 30px;
+  font-size: 14px;
+  color: #d5efff;
+  background: #061f33d9;
+}
+.journey .momentsOpen[data-current="true"] {
+  color: #a0ffe9;
+  border-color: #79ffde88;
+  box-shadow: 0 0 24px #48d5ff47;
+}
+.momentNow {
+  position: absolute;
+  top: calc(12% + 50px);
+  left: var(--edge);
+  white-space: nowrap;
+  color: #bffff3;
+  background: #041724cc;
+  border-radius: 20px;
+  padding: 7px 14px;
+  font-size: 12px;
+  pointer-events: none;
+}
+.momentNow:empty {
+  display: none;
+}
+.swimBar .momentsOpen {
+  position: static;
+  background: none;
+  border: none;
+  padding: 0;
+}
+.swimBar .momentsOpen span {
+  display: none;
+}
+.swimBar .momentNow {
+  top: 52px;
+  left: auto;
+  right: 0;
+}
+.journey .momentsSheet {
+  box-sizing: border-box;
+  width: min(440px, 92vw);
+  max-height: 88dvh;
+  overflow: auto;
+  border: var(--rim);
+  border-radius: 25px;
+  background: linear-gradient(150deg, #0d3947, #061c30 48%, #071229);
+  padding: 22px;
+  color: white;
+  font-size: 15px;
+  pointer-events: auto;
+}
+.momentsSheet::backdrop {
+  background: #010a18b8;
+}
+.momentsSheet .momentsHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.momentsSheet h2 {
+  margin: 0;
+  font:
+    normal 30px Georgia,
+    serif;
+}
+.momentsSheet .momentsHeader button {
+  width: 44px;
+  justify-content: center;
+}
+.momentsSheet p {
+  line-height: 1.55;
+  color: #cee4ef;
+  margin: 6px 0 16px;
+}
+.momentsSheet small {
+  display: block;
+  color: var(--sea);
+  margin-bottom: 14px;
+}
+.journey .momentRow {
+  width: 100%;
+  padding: 15px 3px;
+  text-align: left;
+  border-top: var(--rim);
+  gap: 13px;
+  color: #c7deea;
+  font-size: 13px;
+  line-height: 1.5;
+  font-weight: 500;
+}
+.momentRow strong {
+  display: block;
+  font-size: 16px;
+  color: white;
+}
+.momentRow strong svg {
+  vertical-align: middle;
+  color: var(--sea);
+}
+.momentRow > svg:first-child {
+  width: 46px;
+  height: 46px;
+  padding: 10px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: #13445e;
+  color: #a6eaff;
+  flex: none;
+}
+.momentRow[data-kind="bells"] > svg:first-child {
+  background: #363463;
+  color: #d4cbff;
+}
+.momentRow[data-kind="bloom"] > svg:first-child {
+  background: #085459;
+  color: #85ffde;
+}
+.momentRow > svg:last-child {
+  margin-left: auto;
+  flex: none;
+}
+.journey .endMoment {
+  color: var(--sea);
+}
+@media (max-width: 980px) {
+  .momentsOpen span {
+    display: none;
+  }
+  .journey .momentsOpen {
+    padding: 0;
+  }
+}
+@media (max-width: 719px) {
+  .journey .momentsOpen {
+    top: 60px;
+    left: auto;
+    right: var(--edge);
+  }
+  .momentNow {
+    top: 45%;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .swimBar .momentNow {
+    top: 95px;
+    left: 50%;
+    right: auto;
+  }
+  .journey .momentsSheet {
+    padding: 16px;
+  }
+}
+@media (max-width: 370px) {
+  .swimBar > button {
+    padding: 0 6px;
+  }
+  .swimBar div {
+    padding: 0;
+  }
+  .swimBar {
+    left: 6px;
+    right: 6px;
+  }
+}
+@media (max-height: 540px) {
+  .journey .momentsOpen {
+    top: 54px;
+  }
+  .momentNow {
+    top: auto;
+    bottom: 18%;
+    left: 68%;
+    transform: translateX(-50%);
+  }
+}

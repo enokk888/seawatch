@@ -1,0 +1,631 @@
+import { biomes } from "../../../../packages/science/biomes";
+import { Habitat } from "./Habitat";
+import { Encyclopedia } from "./Encyclopedia";
+import { Journal } from "./Journal";
+import { Diary } from "./diary";
+import { Photography } from "./Photography";
+import type { Shutter } from "./album";
+import { Sound, SoundContext, SoundTrack, useMix } from "./Sound";
+import { flushSync } from "react-dom";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  Box,
+  ArrowDown,
+  ArrowUpRight,
+  Bookmark,
+  ChevronRight,
+  CircleDashed,
+  Compass,
+  Globe2,
+  Layers,
+  Menu,
+  Search,
+  Waves,
+  X,
+  Pause,
+  Play,
+  Fish,
+  Map as MapIcon,
+  Headphones,
+  NotebookPen,
+  Ship,
+} from "lucide-react";
+import type { Row } from "../../../../packages/contracts";
+import type { Release } from "../notebook/capture";
+import { Deep } from "./Deep";
+import { Reef } from "./Reef";
+import { Planet } from "./Planet";
+import { orbit } from "../../../../packages/science/orbit";
+import { Evidence, Gaps } from "./Survey";
+import { Water } from "./Water";
+import { Seafloor, bedDepth } from "./Seafloor";
+import hero from "./hybrid.webp";
+import dive from "./cinematic.webp";
+import "./journey.css";
+
+const scenes = [
+  "ecosystems",
+  ...biomes.map((s) => s.id),
+  "life",
+  "reef",
+  "deep",
+  "world",
+  "depth",
+  "floor",
+  "evidence",
+  "unknown",
+] as const;
+
+function current() {
+  return scenes.find((s) => location.hash === `#${s}`) ?? "life";
+}
+const dock = [
+  ["world", "Explore", Layers],
+  ["life", "Life", Fish],
+  ["depth", "Depth", Waves],
+  ["unknown", "Unknown", CircleDashed],
+] as const;
+
+function Descent({
+  target: survey,
+  pack,
+  row,
+  full,
+}: {
+  target: number;
+  pack: Release;
+  row: Row;
+  full: boolean;
+}) {
+  const bed = bedDepth(pack, row);
+  const [continueDown, extend] = useState(full);
+  const target = continueDown && bed !== null && bed > survey ? bed : survey;
+  const [depth, set] = useState(0);
+  useMix(() => ({ depth }));
+  const atCoral = depth === survey && target > survey;
+  const [playing, play] = useState(
+    () => !matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
+  useEffect(() => {
+    if (!playing) return;
+    if (atCoral) {
+      const hold = setTimeout(() => set(Math.min(survey + 0.01, target)), 2700);
+      return () => clearTimeout(hold);
+    }
+    let last = performance.now();
+    const id = setInterval(() => {
+      const now = performance.now(),
+        delta = Math.min(100, now - last);
+      last = now;
+      if (!document.hidden && !document.querySelector("dialog[open]"))
+        set((d) =>
+          Math.min(
+            d < survey ? survey : target,
+            d + (delta * survey) / (d >= survey ? 13500 : 8500),
+          ),
+        );
+    }, 40);
+    return () => clearInterval(id);
+  }, [playing, target, survey, atCoral]);
+  useEffect(() => {
+    if (depth === target) play(false);
+  }, [depth, target]);
+  const done = depth === target;
+  const below = depth > survey;
+  const next = done && !below && bed !== null && bed > survey;
+  useEffect(() => {
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    const pause = () => play(false);
+    motion.addEventListener("change", pause);
+    return () => motion.removeEventListener("change", pause);
+  }, []);
+  return (
+    <>
+      <Water progress={Math.min(1, depth / survey)} />
+      {below && (
+        <Seafloor
+          pack={pack}
+          row={row}
+          z={depth}
+          opacity={Math.min(
+            1,
+            (depth - survey) / Math.min(35, target - survey),
+          )}
+        />
+      )}
+      <div className="story">
+        <div className="overline">Lacaze-Duthiers Canyon</div>
+        <h1 tabIndex={-1}>
+          {below ? (
+            <>
+              Canyon
+              <br />
+              <em>floor</em>
+            </>
+          ) : (
+            <>
+              Gardens in
+              <br />
+              <em>the dark</em>
+            </>
+          )}
+        </h1>
+        <p>
+          {atCoral
+            ? `Coral recorded at ${survey} m. The mapped floor lies deeper, at ${bed} m.`
+            : below
+              ? `GEBCO places the seabed at ${bed} m in this grid cell. The coral survey recorded ${survey} m.`
+              : done
+                ? "At the survey depth. See what the team recorded here."
+                : "Follow the descent to a cold-water coral sighting."}
+        </p>
+        <div className="depthLine">
+          <button
+            type="button"
+            aria-label={
+              playing
+                ? "Pause descent"
+                : done
+                  ? "Replay descent"
+                  : "Resume descent"
+            }
+            onClick={() => {
+              if (done) set(0);
+              play(!playing);
+            }}
+          >
+            {playing ? <Pause /> : <Play />}
+          </button>
+          <output aria-live="off">{done ? target : Math.floor(depth)} m</output>
+          <span> / {target} m</span>
+        </div>
+        <input
+          aria-label="Illustrative depth in metres"
+          type="range"
+          min={0}
+          max={target}
+          step="any"
+          value={done ? target : Math.floor(depth)}
+          onChange={(e) => {
+            play(false);
+            set(+e.target.value);
+          }}
+        />
+        <div className="storyActions">
+          {!done && (
+            <button
+              type="button"
+              className="mint"
+              onClick={() => {
+                play(false);
+                set(target);
+              }}
+            >
+              Skip to {target} m <ArrowDown />
+            </button>
+          )}
+          {next && (
+            <button
+              type="button"
+              className="mint"
+              onClick={() => {
+                extend(true);
+                set(Math.min(survey + 0.01, bed));
+                play(true);
+              }}
+            >
+              Floor · {bed} m <ArrowDown />
+            </button>
+          )}
+          <a className={done && !next ? "mint" : ""} href="#evidence">
+            View evidence <ArrowUpRight />
+          </a>
+        </div>
+        {done && (
+          <>
+            <a href="#reef" className="reefEntry">
+              <Box />
+              Explore in 3D
+            </a>
+            <a href="#deep" className="deepEntry">
+              <ArrowDown />
+              Deep descent
+            </a>
+          </>
+        )}
+      </div>
+    </>
+  );
+}
+
+function Directory({
+  guide,
+  pack,
+  row,
+  search,
+  close,
+}: {
+  pack: Release;
+  row: Row;
+  guide: (kind: string) => void;
+  search: boolean;
+  close: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [query, filter] = useState("");
+  useEffect(() => {
+    ref.current?.showModal();
+    if (search) ref.current?.querySelector("input")?.focus();
+  }, [search]);
+  const atlas = `?release=${pack.revision}`;
+  const links = [
+    [
+      "Ocean ecosystems",
+      "Five illustrated dives around Earth",
+      "#ecosystems",
+      Globe2,
+    ],
+    ["Gulf of Lion", "Lacaze-Duthiers Canyon · Coral", "#life", Fish],
+    [
+      "Canyon survey",
+      `${row.cruise} · ${row.dive} · ${row.description}`,
+      "#evidence",
+      Bookmark,
+    ],
+    ["Deep descent", "Canyon walls and survey limits", "#deep", ArrowDown],
+    ["Explore in 3D", "Coral, hake and squid", "#reef", Box],
+    ["Ocean globe", "Explore the world", "#world", Globe2],
+    ["Survey gaps", "What remains unknown?", "#unknown", CircleDashed],
+    ["Research atlas", "Observations, filters and sources", atlas, MapIcon],
+    [
+      "Regional field guide",
+      "Species and habitats · Gulf of Lion",
+      "?explore=lion",
+      Fish,
+    ],
+    ["Monterey Bay", "Pacific field guide", "?explore=monterey", Compass],
+    [
+      "Ocean terrain",
+      "Undersea places and bathymetry",
+      "?explore=world",
+      Layers,
+    ],
+    [
+      "Dive lab",
+      "Water profiles and sections",
+      `?view=dive&release=${pack.revision}`,
+      Waves,
+    ],
+    [
+      "Expedition log",
+      "CALADU",
+      `?view=expedition&release=${pack.revision}`,
+      Ship,
+    ],
+    ["Ocean sounds", "Listen to recordings", "?view=sound", Headphones],
+    ["Notebook", "Private investigations", "?view=notebook", NotebookPen],
+  ] as const;
+  const showGuide = "ocean encyclopedia field guide creatures".includes(
+    query.trim().toLowerCase(),
+  );
+  const results = links.filter(([title, desc]) =>
+    `${title} ${desc}`.toLowerCase().includes(query.trim().toLowerCase()),
+  );
+  return (
+    <dialog
+      className="directory"
+      aria-label="Destinations"
+      ref={ref}
+      onClose={close}
+    >
+      <div>
+        <h2>Explore SeaWatch</h2>
+        <button
+          type="button"
+          aria-label="Close destinations"
+          onClick={() => ref.current?.close()}
+        >
+          <X />
+        </button>
+      </div>
+      <input
+        type="search"
+        aria-label="Search destinations"
+        placeholder="Find a destination or tool"
+        value={query}
+        onChange={(e) => filter(e.target.value)}
+      />
+      {showGuide && (
+        <button
+          type="button"
+          className="ecoEntry"
+          onClick={() => {
+            ref.current?.close();
+            guide("all");
+          }}
+        >
+          <Fish />
+          <span>
+            Ocean encyclopedia
+            <small>Illustrations, observations and discoveries</small>
+          </span>
+          <ChevronRight />
+        </button>
+      )}
+      {!results.length && !showGuide && (
+        <p>No destinations found. Try “coral” or “atlas”.</p>
+      )}
+      {results.map(([title, desc, url, Icon]) => (
+        <a href={url} key={title} onClick={() => ref.current?.close()}>
+          <Icon />
+          <span>
+            {title}
+            <small>{desc}</small>
+          </span>
+          <ChevronRight />
+        </a>
+      ))}
+    </dialog>
+  );
+}
+
+export function Journey({ pack }: { pack: Release }) {
+  const [track] = useState(() => new SoundTrack());
+  return (
+    <SoundContext.Provider value={track}>
+      <Chapters pack={pack} />
+    </SoundContext.Provider>
+  );
+}
+function Chapters({ pack }: { pack: Release }) {
+  const shutter = useRef<Shutter["current"]>(null);
+  const [center, move] = useState(orbit);
+  const [scene, go] = useState(current);
+  const diary = useMemo(
+    () => new Diary(pack.revision, pack.synthetic),
+    [scene, pack.revision, pack.synthetic],
+  );
+  const [profile, guide] = useState<string>();
+  const [panel, show] = useState<"search" | "menu">();
+  const [artError, fail] = useState(false);
+  const root = useRef<HTMLElement>(null);
+  const row = pack.rows.find(
+    (r) =>
+      r.status === "positive" &&
+      r.depth !== null &&
+      r.depth > 0 &&
+      r.flags[0] === "1",
+  );
+  useEffect(() => {
+    const url = new URL(location.href);
+    url.searchParams.set("view", "journey");
+    url.searchParams.set("release", pack.revision);
+    history.replaceState(history.state, "", url);
+    function change() {
+      const update = () => {
+        flushSync(() => {
+          guide(undefined);
+          go(current());
+          show(undefined);
+        });
+        root.current?.querySelector("h1")?.focus({ preventScroll: true });
+      };
+      if (
+        document.startViewTransition &&
+        !matchMedia("(prefers-reduced-motion: reduce)").matches
+      ) {
+        document.startViewTransition(update);
+      } else update();
+    }
+    window.addEventListener("hashchange", change);
+    return () => window.removeEventListener("hashchange", change);
+  }, [pack.revision]);
+  useEffect(() => {
+    const target = biomes.find((b) => b.id === scene);
+    if (target) move({ lon: target.lon, lat: target.lat, zoom: 0.44 });
+  }, [scene]);
+  if (!row?.depth)
+    return (
+      <main className="loading">
+        <h1>No matching coral dive in this release</h1>
+        <a href={`?release=${pack.revision}`}>Open the survey atlas</a>
+      </main>
+    );
+  const date = new Date(row.date).toLocaleDateString("en-GB", {
+    dateStyle: "medium",
+    timeZone: "UTC",
+  });
+  const site = biomes.find((b) => b.id === scene);
+  const life = scene === "life",
+    world = scene === "world" || scene === "ecosystems",
+    depth = scene === "depth" || scene === "floor";
+  return (
+    <main
+      className={`journey j-${depth ? "depth" : world ? "world" : site ? "reef" : scene}`}
+      ref={root}
+    >
+      <div className="jtop">
+        <a href="#world" className="jbrand">
+          <Waves />
+          SeaWatch
+        </a>
+        <div className="crumb">
+          <a href="#world">
+            <Globe2 />
+            World
+          </a>
+          {site ? (
+            <span> / {site.region}</span>
+          ) : (
+            !world && (
+              <>
+                <ChevronRight />
+                Mediterranean
+                <ChevronRight />
+                <a href="#life">Gulf of Lion</a>
+              </>
+            )
+          )}
+        </div>
+        <div className="tools">
+          <Journal guide={guide} diary={diary} key={`journal${scene}`} />
+          <Photography
+            chapter={diary.id}
+            key={scene}
+            shutter={shutter}
+            enabled={!!site || scene === "reef" || scene === "deep"}
+            synthetic={pack.synthetic}
+            revision={pack.revision}
+          />
+          <Sound scene={scene} />
+          <button
+            type="button"
+            aria-label="Search destinations"
+            onClick={() => show("search")}
+          >
+            <Search />
+          </button>
+          <a href="?view=notebook" aria-label="Open notebook">
+            <Bookmark />
+          </a>
+          <button type="button" aria-label="Menu" onClick={() => show("menu")}>
+            <Menu />
+          </button>
+        </div>
+      </div>
+      {pack.synthetic ? (
+        <span className="jnotice">Synthetic demo data</span>
+      ) : pack.latest !== pack.revision ? (
+        <a className="jnotice" href="/">
+          Pinned survey · Open latest
+        </a>
+      ) : null}
+      <div key={scene} className="chapter">
+        {(life || depth) && (
+          <>
+            <img
+              alt=""
+              className="backdrop"
+              src={life ? hero : dive}
+              onError={() => fail(true)}
+              onLoad={() => fail(false)}
+            />
+            <div className="vignette" />
+          </>
+        )}
+        {life && (
+          <>
+            <div className="story">
+              <div className="overline">Lacaze-Duthiers Canyon</div>
+              <h1 tabIndex={-1}>
+                Cold-water
+                <br />
+                coral
+              </h1>
+              <em>
+                {pack.synthetic ? "Practice observation" : "Madrepora oculata"}
+              </em>
+              <p>Recorded on {date}</p>
+              <div className="storyActions">
+                <a className="mint" href="#depth">
+                  Dive here <ArrowDown />
+                </a>
+                <a href="#evidence">
+                  View evidence <ArrowUpRight />
+                </a>
+              </div>
+              <a href="#reef" className="reefEntry">
+                <Box />
+                Explore in 3D
+              </a>
+              <a href="#deep" className="deepEntry">
+                <ArrowDown />
+                Deep descent
+              </a>
+            </div>
+            <a className="jpin" href="#evidence">
+              <span />
+              Coral detected <b>·</b> {row.depth} m
+            </a>
+          </>
+        )}
+        {depth && (
+          <Descent
+            target={row.depth}
+            row={row}
+            pack={pack}
+            full={scene === "floor"}
+          />
+        )}
+        {scene === "deep" && (
+          <Deep diary={diary} pack={pack} row={row} shutter={shutter} />
+        )}
+        {scene === "reef" && (
+          <Reef
+            guide={guide}
+            diary={diary}
+            pack={pack}
+            row={row}
+            shutter={shutter}
+          />
+        )}
+        {site && <Habitat site={site} diary={diary} shutter={shutter} />}
+        {world && (
+          <Planet
+            expeditions={scene === "ecosystems"}
+            pack={pack}
+            row={row}
+            camera={center}
+            move={move}
+          />
+        )}
+        {scene === "evidence" && <Evidence pack={pack} anchor={row} />}
+        {scene === "unknown" && <Gaps pack={pack} anchor={row} />}
+      </div>
+      {!site &&
+        scene !== "ecosystems" &&
+        scene !== "reef" &&
+        scene !== "deep" && (
+          <nav className="jdock" aria-label="Journey">
+            {dock.map(([key, title, Icon]) => (
+              <a
+                key={key}
+                href={`#${key}`}
+                aria-current={
+                  (scene === "evidence" ? "life" : depth ? "depth" : scene) ===
+                  key
+                    ? "page"
+                    : undefined
+                }
+              >
+                <Icon />
+                {title}
+              </a>
+            ))}
+          </nav>
+        )}
+      {(life || depth) && (
+        <span className="artLabel">
+          {artError ? "Illustration unavailable" : "Illustrative scene"}
+        </span>
+      )}
+      {profile && (
+        <Encyclopedia
+          initial={profile}
+          diary={diary}
+          synthetic={pack.synthetic}
+          close={() => guide(undefined)}
+        />
+      )}
+      {panel && (
+        <Directory
+          guide={guide}
+          pack={pack}
+          row={row}
+          search={panel === "search"}
+          close={() => show(undefined)}
+        />
+      )}
+    </main>
+  );
+}

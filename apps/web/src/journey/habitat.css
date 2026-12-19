@@ -1,0 +1,437 @@
+.journey .allSeas,
+.journey .passport > a:first-child {
+  color: var(--sea);
+  font-size: 15px;
+}
+.passport {
+  position: absolute;
+  z-index: 2;
+  left: var(--edge);
+  top: 50%;
+  transform: translateY(-46%);
+  width: min(36vw, 410px);
+  max-height: calc(100dvh - 116px);
+  overflow: auto;
+  padding-right: 6px;
+  scrollbar-width: thin;
+}
+.j-world .passport h1 {
+  font-size: clamp(34px, 4.2vw, 64px);
+  margin: 7px 0 20px;
+}
+.passList {
+  display: grid;
+  gap: 6px;
+}
+.passList button {
+  width: 100%;
+  text-align: left;
+  background: #032033cd;
+  border: var(--rim);
+  border-radius: 16px;
+  padding: 8px 16px;
+}
+.passList button[aria-pressed="true"] {
+  background: #194954;
+  border-color: var(--sea);
+}
+.passList svg:last-child {
+  margin-left: auto;
+}
+.passList small,
+.passport > small {
+  display: block;
+  color: #b9dbe8;
+  font-size: 12px;
+  font-weight: 450;
+  margin-top: 3px;
+}
+.passport .mint {
+  margin: 14px 0 6px;
+}
+.journey .ecoPin:before {
+  background: #72ffce;
+  box-shadow:
+    0 0 0 12px #61ffab30,
+    0 0 25px #84ffdb;
+}
+.habitat,
+.habitatWater,
+.habitatShade {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.habitatWater {
+  touch-action: none;
+  cursor: grab;
+}
+.habitatShade {
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, #00121de0, transparent 52%),
+    linear-gradient(transparent 77%, #00101ca8);
+}
+.toEarth,
+.toNext,
+.diveText,
+.divePad,
+.diveBase {
+  position: absolute;
+}
+.toEarth,
+.toNext {
+  top: 12%;
+  text-shadow: 0 2px 6px #001627;
+  font-size: 14px;
+}
+.toEarth,
+.diveText {
+  left: var(--edge);
+}
+.toNext,
+.divePad {
+  right: var(--edge);
+}
+.diveText {
+  width: min(34vw, 470px);
+  top: 51%;
+  transform: translateY(-50%);
+  text-shadow: 0 1px 14px #02142077;
+  pointer-events: none;
+}
+.diveText button {
+  pointer-events: auto;
+}
+.journey .diveText h1 {
+  font-size: clamp(43px, min(6vw, 11vh), 112px);
+  margin: 0.2em 0 0.36em;
+  overflow-wrap: break-word;
+}
+.diveText h2 {
+  font-size: 1.16em;
+  margin: 0;
+  font-weight: 660;
+}
+.diveText p {
+  line-height: 1.5;
+  margin: 8px 0 20px;
+  max-width: 34ch;
+  color: #ddf6ff;
+}
+.divePad,
+.stations {
+  display: flex;
+  align-items: center;
+  padding: 4px;
+  background: #011727c9;
+  backdrop-filter: blur(15px);
+  border: var(--rim);
+  border-radius: 40px;
+  width: fit-content;
+}
+.divePad {
+  flex-direction: column;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.journey .divePad button,
+.journey .stations button {
+  justify-content: center;
+  border-radius: 100%;
+  width: 44px;
+  font-size: 14px;
+}
+.stations button:disabled {
+  opacity: 0.34;
+}
+.journey .stations button[aria-pressed="true"] {
+  background: var(--sea);
+  color: #001929;
+}
+.divePad button[aria-pressed="true"] {
+  color: var(--sea);
+  background: #144855;
+}
+.diveBase {
+  bottom: 2.5%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  left: var(--edge);
+  right: var(--edge);
+  font-size: 13px;
+}
+.habitat a {
+  font-size: 14px;
+}
+.diveBase a {
+  font-size: inherit;
+  color: #c5f8ee;
+}
+@media (max-width: 760px) and (min-height: 501px) {
+  .habitatShade {
+    background: linear-gradient(transparent 39%, #011427e8 78%, #011423 100%);
+  }
+  .toEarth,
+  .toNext {
+    top: 63px;
+    font-size: 12px;
+  }
+  .diveText {
+    width: calc(100% - var(--edge) * 2);
+    top: auto;
+    bottom: 62px;
+    transform: none;
+  }
+  .journey .diveText h1 {
+    font-size: clamp(27px, 5.2dvh, 46px);
+    margin: 0.13em 0 0.25em;
+  }
+  .diveText p {
+    margin: 6px 0 12px;
+    max-width: none;
+    font-size: 13px;
+  }
+  .divePad {
+    right: 6px;
+    top: 34%;
+    padding: 0;
+  }
+  .diveBase {
+    font-size: 10px;
+    bottom: 7px;
+  }
+  .diveBase a {
+    gap: 0;
+  }
+  .passport {
+    top: auto;
+    bottom: 12px;
+    transform: none;
+    width: calc(100% - var(--edge) * 2);
+    max-height: 53dvh;
+    padding: 0;
+  }
+  .j-world .passport h1 {
+    font-size: 28px;
+    margin: 2px 0 9px;
+  }
+  .passList {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .passList button {
+    font-size: 12px;
+    padding: 5px 8px;
+    line-height: 1.15;
+    border-radius: 11px;
+  }
+  .passList button svg {
+    flex-shrink: 0;
+  }
+  .passList button svg:last-child {
+    display: none;
+  }
+  .passList small,
+  .passport > small {
+    font-size: 10px;
+  }
+  .passport .mint {
+    margin: 6px 0 0;
+  }
+  .passport > a:first-child {
+    position: static;
+  }
+  .journey .allSeas {
+    font-size: 13px;
+  }
+}
+@media (max-height: 650px) {
+  .diveText .overline {
+    display: none;
+  }
+  .diveText p {
+    font-size: 12px;
+    line-height: 1.27;
+    margin: 4px 0 9px;
+  }
+  .toEarth,
+  .toNext {
+    top: 52px;
+  }
+  .divePad {
+    top: 43%;
+  }
+  .passport > small {
+    display: none;
+  }
+}
+@media (max-height: 500px) {
+  .journey .diveText h1 {
+    font-size: 27px;
+  }
+  .diveText {
+    top: 54%;
+    width: 40vw;
+  }
+  .diveText p {
+    display: none;
+  }
+  .divePad {
+    top: 55%;
+  }
+  .diveBase {
+    font-size: 10px;
+    bottom: 0;
+  }
+  .toNext,
+  .toEarth {
+    top: 44px;
+  }
+  .passport {
+    max-height: calc(100dvh - 90px);
+  }
+}
+.routeControls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.journey .routeControls .mint {
+  font-size: 14px;
+  padding: 0 16px;
+  min-height: 46px;
+}
+.openWater .swimInfo strong {
+  font-size: clamp(28px, 4vw, 48px);
+}
+.openWater .swimInfo {
+  text-shadow:
+    0 2px 6px #001729,
+    0 1px 14px #001729;
+}
+@media (max-width: 440px), (max-height: 500px) {
+  .journey .routeControls .mint {
+    font-size: 12px;
+    padding: 0 10px;
+  }
+  .routeControls {
+    gap: 5px;
+  }
+  .journey .stations button {
+    width: 36px;
+  }
+}
+@media (max-width: 719px) and (orientation: portrait) {
+  .openWater .swimBar {
+    top: 68px;
+  }
+  .openWater .swimInfo {
+    bottom: 152px;
+  }
+}
+@media (max-width: 440px) and (min-height: 501px) {
+  .journey .diveText h1,
+  .diveText h2 {
+    max-width: calc(100% - 40px);
+  }
+  .journey .diveText h1 {
+    font-size: clamp(23px, 6.6vw, 29px);
+  }
+  .divePad {
+    top: max(215px, 30%);
+  }
+  .journey .stations button {
+    width: clamp(32px, 9vw, 40px);
+  }
+}
+.watchRow {
+  position: absolute;
+  top: calc(max(92px, 12%) + 54px);
+  left: var(--edge);
+  right: var(--edge);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+.journey .watchRow button {
+  padding: 0 14px;
+  font-size: 13px;
+  border-radius: 26px;
+  background: #041e2fdb;
+  border: var(--rim);
+  color: var(--sea);
+}
+.nightReturns {
+  display: grid;
+  text-align: center;
+  gap: 4px;
+  background: #041e2fc7;
+  border: var(--rim);
+  border-radius: 22px;
+  padding: 9px 5px 5px;
+}
+.nightReturns button {
+  justify-content: center;
+}
+.nightReturns small {
+  font-size: 12px;
+  margin: 0 6px;
+}
+@media (max-width: 719px) and (orientation: portrait) {
+  .watchRow {
+    top: 120px;
+  }
+  .openWater .swimInfo small {
+    font-size: 10px;
+    letter-spacing: 0.07em;
+  }
+}
+@media (max-height: 540px) {
+  .watchRow {
+    top: 104px;
+  }
+  .nightReturns {
+    display: flex;
+    align-items: center;
+    padding: 2px;
+  }
+  .nightReturns small {
+    display: none;
+  }
+}
+.swimTrips {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+.migrationInfo .swimActions button:not(.mint) {
+  padding: 0 12px;
+  border-radius: 26px;
+  background: #041e2fdb;
+  border: var(--rim);
+}
+@media (max-width: 440px) {
+  .journey .swimTrips button {
+    padding: 0 10px;
+    font-size: 12px;
+  }
+  .migrationInfo {
+    font-size: 11px;
+    padding: 0 10px;
+  }
+}
+@media (max-height: 540px) {
+  .swimTrips {
+    display: flex;
+  }
+  .migrationInfo .swimActions {
+    gap: 4px;
+  }
+  .openWater .migrationInfo strong {
+    font-size: 24px;
+  }
+}

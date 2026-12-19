@@ -1,0 +1,72 @@
+"""Bundle the locally verified Vite build, leaving caches and raw files behind."""
+import gzip
+import hashlib
+import json
+from pathlib import Path
+import re
+from zipfile import ZIP_DEFLATED, ZipFile
+
+DIST = Path("apps/web/dist")
+OUT = Path("output/seawatch-preview.zip")
+
+
+def bundle():
+    files = {DIST / "notebook-worker.js", DIST / "index.html", *DIST.joinpath("assets").glob("*")}
+
+    def read(path):
+        files.add(path)
+        return json.loads(path.read_bytes())
+
+    def checked(folder, name, compressed=False):
+        if not re.fullmatch(r"[a-f0-9]{64}\.(bin|json|jpg|png|wav)", name):
+            raise ValueError(f"Unexpected asset name {name}")
+        path = folder / name
+        payload = path.read_bytes()
+        if compressed:
+            payload = gzip.decompress(payload)
+        if hashlib.sha256(payload).hexdigest() != path.stem:
+            raise ValueError(f"Bad digest {name}")
+        files.add(path)
+        return path
+
+    latest = read(DIST / "latest.json")
+    if latest["synthetic"]:
+        raise ValueError("Build the real preview first")
+    checked(DIST, latest["revision"] + ".bin", True)
+    for path in DIST.glob("*.bin"):
+        checked(DIST, path.name, True)
+
+    dive = DIST / "dive"
+    water = read(dive / "latest.json")
+    checked(dive, water + ".json")
+    life = DIST / "life"
+    guide = read(checked(life, read(life / "latest.json")["file"]))
+    checked(life, guide["grids"])
+    for name in guide["world"].values():
+        checked(life, name)
+    for name in guide["regions"].values():
+        checked(life, name)
+    for name in guide["images"].values():
+        checked(life, name)
+
+    sound = DIST / "sound"
+    index = read(checked(sound, read(sound / "latest.json")["file"]))
+    if index["synthetic"]:
+        raise ValueError("Build the real sound release")
+    checked(sound, index["coast"])
+    for station in index["stations"]:
+        if station["clip"]:
+            checked(sound, station["clip"]["wav"])
+            checked(sound, station["clip"]["spectrum"])
+
+    OUT.parent.mkdir(exist_ok=True)
+    tmp = OUT.with_suffix(".tmp")
+    with ZipFile(tmp, "w", ZIP_DEFLATED) as archive:
+        for path in sorted(files):
+            archive.write(path, path.relative_to(DIST))
+    tmp.replace(OUT)
+    print(OUT, len(files), "files", OUT.stat().st_size, "bytes")
+
+
+if __name__ == "__main__":
+    bundle()

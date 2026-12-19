@@ -1,0 +1,553 @@
+// Exercise the packaged files in isolation. Change only the disposable pointer.
+import { chromium, expect } from "@playwright/test";
+import {
+  mkdtemp,
+  readFile,
+  writeFile,
+  rename,
+  rm,
+  readdir,
+} from "node:fs/promises";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { execFileSync } from "node:child_process";
+import { preview } from "vite";
+
+const dir = await mkdtemp(join(tmpdir(), "seawatch-"));
+let browser, server;
+try {
+  execFileSync("python3", [
+    "-m",
+    "zipfile",
+    "-e",
+    "output/seawatch-preview.zip",
+    dir,
+  ]);
+  server = await preview({
+    configFile: false,
+    build: { outDir: dir },
+    preview: { host: "127.0.0.1", port: 4192, strictPort: true },
+  });
+  browser = await chromium.launch();
+  const context = await browser.newContext({ hasTouch: true });
+  const page = await context.newPage();
+  const base = "http://127.0.0.1:4192/";
+  const shaderErrors = [];
+  page.on("console", (message) => {
+    if (/shader error|VALIDATE_STATUS.*false/i.test(message.text()))
+      shaderErrors.push(message.text());
+  });
+  const external = [];
+  await page.route("**/*", (route) => {
+    const url = route.request().url();
+    if (url.startsWith(base)) return route.continue();
+    external.push(url);
+    return route.abort();
+  });
+  const pointer = join(dir, "latest.json");
+  const current = JSON.parse(await readFile(pointer, "utf8"));
+  const revisions = (await readdir(dir))
+    .filter((n) => n.endsWith(".bin"))
+    .map((n) => n.slice(0, -4));
+  const switchTo = async (revision) => {
+    await writeFile(pointer + ".tmp", JSON.stringify({ ...current, revision }));
+    await rename(pointer + ".tmp", pointer);
+    await page.goto(base + "?view=atlas");
+    await expect(page.locator(".stats strong").first()).toHaveText("38,921");
+    await expect(page).toHaveURL(new RegExp("release=" + revision));
+    console.log("Verified", revision);
+  };
+  await switchTo(current.revision);
+  const pinned = page.url();
+  await page.goto(base);
+  await expect(page.getByText("Madrepora oculata")).toBeVisible();
+  await expect(page.locator(".jpin")).toContainText("258 m");
+  await expect
+    .poll(() => page.locator(".backdrop").evaluate((img) => img.naturalWidth))
+    .toBeGreaterThan(0);
+  const speaker = page.getByRole("button", { name: "Ocean sound" });
+  await speaker.click();
+  await page.getByRole("button", { name: "Play sound" }).click();
+  await expect(page.getByRole("button", { name: "Mute sound" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.getByRole("link", { name: "Explore", exact: true }).click();
+  await page.getByRole("button", { name: "Gulf of Lion", exact: true }).click();
+  await page.getByRole("button", { name: "Gulf", exact: true }).click();
+  await expect(page.getByLabel("Flight progress")).toHaveValue("620");
+  await page.getByRole("button", { name: "Canyon", exact: true }).click();
+  await expect(page.getByText("Coral · 258 m")).toBeVisible();
+  await page.getByRole("link", { name: "Skip flight" }).click();
+  await page.getByRole("link", { name: "Dive here" }).click();
+  await page.getByLabel("Illustrative depth in metres").press("End");
+  await expect(page.locator("output")).toHaveText("258 m");
+  await expect
+    .poll(() => page.locator(".backdrop").evaluate((img) => img.naturalWidth))
+    .toBeGreaterThan(0);
+  await page.getByRole("button", { name: /Floor · 326 m/ }).click();
+  await page.getByLabel("Illustrative depth in metres").press("End");
+  await expect(page.locator("output")).toHaveText("326 m");
+  await speaker.click();
+  await page.getByRole("button", { name: "Mute sound" }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByText(/GEBCO places the seabed/)).toContainText(
+    "survey recorded 258 m",
+  );
+  await page.getByRole("link", { name: "View evidence" }).click();
+  await expect(page.locator(".sheet")).toContainText("ACH_P02");
+  await page.getByRole("button", { name: "Zoom in on survey" }).click();
+  await page.getByRole("button", { name: "Next observation" }).click();
+  await expect(page.locator(".sheet")).toContainText("304 m");
+  await page.getByRole("checkbox", { name: /Recorded depths only/ }).uncheck();
+  await page.getByLabel("Observation in dive").press("End");
+  await expect(page.locator(".sheet")).toContainText("Unrecorded");
+  await page.getByRole("link", { name: "Unknown", exact: true }).click();
+  await expect(page.locator(".gapRead")).toContainText("945 survey records");
+  await page.goBack();
+  await expect(page.locator(".sheet")).toContainText("Unrecorded");
+  console.log(
+    "Verified journey, globe, descent, depth gaps, evidence and coverage",
+  );
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(base + "#ecosystems");
+  for (const [region, stop] of [
+    ["Maldives", "Channel of gold"],
+    ["Monterey Bay", "Holdfast reef"],
+    ["Baffin Bay", "Breathing room"],
+    ["East Pacific Rise", "Mineral towers"],
+    ["North Pacific", "Midnight bloom"],
+  ]) {
+    await page.locator(".passList button").filter({ hasText: region }).tap();
+    await page.getByRole("link", { name: "Dive in · " + region }).tap();
+    const next = page.getByRole("button", { name: "Next stop" });
+    await expect(next).toBeVisible({ timeout: 15000 });
+    await next.tap();
+    await next.tap();
+    await expect(page.locator(".diveText h2")).toHaveText(stop);
+    await page.getByRole("button", { name: "Take photo" }).tap();
+    await expect(page.locator(".photoNotes h2")).toHaveText(stop);
+    await page.getByRole("button", { name: "Close photography" }).tap();
+    await page.getByRole("link", { name: "Ecosystems", exact: true }).tap();
+  }
+  console.log("Verified five illustrated habitat routes and camera stops");
+  await page.goto(base + "#deep");
+  await expect(page.locator(".deepStory h1")).toHaveText("White branches");
+  await page.getByRole("button", { name: "Take photo" }).tap();
+  await expect(page.locator(".photoNotes h2")).toHaveText("White branches");
+  await page.getByRole("button", { name: "Close photography" }).tap();
+  for (const [depth, title, id, review] of [
+    [355, "Living wall", 212, false],
+    [421, "Solitary cups", 1236, true],
+    [506, "An empty shell", 1221, true],
+    [636, "One last colony", 1453, false],
+  ]) {
+    await page.getByRole("button", { name: "Descend", exact: true }).tap();
+    await page.getByRole("button", { name: "Find signal" }).tap();
+    await expect(page.locator(".deepStory h1")).toHaveText(title);
+    await expect(page.locator(".deepStory output")).toHaveText(depth + " m");
+    await expect(page.locator(".deepStory small")).toContainText(
+      review ? "Needs review" : "Coral detected",
+    );
+    await expect(
+      page.getByRole("link", { name: "View record" }),
+    ).toHaveAttribute("href", new RegExp("id=" + id + "&"));
+  }
+  await page.getByRole("button", { name: "Descend", exact: true }).tap();
+  await expect(page.locator(".deepStory h1")).toHaveText("Beyond the survey");
+  await expect(page.locator(".deepStory output")).toHaveText("705 m");
+  await page.getByRole("button", { name: "Expedition journal" }).tap();
+  await expect(page.locator(".logRoute")).toContainText("Deepest stop · 705 m");
+  await expect(page.locator(".logItem")).toHaveCount(6);
+  await expect(page.locator(".logTrail")).toContainText("Living wall");
+  await page.getByRole("button", { name: "Close journal" }).tap();
+  await page.getByRole("link", { name: "Check square" }).tap();
+  await expect(page).toHaveURL(/cell=1073(?:,|%2C)9414/);
+  await page.getByRole("button", { name: /Compare cells ·/ }).tap();
+  await expect(
+    page.getByText("No records in this release for this cell"),
+  ).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  console.log("Verified deep descent, review records and empty 500 m cell");
+  await page.goto(base + "#reef");
+  await page.getByRole("button", { name: "Look closer" }).tap();
+  await expect(page.locator(".reefCopy")).toContainText("2008-11-06");
+  for (const [name, depth, species] of [
+    ["Hake", "160–200 m", "Merluccius merluccius"],
+    ["Squid", "86 m", "Loligo vulgaris"],
+  ]) {
+    await page.getByRole("button", { name }).tap();
+    await expect(page.locator(".reefCopy")).toContainText(depth);
+    if (name === "Squid") {
+      const lamp = page.getByRole("button", { name: "Dive light" });
+      await lamp.press("Enter");
+      await expect(page.locator(".reefCopy")).toContainText(
+        "turning the light back on",
+      );
+      await lamp.press("Enter");
+      await expect(page.locator(".reefCopy")).toContainText("hold still");
+    }
+    await page.getByRole("button", { name: "Look closer" }).tap();
+    await expect(page.locator(".reefMarker")).toHaveCSS("opacity", "1");
+    if (name === "Squid") {
+      await page
+        .getByRole("button", { name: "Open encyclopedia · Loligo vulgaris" })
+        .tap();
+      const guide = page.locator(".eco");
+      await expect(guide.locator(".ecoCoord")).toContainText("Cell 1 of");
+      await expect(guide.locator(".ecoTag")).toContainText("Discovered");
+      await expect(guide.locator(".ecoRegion")).toContainText("Lamarck");
+      await guide.getByRole("button", { name: "Next cell" }).press("Enter");
+      await expect(guide.locator(".ecoCoord")).toContainText("Cell 2 of");
+      await guide.getByRole("button", { name: "Close encyclopedia" }).tap();
+    }
+    const record = page.getByRole("link", { name: "View record" });
+    const link = new URL(await record.getAttribute("href"), base);
+    await expect(link.searchParams.get("snapshot")).toMatch(/^[a-f0-9]{64}$/);
+    await record.tap();
+    await expect(page.locator("h3 em")).toHaveText(species);
+    await expect(page.locator(".life")).toContainText(
+      link.searchParams.get("record"),
+    );
+    await page.goto(base + "#reef");
+  }
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  const swimButton = (name) => page.getByRole("button", { name, exact: true });
+  await swimButton("Dive moments").tap();
+  const moments = page.getByRole("dialog", { name: "Dive moments" });
+  await expect(moments).toContainText("Still previews");
+  await swimButton("Preview Passing shadow").tap();
+  await expect(page.locator(".momentNow")).toContainText("Passing shadow");
+  await swimButton("Dive moments").tap();
+  await expect(moments).toContainText("0 of 3 appeared");
+  await swimButton("Preview Glass bells").tap();
+  await expect(page.locator(".momentNow")).toContainText("Glass bells");
+  await swimButton("Free swim").tap();
+  await expect(page.locator(".momentNow")).toBeEmpty();
+  await swimButton("Dive moments").press("Enter");
+  await swimButton("Preview Blue tide").press("Enter");
+  await expect(page.locator(".momentNow")).toContainText("Blue tide");
+  await swimButton("Take photo").tap();
+  await expect(page.locator(".photoMoment")).toContainText("Moment preview");
+  await swimButton("Save to album").tap();
+  await expect(page.locator(".photoRoom")).toBeHidden();
+  await swimButton("Expedition album").tap();
+  await expect(page.locator(".photoShelf button")).toHaveCount(1);
+  await swimButton("Close photography").tap();
+  await swimButton("Dive moments").tap();
+  await swimButton("Clear scene").tap();
+  await expect(page.locator(".momentNow")).toBeEmpty();
+  await swimButton("Guide me").tap();
+  for (const species of [
+    "Cold-water coral",
+    "European hake",
+    "European squid",
+  ]) {
+    await expect(page.locator(".swimInfo strong")).toHaveText(species);
+    if (species !== "European squid") await swimButton("Next signal").tap();
+  }
+  await expect(page.locator(".swimInfo")).toContainText("3 / 3 discovered");
+  await swimButton("Inspect").tap();
+  await expect(page.locator(".reefMarker")).toHaveCSS("opacity", "1");
+  await swimButton("Resume swim").tap();
+  await expect(page.locator(".swimInfo strong")).toHaveText("European squid");
+  await swimButton("Meadow").tap();
+  await swimButton("Guide me").tap();
+  for (const name of ["Salema", "Rainbow wrasse", "Neptune grass"]) {
+    await expect(page.locator(".swimInfo strong")).toHaveText(name);
+    if (name !== "Neptune grass") await swimButton("Next signal").tap();
+  }
+  await expect(page.locator(".swimInfo")).toContainText("3 / 3 discovered");
+  await swimButton("Inspect").tap();
+  await expect(page.locator(".reefMarker")).toHaveCSS("opacity", "1");
+  await expect(page.getByRole("link", { name: /Sea sparkle/ })).toHaveCount(0);
+  const links = [];
+  for (const [name, species, depth] of [
+    ["Grass", "Posidonia oceanica", "4–6 m"],
+    ["Salema", "Sarpa salpa", "5–10 m"],
+    ["Wrasse", "Coris julis", "5–10 m"],
+  ]) {
+    await page
+      .locator(".reefStops")
+      .getByRole("button", { name: new RegExp(name) })
+      .tap();
+    await expect(page.locator(".reefCopy")).toContainText(depth);
+    await expect(page.locator(".reefCopy em")).toHaveText(species);
+    links.push([
+      species,
+      await page
+        .getByRole("link", { name: "View record" })
+        .getAttribute("href"),
+    ]);
+  }
+  // Sample the composited water between the header and the species card.
+  // The drawing buffer is cleared after presentation, so read a screenshot.
+  async function waterBrightness() {
+    const png = await page.screenshot({
+      clip: { x: 70, y: 140, width: 230, height: 205 },
+    });
+    return page.evaluate(async (data) => {
+      const img = new Image();
+      img.src = "data:image/png;base64," + data;
+      await img.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = img.width;
+      canvas.height = img.height;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0);
+      const rgba = ctx.getImageData(0, 0, img.width, img.height).data;
+      let total = 0;
+      for (let i = 0; i < rgba.length; i += 4)
+        total += rgba[i] + rgba[i + 1] + rgba[i + 2];
+      return total / (img.width * img.height * 3);
+    }, png.toString("base64"));
+  }
+  const day = await waterBrightness();
+  await swimButton("Dive light").tap();
+  await expect.poll(waterBrightness).toBeLessThan(day * 0.8);
+  expect(await waterBrightness()).toBeGreaterThan(5);
+  expect(shaderErrors).toEqual([]);
+  const glow = page.getByRole("link", { name: /Sea sparkle · 27 m/ });
+  await expect(glow).toBeVisible();
+  links.push(["Noctiluca scintillans", await glow.getAttribute("href")]);
+  await swimButton("Canyon").tap();
+  await expect(glow).toHaveCount(0);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  for (const [species, href] of links) {
+    const url = new URL(href, base);
+    expect(url.searchParams.get("snapshot")).toMatch(/^[a-f0-9]{64}$/);
+    await page.goto(url.href);
+    await expect(page.locator("h3 em")).toHaveText(species);
+    await expect(page.locator(".life")).toContainText(
+      url.searchParams.get("record"),
+    );
+  }
+  console.log(
+    "Verified meadow swim, three daylight records and hidden sea sparkle",
+  );
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  console.log("Verified 3D encounters, free swim and regional record links");
+  for (const revision of revisions.filter((r) => r !== current.revision)) {
+    await switchTo(revision);
+    await page.goto(pinned);
+    await expect(
+      page.getByText(/differs from the current release/),
+    ).toBeVisible();
+    await expect(page).toHaveURL(pinned);
+  }
+  if (revisions.length === 1)
+    console.warn("Only one retained release. Rollback untested.");
+  await switchTo(current.revision);
+  await page.getByRole("button", { name: "Observations", exact: true }).click();
+  await page.getByLabel("Original row number").fill("57");
+  await page.getByRole("button", { name: "Find row" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Observation #56" }),
+  ).toBeVisible();
+  await expect(page.getByText("56, 57", { exact: true })).toBeVisible();
+  await expect(page.locator(".rowExplanation")).toContainText(
+    "Original rows 56, 57 are identical",
+  );
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#record-56")).toBeFocused();
+  const start = page.getByRole("button", { name: "Start here" });
+  await start.click();
+  await page.getByRole("button", { name: /survey records/ }).click();
+  await page.getByText(/Try a surveyed/).click();
+  const compared = page.locator("aside .comparison");
+  await expect(compared.first()).toContainText("with detections");
+  await expect(compared.last()).toContainText("No records in this release");
+  await page.getByLabel("Dive ID").fill("R2K_P01");
+  await expect(compared.first()).toContainText("hidden by filters");
+  await expect(compared.last()).toContainText("No records in this release");
+  await page.goto(base + "?view=atlas");
+  await start.click();
+  await page.getByRole("button", { name: /sites could we revisit/ }).click();
+  await expect(page.getByLabel("Ranked cell")).toHaveValue("1065,9422");
+  await expect(page.locator(".frontier article b")).toHaveText("Rank 1 of 90");
+  await expect(page.locator(".frontNumbers strong")).toHaveText([
+    "1",
+    "945",
+    "2008-11-06",
+  ]);
+  await expect(page.locator(".frontier article")).toContainText(
+    "2 dives · 1096 accepted · 2008-11-07",
+  );
+  await page.getByRole("button", { name: "Save as question" }).click();
+  await page.getByLabel("Investigation title").fill("Pilot revisit");
+  await page.getByRole("button", { name: "Add question" }).click();
+  await page.getByRole("button", { name: "Save investigation" }).click();
+  await expect(page.getByText("Saved on this device.")).toBeVisible();
+  await page.getByRole("button", { name: /Open pinned map/ }).click();
+  await expect(page).toHaveURL(new RegExp("release=" + current.revision));
+  await expect(page.getByLabel("Ranked cell")).toHaveValue("1065,9422");
+  await page.getByRole("button", { name: /Latest record/ }).click();
+  await expect(page.locator(".detail")).toContainText("2008-11-06");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Next candidate" }).press("Enter");
+  await expect(page.getByLabel("Ranked cell")).not.toHaveValue("1065,9422");
+  console.log("Verified real 500 m frontier and 1 km sensitivity");
+  await page.goto(base + "?view=expedition");
+  await expect(page.locator(".dates button")).toHaveCount(8);
+  await expect(page.locator(".lognotes > a")).toHaveCount(2);
+  await expect(page.locator(".logdetail")).toContainText("562 observations");
+  await page.getByRole("link", { name: /Explore this dive/ }).click();
+  await expect(page.locator(".stats strong").first()).toHaveText("562");
+  console.log("Verified expedition link and CALADU survey count");
+  for (const url of [
+    "?explore=world",
+    "?explore=lion",
+    "?explore=monterey",
+    "?view=dive",
+  ]) {
+    await page.goto(base + url);
+    await expect(
+      page.locator(url.includes("dive") ? ".dslice" : ".life canvas").first(),
+    ).toBeVisible();
+    console.log("Loaded", url);
+  }
+  await page.goto(base + "?view=atlas");
+  await start.click();
+  await page.getByRole("link", { name: /habitats does the model/ }).click();
+  await expect(page.getByText("Predicted habitats · Key")).toBeVisible();
+  for (const layer of ["Habitat", "Confidence"]) {
+    await page.getByRole("button", { name: layer, exact: true }).click();
+    await expect(page.locator(".mapstatus")).toHaveCount(0);
+    await expect(page.getByText("1,447 selected OBIS records")).toBeVisible();
+    if (layer === "Habitat") {
+      await page.getByText("Predicted habitats · Key").click();
+      const entries = page.locator(".habitatKey li");
+      await expect(entries).toHaveCount(30);
+      await page.getByLabel("Search habitat key").fill("upper lower sediment");
+      await expect(entries).toHaveCount(2);
+      await page.getByRole("button", { name: "Original legend" }).click();
+      await expect
+        .poll(() =>
+          page
+            .getByAltText("MSFD benthic broad habitat types legend")
+            .evaluate((img) => img.naturalWidth),
+        )
+        .toBeGreaterThan(0);
+    } else {
+      await expect(page.getByText("Model confidence")).toBeVisible();
+    }
+  }
+  await page.getByLabel("Search species").fill("Lophelia pertusa");
+  await page.getByRole("button", { name: /Desmophyllum pertusum/ }).click();
+  await page.getByText("Taxonomic source").click();
+  await expect(
+    page.getByRole("link", { name: /WoRMS · 1245747/ }),
+  ).toHaveAttribute("href", /taxdetails&id=1245747/);
+  console.log("Verified habitat, confidence, legend and local WoRMS synonym");
+  await page.goto(base + "?explore=world");
+  await page.getByLabel("Find a seafloor feature").fill("Challenger Deep");
+  await page.getByRole("button", { name: "Challenger Deep" }).click();
+  await expect(page.locator(".terrainScene")).toContainText("-10,719 m");
+  await expect(page.locator(".terrainScene")).toContainText(
+    "Multibeam · TID 11",
+  );
+  await page.reload();
+  await expect(page.locator(".terrainTitle")).toContainText("Challenger Deep");
+  await page.getByRole("button", { name: "3D" }).click();
+  await expect(page.getByRole("button", { name: "3D" })).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
+  console.log(
+    "Verified gazetteer, GEBCO signed sample and source type, reload and flat contours",
+  );
+  await page.goto(base + "?view=sound");
+  for (const name of [
+    "Folger Deep",
+    "ODP 1364A",
+    "Strait of Georgia Central",
+  ]) {
+    await page.getByRole("button", { name: "Map · " + name }).click();
+    const audio = page.locator("audio");
+    await expect(page.getByRole("heading", { name })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Play", exact: true }),
+    ).toBeEnabled();
+    await expect(audio).toHaveJSProperty("muted", true);
+    await expect(audio).toHaveJSProperty("paused", true);
+    await expect(audio).toHaveJSProperty("duration", 15);
+    await expect(audio).toHaveJSProperty("playbackRate", 1);
+    await expect(page.locator(".acPlot img")).toBeVisible();
+    await page.getByRole("button", { name: "Play", exact: true }).click();
+    await expect
+      .poll(() => audio.evaluate((a) => a.currentTime))
+      .toBeGreaterThan(0.1);
+  }
+  await page.getByRole("button", { name: "Map · Upper Slope South" }).click();
+  await expect(page.locator("audio")).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByText("Station metadata only")).toBeVisible();
+  console.log("Verified three muted recordings and a metadata-only deployment");
+  for (const [site, records, visits] of [
+    ["lion", "1,442", "288"],
+    ["monterey", "20,656", "1,071"],
+  ]) {
+    await page.goto(base + "?explore=" + site + "&through=2009");
+    const stats = page.locator(".timeStats b");
+    await expect(stats).toHaveText(
+      site === "lion" ? ["1,083", "115"] : ["15,947", "910"],
+    );
+    await page.getByRole("slider", { name: "Observation year" }).press("End");
+    await expect(stats).toHaveText([records, visits]);
+    console.log("Verified observation years and event counts", site);
+  }
+  await page.goto(base + "?view=expedition");
+  await page.setViewportSize({ width: 320, height: 740 });
+  const launch = page.getByRole("button", { name: "Notebook" });
+  await expect(launch).toBeVisible();
+  expect(
+    await launch.evaluate(
+      (el) =>
+        el.getBoundingClientRect().bottom <=
+        el.closest("header").getBoundingClientRect().bottom,
+    ),
+  ).toBe(true);
+  await launch.tap();
+  await page.getByLabel("Investigation title").fill("Offline check");
+  await page.getByRole("button", { name: "Add dive" }).click();
+  await page.getByRole("button", { name: "Save investigation" }).click();
+  await expect(page.getByText("Saved on this device.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add dive" })).toBeDisabled();
+  await page.getByText("Files & privacy").tap();
+  await expect(
+    page.getByRole("link", { name: /Open offline notebook/ }),
+  ).toBeVisible();
+  // A flaky host can respond with an error page instead of going offline.
+  await context.route(base + "?view=notebook", (route) =>
+    route.fulfill({ status: 503, body: "Unavailable" }),
+  );
+  const recovered = await context.newPage();
+  const response = await recovered.goto(base + "?view=notebook");
+  expect(response.fromServiceWorker()).toBe(true);
+  await expect(recovered.getByLabel("Investigation title")).toHaveValue(
+    "Offline check",
+  );
+  await recovered.close();
+  await context.unroute(base + "?view=notebook");
+  await page.context().setOffline(true);
+  const offline = await page.context().newPage();
+  await offline.goto(base + "?view=notebook");
+  await expect(offline.getByLabel("Investigation title")).toHaveValue(
+    "Offline check",
+  );
+  await expect(offline.getByText(/562 filtered records/)).toBeVisible();
+  await offline.getByLabel("Research notes").fill("Written offline");
+  await offline.getByRole("button", { name: "Save investigation" }).click();
+  await expect(offline.getByText("Saved on this device.")).toBeVisible();
+  await offline.reload();
+  await expect(offline.getByLabel("Research notes")).toHaveValue(
+    "Written offline",
+  );
+  console.log("Verified offline notebook navigation, editing and persistence");
+  expect(external).toEqual([]);
+} finally {
+  await browser?.close();
+  await server?.close();
+  await rm(dir, { recursive: true, force: true });
+}

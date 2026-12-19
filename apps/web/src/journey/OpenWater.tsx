@@ -1,0 +1,335 @@
+import { useEffect, useRef } from "react";
+import {
+  Fish,
+  Volume2,
+  Moon,
+  Sun,
+  ArrowLeft,
+  Flashlight,
+  RotateCcw,
+  Pause,
+  Play,
+  Waves,
+} from "lucide-react";
+import {
+  guides,
+  type Roam,
+  keys,
+  type Stroke,
+} from "../../../../packages/science/roam";
+import { podStart } from "../../../../packages/science/migration";
+import { wrecks } from "../../../../packages/science/trench";
+import { SwimPad } from "./SwimControls";
+import "./swim.css";
+
+export function OpenWater({
+  sail,
+  crossing,
+  shift,
+  phase,
+  visit,
+  calm,
+  pose,
+  canvas,
+  leave,
+  lit,
+  shine,
+  paused,
+  pause,
+  zone,
+  wreck,
+  beyond,
+  riding,
+  finished,
+  near,
+  count,
+  following,
+  far,
+  stroke,
+}: {
+  sail: (time: number) => void;
+  crossing: string;
+  shift: (night: boolean, index?: number) => void;
+  phase: string;
+  visit: number;
+  calm: boolean;
+  pose: Roam;
+  canvas: HTMLCanvasElement | null;
+  leave: () => void;
+  lit: boolean;
+  shine: () => void;
+  paused: boolean;
+  pause: () => void;
+  zone: string;
+  wreck: string;
+  beyond: boolean;
+  riding: boolean;
+  finished: boolean;
+  near: string;
+  count: number;
+  following: boolean;
+  far: boolean;
+  stroke: (k: Stroke) => void;
+}) {
+  const actions = useRef({ leave, stroke });
+  actions.current = { leave, stroke };
+  useEffect(() => {
+    canvas?.focus({ preventScroll: true });
+    const down = (e: KeyboardEvent) => {
+      if (
+        e.metaKey ||
+        e.ctrlKey ||
+        e.altKey ||
+        document.querySelector("dialog[open]") ||
+        (CSS.supports("selector(:popover-open)") &&
+          document.querySelector(":popover-open"))
+      )
+        return;
+      const k = e.key.toLowerCase() as Stroke;
+      if (keys.includes(k)) {
+        e.preventDefault();
+        if (!e.repeat) actions.current.stroke(k);
+      } else if (e.key === "Escape") actions.current.leave();
+      else if (e.key === "Home") {
+        e.preventDefault();
+        pose.reset();
+      } else if (e.key.startsWith("Arrow")) {
+        e.preventDefault();
+        pose.turn(
+          e.key === "ArrowLeft" ? -0.12 : e.key === "ArrowRight" ? 0.12 : 0,
+          e.key === "ArrowUp" ? 0.1 : e.key === "ArrowDown" ? -0.1 : 0,
+        );
+      }
+    };
+    const up = (e: KeyboardEvent) =>
+      pose.held.delete(e.key.toLowerCase() as Stroke);
+    const cancel = () => pose.stop();
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    window.addEventListener("blur", cancel);
+    document.addEventListener("visibilitychange", cancel);
+    return () => {
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+      window.removeEventListener("blur", cancel);
+      document.removeEventListener("visibilitychange", cancel);
+      pose.stop();
+    };
+  }, [canvas, pose]);
+  const guide = guides[pose.id];
+  const intro = crossing === "Great migrations";
+  return (
+    <div className="swim openWater">
+      <h1 className="swimTitle">Free swim</h1>
+      <div className="swimBar">
+        <button type="button" onClick={leave}>
+          <ArrowLeft />
+          {crossing ? "Back to swim" : "Guided dive"}
+        </button>
+        <div>
+          <button
+            type="button"
+            aria-label="Dive light"
+            aria-pressed={lit}
+            onClick={shine}
+          >
+            <Flashlight />
+          </button>
+          {!intro && (
+            <button
+              type="button"
+              aria-label={paused ? "Resume motion" : "Pause motion"}
+              onClick={pause}
+            >
+              {paused ? <Play /> : <Pause />}
+            </button>
+          )}
+          <button
+            type="button"
+            aria-label="Return to start"
+            title="Return to start (Home)"
+            onClick={() => pose.reset()}
+          >
+            <RotateCcw />
+          </button>
+        </div>
+      </div>
+      {crossing ? (
+        <div className="swimInfo migrationInfo">
+          <div aria-live="polite">
+            <small>Open ocean · Illustrated migration</small>
+            <strong>{crossing}</strong>
+            <div>
+              {intro
+                ? "Enable ocean sound to hear the first call."
+                : crossing === "Distant call"
+                  ? "A low call rises on your left…"
+                  : crossing === "Whale family"
+                    ? "Watch for the calf beneath the surface."
+                    : crossing === "Silver vortex"
+                      ? "The school tightens. Look beyond the silver."
+                      : "Swim alongside · Drag to look · Home to centre"}
+            </div>
+          </div>
+          <div className="swimActions">
+            {intro ? (
+              <>
+                <button type="button" popoverTarget="oceanMix">
+                  <Volume2 />
+                  Sound
+                </button>
+                <button type="button" className="mint" onClick={() => sail(0)}>
+                  Begin crossing
+                </button>
+              </>
+            ) : (
+              <>
+                <button type="button" onClick={() => sail(0)}>
+                  <RotateCcw />
+                  Replay
+                </button>
+                {crossing !== "Dolphin pod" && crossing !== "Barrel roll" ? (
+                  <button
+                    type="button"
+                    className="mint"
+                    onClick={() => sail(podStart)}
+                  >
+                    Join dolphins
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="mint"
+                    onClick={() => pose.reset()}
+                  >
+                    Centre view
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+        </div>
+      ) : (
+        <>
+          <div className="watchRow">
+            <div className="swimTrips">
+              <button type="button" onClick={() => shift(!pose.tide.late)}>
+                {pose.tide.late ? <Sun /> : <Moon />}
+                {pose.tide.late ? "Day dive" : "Night dive"}
+              </button>
+              <button type="button" onClick={() => sail(-1)}>
+                <Fish />
+                Migrations
+              </button>
+            </div>
+            {!far &&
+              !following &&
+              !riding &&
+              pose.tide.memory.some((m) => m.seen) && (
+                <div className="nightReturns">
+                  <small>Revisit at night</small>
+                  {wrecks.map(
+                    (w, i) =>
+                      pose.tide.memory[i].seen && (
+                        <button
+                          key={w.label}
+                          type="button"
+                          onClick={() => shift(true, i)}
+                        >
+                          {w.label}
+                        </button>
+                      ),
+                  )}
+                </div>
+              )}
+          </div>
+          <div className="swimInfo">
+            <div aria-live="polite">
+              <small>
+                {phase} ·{" "}
+                {zone
+                  ? wreck
+                    ? `Visit ${visit}`
+                    : "Passage"
+                  : `${count} / 3 caves`}{" "}
+                · Illustrated habitat
+              </small>
+              <strong>
+                {wreck ||
+                  zone ||
+                  near ||
+                  (following ? `Following the ${guide}` : "Free swim")}
+              </strong>
+              <div>
+                {finished
+                  ? "End of the ridge · Turn back or return to start"
+                  : riding
+                    ? "Riding the current · Steer to take control"
+                    : wreck
+                      ? phase === "Night"
+                        ? lit
+                          ? "Switch off your lamp and hold still"
+                          : calm
+                            ? wreck === wrecks[0].label
+                              ? "A curious octopus approaches"
+                              : "Moonlit jellies gather around you"
+                            : "Stay still and watch the hull"
+                        : "Try a night dive to meet the residents"
+                      : zone
+                        ? "Swim onward or ride the current"
+                        : near
+                          ? lit
+                            ? "Switch off your light to reveal the glow"
+                            : count === 3
+                              ? "All three caves explored"
+                              : "Try another stop for a different cave"
+                          : following
+                            ? "Steer to take control · A current awaits beyond the cave"
+                            : "Drag to look · Hold arrows to swim"}
+                {!following && !beyond && (
+                  <span> · WASD · E / Q to rise or dive</span>
+                )}
+              </div>
+            </div>
+            <div className="swimActions">
+              <button
+                type="button"
+                className="mint"
+                onClick={() => {
+                  if (following || riding) {
+                    pose.stop();
+                    return;
+                  }
+                  if (finished) {
+                    pose.reset();
+                    return;
+                  }
+                  if (beyond) {
+                    pose.ride();
+                    if (paused) pause();
+                    return;
+                  }
+                  pose.reset();
+                  pose.following = true;
+                  if (paused) pause();
+                }}
+              >
+                <Waves />
+                {following || riding
+                  ? "Take control"
+                  : finished
+                    ? "Back to the caves"
+                    : beyond
+                      ? "Ride current"
+                      : far
+                        ? `Restart with ${guide}`
+                        : `Follow ${guide}`}
+              </button>
+            </div>
+          </div>
+        </>
+      )}
+      <SwimPad press={stroke} release={(code) => pose.held.delete(code)} />
+    </div>
+  );
+}

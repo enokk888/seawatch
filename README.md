@@ -1,0 +1,174 @@
+# SeaWatch
+
+An ocean atlas for investigating what lives somewhere, how we know, and what the available evidence cannot tell us.
+
+**Atlas preview** · Rotate the world globe, explore the Gulf of Lion and Monterey Bay field guides, or inspect the original Lacaze-Duthiers canyon surveys. The app combines the [SEANOE coral survey](https://doi.org/10.17882/105454) with shaded relief and source types derived from the [GEBCO Bathymetric Compilation Group 2026 (2026) GEBCO_2026 Grid](https://doi.org/10.5285/4f68d5c7-45eb-f999-e063-7086abc036fa). For research and exploration only. Unsuitable for navigation.
+
+**First visit** · Open the [ocean journey](docs/decisions/016-ocean-journey.md). Choose **Explore** to rotate the globe, **Life** for the coral story, **Depth** for an illustrated descent or **Unknown** for local survey gaps. **View evidence** follows the selected dive. Search destinations or open the menu for the rest of the atlas.
+
+**[Space to seafloor](docs/decisions/017-orbit.md)** · Open `/#world` and choose **Full descent** to follow the Gulf of Lion survey from orbit to the mapped canyon floor. Use **Fly to canyon** for the shorter journey. Drag to rotate Earth, pinch or scroll to zoom, and tap to centre a location. **Inspect terrain** opens the numeric world viewer at the centre. The detailed flight requires WebGL 2 and a Life pack with both approach maps.
+
+**[Underwater encounters](docs/decisions/018-encounters.md)** · Choose **Explore in 3D** from Life or the end of the descent, or open `/#reef`. Drag to turn, pinch or scroll to zoom, and tap the scene to reveal a detail. Switch between coral, hake and squid and choose **View record** for each source. These are illustrated views of separate Gulf of Lion observations. The two swimming animals require the regional Life pack. Record links work without WebGL 2.
+
+**[Free swim](docs/decisions/019-free-swim.md)** · In **Explore in 3D**, choose **Free swim**. Drag to look around and hold the on-screen arrows to move, or use WASD, E to rise and Q to dive. Follow the signal or choose **Guide me**. Swim close and face the animal to discover its record. **Inspect** opens the close-up and **Resume swim** returns you to the same spot. Use the circular arrow to return to the start.
+
+**[Living meadow](docs/decisions/020-meadow.md)** · In **Explore in 3D**, choose **Meadow** beside the species buttons. Watch the salema school turn, inspect the rainbow wrasse, then swim down to the Neptune grass. Try switching off the dive light. **Canyon** takes you back. The two habitats have separate swim routes, each with its own discoveries. The movement, currents and school size are illustrated.
+
+**[Deep descent](docs/decisions/021-deep.md)** · Open `/#deep` or choose **Deep descent** on the coral story. Descend between separate canyon survey sites. Move the light with the pointer, touch or arrow keys. Press Enter on the scene or choose **Find signal** to centre it. **View record** opens the observation. At the final coverage gap, **Check square** opens the same 500 m cell in the atlas.
+
+**[Ocean sound](docs/decisions/022-ocean-sound.md)** · Open the speaker in the journey header and choose **Play sound**. Try **Dive here** for the shift from surface wash to deep water, or follow **Deep descent** to the quiet survey gap. Reopen the speaker to change volume or mute. These are synthesized effects. For recorded hydrophone audio, open the [Sound Map](docs/decisions/011-sound.md).
+
+**[Underwater lighting](docs/decisions/023-underwater-lighting.md)** · Open `/#reef`, switch off **Dive light**, then choose **Squid**. Watch the outline come into view. In **Meadow**, switch the light off again and swim through the glowing currents. At `/#deep` move the beam through the falling particles. **Pause motion** shows the settled scene.
+
+**[Animal behaviour](docs/decisions/024-animal-behaviour.md)** · Choose **Squid**, turn off the dive light, wait for the approach and turn the light back on. In **Meadow**, hold still beside the wrasse or swim into the school and watch it regroup. All reactions are illustrated.
+
+**[Dive moments](docs/decisions/025-dive-moments.md)** · In `/#reef`, watch the open water for a passing shadow, glass bells or a wave of light. Try the dive light off. Open **Dive moments** with the sparkles button to see what appeared this visit and preview any scene. These imagined encounters are separate from research records.
+
+**[Underwater photography](docs/decisions/026-photography.md)** · Tap the camera or press **P** in the reef, free swim or deep canyon. Freeze a passing encounter, frame it, add a caption and save to **Expedition album**. Open the stacked pictures in Journey to revisit favourites. Photos stay in this browser on this site. Download JPEGs before clearing site data.
+
+**[Expedition journal](docs/decisions/027-journal.md)** · Open the book in Journey to read your latest dive. Each visit to the 3D reef or deep canyon begins a chapter automatically. Add a title and notes, browse earlier chapters or download a standalone HTML keepsake with the photos you saved during that dive. The journal lives in this browser on this site.
+
+**[Ocean encyclopedia](docs/decisions/028-encyclopedia.md)** · Open **Menu → Ocean encyclopedia**, choose the fish in your journal or tap a scientific name in the reef. Highlight anatomical features, explore worldwide OBIS observations and revisit your own discoveries. The collection follows your saved chapters.
+
+**[Ocean ecosystems](docs/decisions/029-ecosystems.md)** · Open Explore → Ocean ecosystems, or go straight to `/#ecosystems`. Pick a region on the globe, choose **Dive in** and visit three stops. Drag or use arrows to look around. Try the North Pacific with the dive light off. Photography, the journal and optional sound work throughout.
+
+**[Free swimming](docs/decisions/030-free-water.md)** · Choose **Free swim** at any ecosystem stop. Follow the animal or steer with WASD, E to rise and Q to dive. Drag to look around. Each stop starts near a different cave. Try turning off the lamp inside, then press P for a photograph. Escape returns to the guided dive.
+
+**[Beyond the caves](docs/decisions/031-passage.md)** · Swim through the glowing arch or choose **Ride current** inside the cave. Follow the descending canyon to two wrecks, stopping to explore each. Move or turn to steer again. All five habitats lead to the same fictional passage.
+
+**[Night returns](docs/decisions/032-night.md)** · In Free swim, choose **Night dive** or wait for dusk. After finding a wreck, press Home or start another free swim to **Revisit at night**. Keep the lamp off and float quietly to meet the residents. Your local journal remembers previous visits.
+
+**[Great migrations](docs/decisions/033-migrations.md)** · From Free swim, choose **Migrations → Sound → Play sound**, then **Begin crossing**. Listen on the left before the whales pass. Follow the bait ball or choose **Join dolphins**. Try the pod after dark for glowing wakes. Escape returns to your swim.
+
+**Research tools** · Open `/?view=atlas` and choose **Start here** in the canyon map key. Follow a coral detection, compare survey coverage, find a site to revisit or explore predicted habitats. For a usability session see the [walkthrough](docs/pilot-walkthrough.md) and [developer results](docs/decisions/015-first-visit.md).
+
+## Run locally
+
+Requires Node 22.11+ (with TypeScript stripping), pnpm 10.31.0, Python 3.10+ and curl. From the repository root on macOS or Linux run
+
+```sh
+pnpm install --frozen-lockfile
+pnpm data:pilot
+pnpm data:life
+pnpm dev
+```
+
+Open the local address printed by Vite. The first command for data retrieves pinned SEANOE and CEDA extracts. The second builds the World and Life views from WoRMS, OBIS, NOAA, GEBCO and EMODnet. Allow several minutes for downloads. Each importer caches files under the ignored data directory. No API tokens or database are needed. A checksum failure stops the import. To use a downloaded original CSV run `python3 -m pipelines.seawatch --csv /path/to/canyon.csv`. For a clearly labelled offline demo run `python3 -m pipelines.seawatch --fixture` followed by `SYNTHETIC=1 pnpm dev`.
+
+## Add the Dive view
+
+After `pnpm data:pilot`, use Python 3.13 for the scientific importer and run these commands before starting Vite or building the static preview.
+
+```sh
+python3.13 -m venv data/dive/env
+data/dive/env/bin/python -m pip install -r pipelines/requirements-dive.txt
+pnpm data:dive
+```
+
+Open `/?view=dive`. Choose an Argo float and cycle to match the model day, then change the day to compare offsets. Use Draw line and place two endpoints or open Endpoint coordinates. Move along the section with the distance slider and descend through the sampled levels. The CSV contains the seabed and nearby survey rows. Sources & methods links the water data separately. See [coverage, methods and checks](docs/decisions/004-dive.md).
+
+Choose **Immersive dive** above the map to descend at the section cursor. Scroll or drag over the scene, or focus the depth slider and use arrow keys, Home and End. Amber ticks show nearby survey depths. **Next depth band** skips to a deeper record outside the current ±25 m window. Escape returns to the section. Light and particles are illustrative. See [descent methods](docs/decisions/005-descent.md).
+
+For an offline Dive demo also run `python3 -m pipelines.seawatch.dive --fixture` before starting the synthetic server.
+
+## Add the Ocean sound map
+
+Use the Python environment created for Dive above and install FFmpeg with ffprobe on PATH. The sound import uses NumPy from that environment, downloads three licensed FLAC files and builds the local listening excerpts, spectrograms and station map.
+
+```sh
+pnpm data:sound
+```
+
+Open `/?view=sound` or follow **Ocean sound map** from the canyon or World. Select a pin or station, choose **Play** and **Unmute**, then use the slider to seek. Station changes stop playback and restore mute. Three stations include 15-second excerpts and one shows deployment metadata only. See [licences, deployment links and processing](docs/decisions/011-sound.md).
+
+## Explore
+
+- **[CALADU expedition log](docs/decisions/007-expedition-log.md)** opens from the canyon filters or `/?view=expedition`. Choose a July 2021 date, zoom to its survey points and follow the atlas link for individual records. On 15 July, the two sequence cards link to Ifremer report pages. Film rights and exact synchronization remain unverified.
+
+- **Keyboard and touch** · Focus the canyon map and use arrow keys to pan, Shift with arrows for small steps, +/− to zoom, and Enter to select the centre. In Observations, enter an original CSV row number. Exact repeats open the grouped record. Escape returns to its list entry. Use the filters if a record is outside the current selection.
+
+- **World** opens an orthographic globe. Drag or use arrow keys to rotate it. Pick an expedition pin, switch to flat relief to pan and zoom, or view the global GEBCO measurement mask in Origins.
+- **[World terrain](docs/decisions/010-world.md)** opens from `/?explore=world`. Search for *Challenger Deep*, enter decimal latitude and longitude, or tap a point on the globe or flat map. Press Enter on the globe to inspect its centre. Rotate the 3D terrain with a drag or the arrow keys. Tap to recenter or use Shift with arrows. Toggle contours and 3D, change the window width or adjust vertical exaggeration. Share preserves the terrain settings. The 0.25° overview can miss narrow features. Elevation describes the nearby grid sample.
+- **Life** opens a regional field guide. Try searching for *Lophelia pertusa*, choose the accepted species, then browse the original records. Follow shared sampling events or switch to Monterey Bay and select Sponges. The two regional guides are curated subsets.
+- **[Time machine](docs/decisions/009-time-machine.md)** opens on either Life map. Try `/?explore=lion&through=2009` or `/?explore=monterey&through=2009`. Play sampled years or move the slider with the arrow keys to inspect gaps. Gold rings mark observations from the selected year. Browse opens that year's evidence. Event IDs give an estimate of sampling effort. Observation dates cannot tell us when records became public.
+- **Habitat** and **Confidence** display the paired EUSeaMap 2025 model layers for the Gulf of Lion. Expand the map key for the original classification legend. Observation counts remain independent of model layers.
+- **Canyon** opens the separate SEANOE survey. **Relief** shows survey points over shaded bathymetry. Drag to pan, scroll or use +/− to zoom. Select a point to page through nearby records or open Observations for the keyboard-accessible list. The filters apply across the region, independent of zoom.
+- **Coverage** summarizes individual cruise/dive pairs with accepted evidence. Pick two cells to compare the latest survey dates, missing depths and visit counts, then change between 500 m and 1 km. Amber cells contain review records only. An empty cell only means the selected data contain no matching records.
+- **[Frontier Finder](docs/decisions/012-frontier.md)** opens from the canyon or `/?layer=Coverage&frontier=oldest`. Rank the filtered survey by oldest last visit, fewest dives or fewest accepted records. Pick A and B on the map to narrow the ranking using Map selection. Locate the gold ring, inspect the latest record and compare the other grid size. Choose **Save as question**, **Add question** and **Save investigation** to keep an editable prompt with a pinned map.
+- **Origins** describes the techniques behind the seabed grid. Hover for the native cell value. Recorded observation depths remain independent.
+- **Observation depth** filters on recorded depths only. The bars show counts before depth filtering, for the current cruise, year, dive and evidence layers. Select a bar again to clear it. The Unrecorded option isolates missing values.
+- **Share** copies a URL for the same host and snapshot. Export filtered observations with their original data row numbers, revision and citation. Export the citation JSON alongside the CSV to preserve source hashes, transformations, filters, quality totals and the map query.
+
+## Research notebook
+
+Open **Notebook** from the canyon atlas or the CALADU expedition log. Give the investigation a title, write a hypothesis, add the current map, observation or dive and choose **Save investigation**. Visit a second date, add it to the same investigation and check **Compare** on both selections. The first comparison row counts points inside saved map bounds. Other rows describe the full filtered sample.
+
+Saves use this browser on this exact origin, including the port. Clearing site data removes them. Under **Files & privacy**, **Export JSON** includes titles, selection names, locations, identifiers, filters and citations. Select **Include private writing** for a full backup with hypothesis, research notes and annotations. Import opens a separate draft. Save it to keep it. Each investigation accepts up to 100 selections and 2 MiB of JSON.
+
+For offline use, open the built preview online once and wait for **Open offline notebook** under **Files & privacy**. Bookmark [the notebook](http://127.0.0.1:4195/?view=notebook) on the same origin. Saved evidence and writing remain available offline. Reopening maps requires the matching release. See [notebook design and checks](docs/decisions/008-notebook.md).
+
+## Release hardening
+
+The [release review](docs/decisions/014-release-hardening.md) covers retries, offline access, scientific checks and performance. In **Life → Gulf of Lion → Habitat**, expand **Predicted habitats · Key**. Search by terms such as *bathyal reef*, switch to the original legend or press Escape to return to the map key. Search changes only the legend. The colours describe model predictions.
+
+Life imports stage changed image layers before replacing an existing release. Compare Gulf of Lion renderings with `python3 -m tools.review_habitat PATH_TO_PNG` after building the local pilot and Life data. Use the same WMS bounds and size, with FFmpeg on PATH. Only after reviewing a candidate, repeat the import with `pnpm data:life --reviewed MANIFEST_FILENAME` and the exact printed hash filename including `.json`. Keep the old snapshot if the difference is unresolved. The current review keeps the original images.
+
+## Live source audit
+
+See the [source readiness ledger](docs/decisions/013-source-readiness.md) for what passed, what changed and which credentials and rights remain pending. With the dependencies above installed, run `pnpm audit:sources` from the repository root. This opt-in check downloads several hundred MB into a new ignored directory under `data/audits/`. It leaves the atlas cache and release pointers untouched. No provider account is required for these public checks.
+
+The command prints the directory containing the import logs and `report.json`. Exit 1 means a failed check or a difference from [the reviewed baseline](docs/source-baseline.json). Inspect the named fields before accepting any new data. For an offline comparison run `python3 -m tools.audit_sources --compare data/audits/RUN/report.json`, substituting the printed run directory. This compares saved evidence without repeating downloads. Manual link checks and footage rights are separate. A successful import alone cannot establish publication readiness.
+
+## Verify and build
+
+```sh
+pnpm check
+pnpm exec playwright install --with-deps chromium
+pnpm test:e2e
+pnpm build
+```
+
+After the real-data build, run these checks to package and rehearse a local release.
+
+```sh
+node tools/benchmark.mjs
+python3 tools/preview.py
+node tools/check-preview.mjs
+```
+
+Extract `output/seawatch-preview.zip` and serve the extracted directory with `python3 -m http.server 4195 --bind 127.0.0.1`. Open [the local atlas](http://127.0.0.1:4195/). Keep the ZIP local. The [pilot review](docs/decisions/006-pilot.md) covers the rollback exercise and limits of automated accessibility checks.
+
+Browser tests create their own synthetic pack in data/test. Run all four real data imports before building a complete preview. See [field guide provenance](docs/decisions/003-field-guides.md) for the selection rules, dates and limitations. Serve apps/web/dist from the root of a localhost or HTTPS origin for Web Crypto. Keep previous snapshot files when preserving older links. [Implementation notes](docs/decisions/001-regional-preview.md) describe scope and open pilot gates.
+
+## First expedition
+
+Open Lacaze-Duthiers Canyon, select cold-water corals, compare two areas, inspect the original survey evidence, and share the same view. A visitor should be able to explain why an empty patch might be a gap in the records and why an observation without depth cannot be placed on a dive profile.
+
+| Read | Use |
+| --- | --- |
+| [Agent handoff](AGENTS.md) | Start a task and verify it |
+| [Delivery roadmap](docs/roadmap.md) | Dependencies, acceptance tests, releases and longer-term features |
+| [Technical design](docs/architecture.md) | Application boundaries, storage, algorithms, performance and deployment |
+| [Evidence contracts](docs/contracts.md) | Fields, query semantics, uncertainty, citations and examples |
+| [Source integration plan](docs/sources.md) | Ten providers plus Ifremer footage, access, rights and failure handling |
+| [Canyon baseline](docs/canyon-baseline.json) | Machine-readable findings for the first import |
+
+## Release checks
+
+The Python builder calls the same TypeScript validator used in the browser before writing a release. The [JSON Schema](packages/contracts/release-v2.schema.json) describes the v2 binary payload after gzip decompression. Source references, flag consistency, exact row membership and totals also require the runtime validator. After intentional schema changes run `node --experimental-strip-types tools/validate-release.ts --schema` and review the diff. The v1 latest.json pointer is independent of the embedded payload version.
+
+After building with real data, run `node tools/benchmark.mjs` to measure a local production preview on port 4191. See [the pilot verification report](docs/decisions/006-pilot.md) for measured results and limits.
+
+## Reproduce the first source audit
+
+Requires Python 3.10+ and curl. This downloads about 12.6 MB to a temporary directory. The audit makes no network requests itself.
+
+```sh
+workdir=$(mktemp -d)
+curl --fail --location --retry 2 https://www.seanoe.org/data/00943/105454/data/118191.csv -o "$workdir/canyon.csv"
+python3 tools/audit_canyon.py "$workdir/canyon.csv"
+```
+
+A successful run prints the baseline and exits zero. Changed bytes or changed summary values fail the comparison. Review the upstream revision before replacing the baseline. Counts describe source rows, including repetitions.
+
+Source for the derived summary: Fabri, M.-C., Lartaud, F. and Michez, N. (2025), [Cold-Water Coral observation points in the Lacaze-Duthiers canyon, 2008–2023](https://doi.org/10.17882/105454), SEANOE, v1, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). SeaWatch computed the summary and provisional categories.

@@ -1,0 +1,554 @@
+import { AxeBuilder } from "@axe-core/playwright";
+import { test, expect } from "@playwright/test";
+import { createHash } from "node:crypto";
+import { gzipSync } from "node:zlib";
+test.beforeEach(async ({ page }) => {
+  const assets = new Map<string, Buffer>();
+  function store(bytes: Buffer, extension: string) {
+    const key = `${createHash("sha256").update(bytes).digest("hex")}.${extension}`;
+    assets.set(key, bytes);
+    return key;
+  }
+  // A transparent single pixel for map loading. Synthetic observations live only in this test.
+  const pixel = store(
+    Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+      "base64",
+    ),
+    "png",
+  );
+  const region = (name: string, group: string) => {
+    const t = {
+      id: 1,
+      name,
+      label: "Demo",
+      family: "",
+      clade: "",
+      authority: "",
+      citation: "demo",
+      aliases: ["Old name"],
+      group,
+    };
+    const r = {
+      id: "test",
+      taxon: 1,
+      original: "original",
+      source: "sample",
+      lon: 3.4,
+      lat: 42.54,
+      name,
+      date: "",
+      year: null,
+      lo: null,
+      hi: null,
+      event: "",
+      accuracy: "",
+      method: "",
+      flags: [],
+    };
+    return store(
+      gzipSync(
+        JSON.stringify({
+          taxa: [t],
+          rows:
+            group === "Sponges"
+              ? [
+                  r,
+                  {
+                    ...r,
+                    id: "early",
+                    year: 1998,
+                    date: "1998",
+                    event: "visit-a",
+                  },
+                  {
+                    ...r,
+                    id: "late",
+                    year: 2000,
+                    date: "2000",
+                    event: "visit-b",
+                  },
+                  {
+                    ...r,
+                    id: "repeat",
+                    year: 2000,
+                    date: "2000",
+                    event: "visit-b",
+                  },
+                  { ...r, id: "missing", year: 2002, date: "2002", event: "" },
+                ]
+              : [r],
+          sources: {
+            sample: {
+              title: "Synthetic",
+              credit: "Sample",
+              license: "test",
+              url: "https://example.org",
+            },
+          },
+          excluded: {},
+          review: [],
+        }),
+      ),
+      "bin",
+    );
+  };
+  const images = Object.fromEntries(
+    [
+      "world",
+      "basin",
+      "gulf",
+      "lion",
+      "monterey",
+      "habitat",
+      "confidence",
+      "legend",
+      "origins",
+    ].map((k) => [k, pixel]),
+  );
+  // Constant terrain compresses to a few kilobytes. One signed cell at the dateline.
+  const grid = Buffer.alloc(1440 * 720 * 3);
+  grid.writeInt16LE(-4567, 2 * 1439);
+  grid[1440 * 720 * 2 + 1439] = 11;
+  const world = {
+    grid: store(gzipSync(grid), "bin"),
+    places: store(
+      gzipSync(
+        JSON.stringify([
+          { id: 563, name: "Sample Trench", lon: 180, lat: -90 },
+        ]),
+      ),
+      "bin",
+    ),
+  };
+  const file = store(
+    Buffer.from(
+      JSON.stringify({
+        version: 1,
+        synthetic: true,
+        world,
+        images,
+        regions: {
+          lion: region("Sample plant", "Plants & algae"),
+          monterey: region("Sample sponge", "Sponges"),
+        },
+      }),
+    ),
+    "json",
+  );
+  assets.set("latest.json", Buffer.from(JSON.stringify({ file })));
+  await page.route("**/life/*", (route) => {
+    const name = new URL(route.request().url()).pathname.split("/").pop() || "";
+    if (!new URL(route.request().url()).pathname.startsWith("/life/"))
+      return route.continue();
+    return route.fulfill({
+      status: assets.has(name) ? 200 : 404,
+      body: assets.get(name),
+    });
+  });
+});
+test("synonyms, profile and record survive a reload", async ({ page }) => {
+  await page.goto("/?explore=lion");
+  await page.getByLabel("Search species").fill("old name");
+  await page.getByRole("button", { name: /Sample plant/ }).click();
+  await expect(page.getByText("Also indexed as Old name.")).toBeVisible();
+  await page.getByText("Browse records").click();
+  await expect(page).toHaveURL(/record=test/);
+  await page.reload();
+  await expect(page.getByText("Source name · Sample plant")).toBeVisible();
+  await page.getByRole("link", { name: "Monterey Bay" }).click();
+  await expect(page.getByText("Sample sponge")).toBeVisible();
+  await expect(page).not.toHaveURL(/record=test/);
+});
+test("habitat switch preserves records and failed confidence is visible", async ({
+  page,
+}) => {
+  await page.goto("/?explore=lion");
+  await page.getByText("Habitat", { exact: true }).click();
+  await expect(page.getByText("1 selected OBIS records")).toBeVisible();
+  await page.getByText("Confidence", { exact: true }).click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page.getByText("1 selected OBIS records")).toBeVisible();
+});
+test("mobile expedition controls", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/?explore=world");
+  await page.getByRole("button", { name: "Expeditions" }).click();
+  await page
+    .getByRole("complementary")
+    .getByRole("link", { name: /Gulf of Lion/ })
+    .click();
+  await page.getByRole("button", { name: /Field guide/ }).click();
+  await expect(page.getByText("Sample plant")).toBeVisible();
+  expect(await page.evaluate(() => document.body.scrollWidth)).toBe(390);
+});
+test("timeline separates observation years, sampling visits and publication", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/?explore=monterey");
+  await page.getByRole("button", { name: "Time machine" }).click();
+  const slider = page.getByRole("slider", { name: "Observation year" });
+  await expect(slider).toBeFocused();
+  await expect(slider).toHaveValue("1998");
+  const audit = await new AxeBuilder({ page })
+    .include(".timeMachine")
+    .analyze();
+  expect(audit.violations.map((v) => v.id)).toEqual([]);
+  await slider.press("ArrowRight");
+  await expect(page.getByText(/No records this year/)).toBeVisible();
+  await page.getByRole("button", { name: "Next sampled year" }).click();
+  await expect(slider).toHaveValue("2000");
+  await expect(page.locator(".timeStats b")).toHaveText(["3", "2"]);
+  await expect(page.getByText("3 selected NOAA records")).toBeVisible();
+  await expect(page.locator(".timeMachine")).toContainText(
+    "1 undated excluded",
+  );
+  await expect(page.locator(".timeMachine")).toContainText(
+    "Counts cannot establish population trends",
+  );
+  await expect(page.locator(".timeMachine")).not.toContainText(
+    /population (growth|increase)|more animals/i,
+  );
+  await page.getByText("Timeline methods").click();
+  await expect(
+    page.getByText(/Publication dates are unavailable/),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Browse 2000" }).click();
+  await expect(page).toHaveURL(/through=2000&record=late/);
+  await page.reload();
+  await expect(slider).toHaveValue("2000");
+  await expect(page.getByText("Source name · Sample sponge")).toBeVisible();
+  await slider.press("Home");
+  await expect(page).not.toHaveURL(/record=/);
+  await page.getByRole("button", { name: "Close time machine" }).click();
+  await expect(
+    page.getByRole("button", { name: "Time machine" }),
+  ).toBeFocused();
+  await expect(page.getByText("5 selected NOAA records")).toBeVisible();
+});
+test.describe("touch playback", () => {
+  test.use({ hasTouch: true, viewport: { width: 320, height: 640 } });
+  test("timeline pauses and replays only sampled years on touch screens", async ({
+    page,
+  }) => {
+    await page.goto("/?explore=monterey&through=2002");
+    const slider = page.getByRole("slider");
+    await page.getByRole("button", { name: "Replay timeline" }).tap();
+    await expect(slider).toHaveValue("1998");
+    await page.getByRole("button", { name: "Pause timeline" }).tap();
+    await page.getByRole("button", { name: "Play timeline" }).tap();
+    await expect(slider).toHaveValue("2000");
+    await expect(slider).toHaveValue("2002");
+    await expect(
+      page.getByRole("button", { name: "Replay timeline" }),
+    ).toBeVisible();
+    await expect(page.locator(".timeStats b")).toHaveText(["4", "2"]);
+    expect(
+      await page
+        .locator(".timeMachine")
+        .evaluate((el) => el.scrollWidth <= el.clientWidth),
+    ).toBe(true);
+    await page.getByRole("button", { name: "Browse 2002" }).tap();
+    await expect(page.getByText("Source name · Sample sponge")).toBeVisible();
+  });
+});
+test("missing and incompatible observation dates cannot reveal future records", async ({
+  page,
+}) => {
+  await page.goto("/?explore=lion");
+  await expect(
+    page.getByRole("button", { name: "No dated records" }),
+  ).toBeDisabled();
+  await page.goto("/?explore=monterey&through=1998&record=late");
+  await expect(
+    page.getByText("Record unavailable in this region"),
+  ).toBeVisible();
+  await page.goto("/?explore=monterey&through=2042");
+  await expect(page.getByText("Observation year unavailable")).toBeVisible();
+});
+
+test("timeline filters and shared record IDs respect the same selection", async ({
+  page,
+}) => {
+  await page.goto("/?explore=monterey&through=2000");
+  const input = page.getByLabel("Search species");
+  await input.fill("no matches");
+  await expect(page.locator(".timeStats b")).toHaveText(["0", "0"]);
+  await expect(
+    page.getByRole("button", { name: "Browse 2000" }),
+  ).toBeDisabled();
+  await input.fill("old name");
+  await expect(page.locator(".timeStats b")).toHaveText(["3", "2"]);
+  await page.getByRole("button", { name: /Sample sponge/ }).click();
+  await expect(page.getByText("3 regional records")).toBeVisible();
+  await page.goto("/?explore=monterey&through=2000&record=late&group=Corals");
+  await expect(
+    page.getByText("Record unavailable in this region"),
+  ).toBeVisible();
+});
+test("world search, grid provenance, contour and terrain settings survive reload", async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().endsWith(".bin")) requests.push(r.url());
+  });
+  await page.goto("/?explore=world");
+  const input = page.getByLabel("Find a seafloor feature");
+  await input.fill("Sample trench");
+  await input.press("Enter");
+  const scene = page.locator(".terrainScene");
+  await expect(scene).toContainText("-4,567 m");
+  await expect(scene).toContainText("Multibeam · TID 11");
+  await expect(page.locator(".terrainScene canvas")).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await page.getByLabel("Terrain width").selectOption("16");
+  await page.getByRole("slider").press("End");
+  await page.getByRole("button", { name: /Contours/ }).click();
+  await expect(page).toHaveURL(/az=37&tilt=51&ex=40&span=16&flat=0&lines=0/);
+  expect(requests).toHaveLength(2);
+  await page.reload();
+  await expect(scene).toContainText("Sample Trench");
+  await expect(page.getByRole("slider")).toHaveValue("40");
+  await expect(page.getByRole("button", { name: /Contours/ })).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
+  await page.getByRole("button", { name: "3D" }).click();
+  await expect(page.getByRole("slider")).toHaveCount(0);
+  await page.locator(".terrainScene canvas").press("ArrowUp");
+  await expect(scene).toContainText("89.000° S");
+  await page.getByRole("button", { name: "Globe", exact: true }).click();
+  await page.getByLabel(/Ocean globe/).press("Enter");
+  await expect(scene).toContainText("89.000° S");
+  const audit = await new AxeBuilder({ page })
+    .include(".terrainScene")
+    .analyze();
+  expect(audit.violations.map((v) => v.id)).toEqual([]);
+});
+test("bad terrain and missing regional packs fail visibly and independently", async ({
+  page,
+}) => {
+  await page.route("**/life/*.bin", (r) => r.fulfill({ body: "broken" }));
+  await page.goto("/?explore=world&layer=Terrain");
+  await expect(page.locator(".terrainError")).toContainText("unavailable");
+  await expect(page.locator(".gridSample")).toHaveCount(0);
+  await page
+    .getByRole("link", { name: /Gulf of Lion/ })
+    .first()
+    .click();
+  await expect(page.getByText("Expedition unavailable")).toBeVisible();
+  await expect(page.locator(".terrainScene")).toHaveCount(0);
+});
+test.describe("touch world", () => {
+  test.use({ hasTouch: true, viewport: { width: 320, height: 640 } });
+  test("flat map, polar coordinate search and reset work at phone width", async ({
+    page,
+  }) => {
+    await page.goto("/?explore=world");
+    await page.getByRole("button", { name: "Origins" }).tap();
+    await page.locator(".map canvas").tap();
+    await expect(page.locator(".terrainScene")).toBeVisible();
+    await page.getByRole("button", { name: /Expeditions/ }).tap();
+    const input = page.getByLabel("Find a seafloor feature");
+    await input.fill("90, 180");
+    await page.getByRole("button", { name: /90.000° N/ }).tap();
+    await expect(page.locator(".terrainScene")).toContainText("90.000° N");
+    await page.getByRole("button", { name: "Reset terrain view" }).tap();
+    expect(
+      await page
+        .locator(".terrainScene")
+        .evaluate((n) => n.scrollWidth <= n.clientWidth),
+    ).toBe(true);
+  });
+});
+
+test("zoom transitions between relief, source mask and local terrain never load regional observations", async ({
+  page,
+}) => {
+  const packs: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().endsWith(".bin")) packs.push(r.url());
+  });
+  await page.goto("/?explore=world&layer=Relief");
+  await expect(page.getByLabel("Find a seafloor feature")).toBeVisible();
+  const map = page.getByLabel(/World map/);
+  for (let i = 0; i < 6; i++) await map.press("+");
+  await map.press("ArrowRight");
+  await page.getByRole("button", { name: "Origins" }).click();
+  await map.press("Enter");
+  await expect(page.locator(".terrainTitle")).toHaveText(/· [1-9]\d*\.\d+° E/);
+  await page.getByRole("button", { name: "Relief" }).click();
+  await map.press("-");
+  await map.press("Enter");
+  await expect(page.locator(".terrainTitle")).toContainText("0.000° E");
+  expect(packs).toHaveLength(2);
+  await page.goto("/?explore=world&layer=Terrain&at=91,0");
+  await expect(page.getByText("Invalid world coordinates")).toBeVisible();
+});
+
+test("corrupt habitat and legend recover separately on the same species and snapshot", async ({
+  page,
+}) => {
+  await page.goto("/?explore=lion&taxon=1");
+  await expect(page.getByText("Taxonomic source")).toBeVisible();
+  await expect(page.locator(".mapstatus")).toHaveCount(0);
+  const damage = () =>
+    page.route(
+      "**/life/*.png",
+      (route) => route.fulfill({ body: "bad bytes" }),
+      { times: 1 },
+    );
+  await damage();
+  await page.getByRole("button", { name: "Habitat", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText("Habitat unavailable");
+  const pinned = page.url();
+  await page.getByRole("button", { name: "Retry map" }).press("Enter");
+  await expect(page.locator(".mapstatus")).toHaveCount(0);
+  await expect(page.locator(".map canvas")).toBeFocused();
+  await damage();
+  await page.getByText("Predicted habitats · Key").click();
+  await expect(page.getByRole("alert")).toContainText("Legend unavailable");
+  await page.getByRole("button", { name: "Retry legend" }).press("Enter");
+  await expect(page.getByAltText(/MSFD/)).toBeVisible();
+  await expect(page).toHaveURL(pinned);
+  await expect(page.getByText("Taxonomic source")).toBeVisible();
+});
+
+test("mobile field guide shields the map and returns keyboard focus", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/?explore=monterey&through=2000");
+  const trigger = page.getByRole("button", { name: /Field guide/ });
+  await trigger.press("Enter");
+  const close = page.getByRole("button", { name: "Close guide" });
+  await expect(close).toBeFocused();
+  await expect(page.locator(".lifeStage")).toHaveAttribute("inert", "");
+  await close.press("Escape");
+  await expect(trigger).toBeFocused();
+  await expect(page.getByLabel("Observation year")).toHaveValue("2000");
+});
+
+test("a failed relief request can retry without resetting observation year", async ({
+  page,
+}) => {
+  await page.route("**/life/*.png", (r) => r.fulfill({ status: 503 }), {
+    times: 1,
+  });
+  await page.goto("/?explore=monterey&through=2000");
+  await expect(page.getByRole("alert")).toContainText("Relief unavailable");
+  await page.getByRole("button", { name: "Retry map" }).click();
+  await expect(page.locator(".mapstatus")).toHaveCount(0);
+  await expect(page.getByLabel("Observation year")).toHaveValue("2000");
+  await expect(page.locator(".timeStats b")).toHaveText(["3", "2"]);
+});
+
+test("failed overlays never leave a misleading key, and a delayed response cannot replace relief", async ({
+  page,
+}) => {
+  await page.goto("/?explore=lion");
+  await expect(page.getByText("Observed marine life")).toBeVisible();
+  let unblock!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    unblock = resolve;
+  });
+  await page.route(
+    "**/life/*.png",
+    async (r) => {
+      await pending;
+      await r.fallback();
+    },
+    { times: 1 },
+  );
+  await page.getByText("Habitat", { exact: true }).click();
+  await expect(page.getByText("Loading layer…")).toBeVisible();
+  await expect(page.getByText("Predicted habitats · Key")).not.toBeVisible();
+  await page.getByText("Confidence", { exact: true }).click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page.getByText("Model confidence")).not.toBeVisible();
+  await page.getByText("Relief", { exact: true }).click();
+  unblock();
+  await expect(page.getByText("Observed marine life")).toBeVisible();
+  await expect(page.locator(".mapstatus")).toHaveCount(0);
+});
+
+test("an empty snapshot never loads the latest field guide", async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().endsWith("/latest.json")) requests.push(r.url());
+  });
+  await page.goto("/?explore=lion&snapshot=");
+  await expect(page.getByText("Expedition unavailable")).toBeVisible();
+  expect(requests).toEqual([]);
+});
+
+test("guided flight pauses on the canyon and can be scrubbed and cancelled", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/#world");
+  const earth = page.getByLabel(/^Earth\. Drag/);
+  const inspect = page.getByRole("link", { name: "Inspect terrain" });
+  await expect(inspect).toBeVisible({ timeout: 15000 });
+  await earth.press("ArrowRight");
+  await expect(inspect).not.toHaveAttribute("href", /at=30.000000,-9.000000/);
+  await earth.press("Home");
+  await expect(inspect).toHaveAttribute("href", /at=30.000000,-9.000000/);
+  await page.getByRole("button", { name: "Full descent" }).press("Enter");
+  const range = page.getByLabel("Flight progress");
+  await expect(range).toHaveValue("1000");
+  await expect(page.getByText("Coral · 310 m")).toBeVisible();
+  await range.press("Home");
+  await expect(range).toHaveValue("0");
+  await page.getByRole("button", { name: "Gulf", exact: true }).click();
+  await expect(range).toHaveValue("620");
+  await page.getByText("Cancel flight").click();
+  await expect(earth).toBeFocused();
+  await page.getByRole("button", { name: "Fly to canyon" }).click();
+  await page.getByRole("link", { name: "Skip flight" }).click();
+  await expect(page.getByText("Practice observation")).toBeVisible();
+});
+test("disabled WebGL preserves the basic globe and a direct route to the story", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
+      value: function (kind: string, ...args: unknown[]) {
+        return kind === "webgl2"
+          ? null
+          : Reflect.apply(original, this, [kind, ...args]);
+      },
+    });
+  });
+  await page.goto("/#world");
+  await expect(page.getByText(/Detailed flight unavailable/)).toBeVisible();
+  await expect(page.getByLabel(/^Ocean globe/)).toBeVisible();
+  await page.getByRole("link", { name: "Fly to canyon" }).click();
+  await expect(page.getByText("Practice observation")).toBeVisible();
+});
+test.describe("touch planet", () => {
+  test.use({ hasTouch: true, viewport: { width: 375, height: 740 } });
+  test("tap changes the terrain target and a paused flight can restart", async ({
+    page,
+  }) => {
+    await page.goto("/#world");
+    const link = page.getByRole("link", { name: "Inspect terrain" });
+    await expect(link).toBeVisible({ timeout: 15000 });
+    const original = await link.getAttribute("href");
+    await page
+      .getByLabel(/^Earth\. Drag/)
+      .tap({ position: { x: 140, y: 276 } });
+    expect(await link.getAttribute("href")).not.toEqual(original);
+    await page.getByRole("button", { name: "Zoom in", exact: true }).tap();
+    await page.getByRole("button", { name: "Full descent" }).tap();
+    await page.getByRole("button", { name: "Pause flight" }).tap();
+    await page.getByRole("button", { name: "Canyon", exact: true }).tap();
+    await page.getByRole("button", { name: "Resume flight" }).tap();
+    await expect(page.getByLabel("Illustrative depth in metres")).toBeVisible();
+  });
+});

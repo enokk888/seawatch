@@ -1,0 +1,682 @@
+import { useEffect, useRef, useState } from "react";
+import {
+  Waves,
+  ArrowLeft,
+  ArrowUpRight,
+  Flashlight,
+  Minus,
+  Plus,
+  Pause,
+  Play,
+  RotateCcw,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react";
+import { biomes, type Biome } from "../../../../packages/science/biomes";
+import { ease } from "../../../../packages/science/orbit";
+import type { Diary } from "./diary";
+import type { Shutter } from "./album";
+import { useMix } from "./Sound";
+import "./habitat.css";
+import { passage } from "../../../../packages/science/migration";
+import { Tide, residents } from "../../../../packages/science/tide";
+import { end, wrecks } from "../../../../packages/science/trench";
+import { Roam, type Stroke } from "../../../../packages/science/roam";
+import { OpenWater } from "./OpenWater";
+
+const clamp = (v: number, limit: number) =>
+  Math.max(-limit, Math.min(limit, v));
+export function Habitat({
+  site,
+  diary,
+  shutter,
+}: {
+  site: Biome;
+  diary: Diary;
+  shutter: Shutter;
+}) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const [status, set] = useState("loading");
+  const [attempt, retry] = useState(0);
+  const [paused, pause] = useState(
+    () => matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
+  const [lit, light] = useState(true);
+  const [stop, select] = useState(0);
+  const [moving, travel] = useState(false);
+  const state = useRef({ paused, lit, yaw: 0, tilt: 0, zoom: 1, target: 0 });
+  const swim = useRef<Roam | undefined>(undefined);
+  const anchor = useRef<
+    { pose: Roam; lit: boolean; paused: boolean } | undefined
+  >(undefined);
+  const [crossing, stage] = useState("");
+  function sail(time: number) {
+    const p = swim.current;
+    if (!p) return;
+    p.stop();
+    if (!anchor.current) anchor.current = { pose: p, lit, paused };
+    const trip = new Roam(site.id, stop, p.tide);
+    trip.offshore(time);
+    swim.current = trip;
+    state.current.paused = time < 0;
+    pause(time < 0);
+    stage(time < 0 ? "Great migrations" : passage(time));
+    ref.current?.focus({ preventScroll: true });
+  }
+  const [free, showFree] = useState(false);
+  const [info, report] = useState({
+    phase: "Day",
+    calm: false,
+    visit: 0,
+    zone: "",
+    wreck: "",
+    beyond: false,
+    riding: false,
+    finished: false,
+    near: "",
+    following: false,
+    far: false,
+    count: 0,
+  });
+  const found = useRef(new Set<string>());
+  const logged = useRef(new Set<string>());
+  const obstacles = useRef<
+    ReturnType<typeof import("./biomeSea").sea>["rocks"]
+  >([]);
+  function stroke(k: Stroke) {
+    const pose = swim.current;
+    if (!pose) return;
+    pose.start(k);
+    pose.step(0.09, obstacles.current);
+  }
+  function leave() {
+    if (anchor.current) {
+      const a = anchor.current;
+      swim.current = a.pose;
+      state.current.lit = a.lit;
+      light(a.lit);
+      state.current.paused = a.paused;
+      pause(a.paused);
+      anchor.current = undefined;
+      stage("");
+      ref.current?.focus({ preventScroll: true });
+      return;
+    }
+    swim.current = undefined;
+    showFree(false);
+    ref.current?.focus({ preventScroll: true });
+  }
+  function toggle() {
+    state.current.paused = !paused;
+    pause(!paused);
+    if (!paused) swim.current?.stop();
+  }
+  function shine() {
+    sound.cue("lamp");
+    state.current.lit = !lit;
+    light(!lit);
+  }
+  const sound = useMix(() => ({
+    migration: swim.current?.migration,
+    still:
+      state.current.paused ||
+      document.hidden ||
+      !!document.querySelector("dialog[open]"),
+    depth:
+      swim.current?.migration !== undefined
+        ? 240
+        : swim.current?.zone
+          ? Math.max(20, (-swim.current.z - 25) * 9)
+          : site.mix,
+    habitat: swim.current?.zone?.habitat ?? site.id,
+    meadow:
+      swim.current?.migration === undefined &&
+      !swim.current?.zone &&
+      site.id === "lagoon",
+    dark: !lit,
+    night: swim.current?.tide.darkness,
+    motion: swim.current?.speed ?? (moving ? 0.75 : 0),
+    pan: swim.current ? Math.sin(swim.current.yaw) : state.current.yaw,
+  }));
+  function reset() {
+    Object.assign(state.current, { yaw: 0, tilt: 0, zoom: 1 });
+  }
+  function visit(i: number) {
+    if (i === state.current.target || i < 0 || i > 2) return;
+    reset();
+    state.current.target = i;
+    select(i);
+  }
+  function look(dx: number, dy: number) {
+    if (swim.current) {
+      swim.current.turn(dx, dy);
+      return;
+    }
+    const s = state.current;
+    s.yaw = clamp(s.yaw + dx, 1.04);
+    s.tilt = clamp(s.tilt + dy, 1.15);
+  }
+  function zoom(z: number) {
+    state.current.zoom = 1.28 + clamp(state.current.zoom + z - 1.28, 0.54);
+  }
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const media = matchMedia("(prefers-reduced-motion: reduce)");
+    const s = state.current;
+    function reduce() {
+      swim.current?.stop();
+      s.paused = true;
+      pause(true);
+    }
+    media.addEventListener("change", reduce);
+    let active = true,
+      raf = 0,
+      renderer: ReturnType<typeof import("./biomeSea").sea> | undefined;
+    function cleanup() {
+      cancelAnimationFrame(raf);
+      shutter.current = null;
+      renderer?.dispose();
+      renderer = undefined;
+    }
+    function lost() {
+      if (!active) return;
+      cleanup();
+      swim.current = undefined;
+      anchor.current = undefined;
+      stage("");
+      showFree(false);
+      set("failed");
+      travel(false);
+    }
+    el.addEventListener("webglcontextlost", lost);
+    set("loading");
+    import("./biomeSea")
+      .then(({ sea }) => {
+        if (!active) return;
+        renderer = sea(el, site);
+        obstacles.current = renderer.rocks;
+        let lastInfo = "";
+        let last = performance.now(),
+          t = 0,
+          position = s.target,
+          start = position,
+          goal = position,
+          progress = 1,
+          arrived = -1,
+          previous = "";
+        function draw(now: number) {
+          if (!active || !renderer || !el) return;
+          const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
+          last = now;
+          raf = requestAnimationFrame(draw);
+          const pose = swim.current;
+          if (document.hidden || document.querySelector("dialog[open]")) {
+            pose?.stop();
+            return;
+          }
+          const wreckIndex = () =>
+            pose?.wreck ? wrecks.indexOf(pose.wreck) : -1;
+          if (pose) {
+            if (
+              pose.migration !== undefined &&
+              pose.migration >= 0 &&
+              !s.paused
+            )
+              pose.migration += dt;
+            pose.step(dt, renderer.rocks);
+            pose.tide.advance(
+              s.paused ? 0 : dt,
+              wreckIndex(),
+              s.lit,
+              pose.speed,
+              s.paused,
+            );
+          }
+          if (goal !== s.target) {
+            goal = s.target;
+            start = position;
+            progress = 0;
+            arrived = -1;
+            travel(true);
+          }
+          if (!s.paused) t += dt;
+          progress = s.paused
+            ? 1
+            : Math.min(
+                1,
+                progress + dt / (1.55 + 0.42 * Math.abs(start - goal)),
+              );
+          position =
+            progress === 1 ? goal : start + (goal - start) * ease(progress);
+          const key = [
+            el.clientWidth,
+            el.clientHeight,
+            t,
+            position,
+            s.yaw,
+            s.tilt,
+            s.zoom,
+            s.lit,
+            pose?.x,
+            pose?.y,
+            pose?.z,
+            pose?.yaw,
+            pose?.pitch,
+            pose?.travel,
+            pose?.migration,
+            pose?.tide.time,
+            pose?.tide.calm,
+            pose?.riding,
+            pose?.following,
+          ].join(",");
+          if (key === previous) return;
+          previous = key;
+          try {
+            const framed = renderer.render(
+              t,
+              position,
+              s.yaw,
+              s.tilt,
+              s.zoom,
+              s.lit,
+              pose,
+            );
+            const offshore = pose?.migration !== undefined;
+            const subject = typeof framed === "string" ? framed : "";
+            if (pose?.migration !== undefined) {
+              const title =
+                subject === "Barrel roll"
+                  ? subject
+                  : pose.migration < 0
+                    ? "Great migrations"
+                    : passage(pose.migration);
+              if (lastInfo !== title) {
+                stage(title);
+                lastInfo = title;
+              }
+              if (subject && !logged.current.has(subject)) {
+                logged.current.add(subject);
+                diary.record({
+                  kind: "moment",
+                  label:
+                    subject === "Barrel roll"
+                      ? "a dolphin barrel roll"
+                      : subject === "Whale family"
+                        ? "a whale family"
+                        : subject === "Dolphin pod"
+                          ? "a pod of dolphins"
+                          : "a swirling bait ball",
+                  region: "Illustrated migration",
+                });
+              }
+            } else if (pose) {
+              const near = pose.near;
+              const phase = pose.tide.phase,
+                calm = !!framed && pose.tide.calm >= 0.98;
+              const index = wreckIndex();
+              if (index >= 0) pose.tide.memory[index].seen = true;
+              const visit = index < 0 ? 0 : pose.tide.memory[index].visits + 1;
+              if (
+                calm &&
+                index >= 0 &&
+                pose.tide.darkness > 0.8 &&
+                !s.lit &&
+                !logged.current.has(residents[index])
+              ) {
+                logged.current.add(residents[index]);
+                diary.record({
+                  kind: "moment",
+                  label: residents[index],
+                  region: "Illustrated passage",
+                });
+                sound.cue("find");
+              }
+              const zone = pose.zone?.label ?? "",
+                wreck = pose.wreck?.label ?? "",
+                riding = pose.riding,
+                beyond = pose.beyond,
+                finished = pose.z <= -end;
+              for (const label of [zone, wreck]) {
+                if (!label || logged.current.has(label)) continue;
+                logged.current.add(label);
+                diary.record({
+                  kind: "discovery",
+                  label,
+                  region: "Illustrated passage",
+                });
+                if (wreck === label) sound.cue("find");
+              }
+              if (near && !found.current.has(near)) {
+                found.current.add(near);
+                diary.record({
+                  kind: "discovery",
+                  label: near,
+                  region: site.region,
+                });
+                sound.cue("find");
+              }
+              const far =
+                Math.hypot(pose.x - pose.origin, pose.y - 2.3, pose.z - 6) >
+                0.45;
+              const update = [
+                phase,
+                calm,
+                visit,
+                zone,
+                wreck,
+                riding,
+                beyond,
+                finished,
+                near,
+                pose.following,
+                far,
+                found.current.size,
+              ].join();
+              if (lastInfo !== update) {
+                report({
+                  phase,
+                  calm,
+                  visit,
+                  zone,
+                  wreck,
+                  riding,
+                  beyond,
+                  finished,
+                  near,
+                  following: pose.following,
+                  far,
+                  count: found.current.size,
+                });
+                lastInfo = update;
+              }
+            } else lastInfo = "";
+
+            const room = renderer;
+            const title = offshore
+              ? subject || "Open ocean"
+              : pose
+                ? pose.wreck?.label ||
+                  pose.zone?.label ||
+                  pose.near ||
+                  (pose.following ? "Following the guide" : "Free swim")
+                : position === goal
+                  ? site.stops[goal][0]
+                  : "In transit";
+            const beam = s.lit,
+              period = pose?.tide.phase;
+            shutter.current = () => ({
+              canvas: room.capture(),
+              scene: offshore
+                ? "Illustrated migration"
+                : pose?.zone
+                  ? `Illustrated passage · ${pose.zone.label}`
+                  : `${site.region} · ${site.name}`,
+              subject: title,
+              light: [period, beam ? "Dive light on" : "Dive light off"]
+                .filter(Boolean)
+                .join(" · "),
+            });
+            if (position === goal && arrived !== goal) {
+              arrived = goal;
+              diary.record({
+                kind: "place",
+                label: site.stops[goal][0],
+                region: site.region,
+              });
+              if (t > 0 && start !== goal) sound.cue("find");
+              travel(false);
+              set("ready");
+            }
+          } catch {
+            lost();
+          }
+        }
+        raf = requestAnimationFrame(draw);
+      })
+      .catch(lost);
+    return () => {
+      active = false;
+      cleanup();
+      media.removeEventListener("change", reduce);
+      el.removeEventListener("webglcontextlost", lost);
+    };
+  }, [attempt, site, diary, shutter, sound]);
+  const pointer = useRef<{ id: number; x: number; y: number } | undefined>(
+    undefined,
+  );
+  const next = biomes[(biomes.indexOf(site) + 1) % biomes.length];
+  const [title, note] = site.stops[stop];
+  const snapshot = new URLSearchParams(location.search).get("snapshot");
+  const terrain = new URLSearchParams({
+    explore: "world",
+    layer: "Terrain",
+    at: `${site.lat},${site.lon}`,
+  });
+  if (snapshot !== null) terrain.set("snapshot", snapshot);
+  return (
+    <div className="habitat">
+      <canvas
+        key={attempt}
+        ref={ref}
+        className="habitatWater"
+        tabIndex={0}
+        aria-label={
+          free
+            ? "Free swim. Drag or use arrows to look. WASD to swim, E to rise, Q to dive, Home to reset, Escape to return."
+            : "Underwater panorama. Drag or use arrows to look around. Plus and minus zoom. Home resets the view."
+        }
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          pointer.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+        }}
+        onLostPointerCapture={() => {
+          pointer.current = undefined;
+        }}
+        onPointerMove={(e) => {
+          const p = pointer.current;
+          if (!p || p.id !== e.pointerId) return;
+          look((p.x - e.clientX) * 0.005, (e.clientY - p.y) * 0.005);
+          p.x = e.clientX;
+          p.y = e.clientY;
+        }}
+        onKeyDown={(e) => {
+          if (swim.current) return;
+          switch (e.key) {
+            case "ArrowLeft":
+              look(-0.14, 0);
+              break;
+            case "ArrowRight":
+              look(0.14, 0);
+              break;
+            case "ArrowUp":
+              look(0, 0.14);
+              break;
+            case "ArrowDown":
+              look(0, -0.14);
+              break;
+            case "+":
+            case "=":
+              zoom(0.15);
+              break;
+            case "-":
+              zoom(-0.15);
+              break;
+            case "Home":
+              reset();
+              break;
+            default:
+              return;
+          }
+          e.preventDefault();
+        }}
+      />
+      {free && swim.current ? (
+        <OpenWater
+          pose={swim.current}
+          sail={sail}
+          crossing={crossing}
+          canvas={ref.current}
+          leave={leave}
+          lit={lit}
+          shine={shine}
+          shift={(night, index) => {
+            const p = swim.current;
+            if (!p) return;
+            if (index !== undefined) p.revisit(index);
+            else p.tide.change(night);
+            state.current.lit = !night;
+            light(!night);
+          }}
+          paused={paused}
+          pause={toggle}
+          {...info}
+          stroke={stroke}
+        />
+      ) : (
+        <>
+          <div className="habitatShade" />
+          <a className="toEarth" href="#ecosystems">
+            <ArrowLeft />
+            Ecosystems
+          </a>
+          <a className="toNext" href={`#${next.id}`}>
+            {next.name}
+            <ChevronRight />
+          </a>
+          <section className="diveText">
+            <div className="overline">{site.region}</div>
+            <h1 tabIndex={-1}>{site.name}</h1>
+            <div aria-live="polite">
+              <h2>
+                {moving ? "Gliding to " : ""}
+                {title}
+              </h2>
+              <p>{note}</p>
+            </div>
+            {status === "ready" ? (
+              <div className="routeControls">
+                <div className="stations">
+                  <button
+                    type="button"
+                    disabled={stop === 0}
+                    aria-label="Previous stop"
+                    onClick={() => visit(stop - 1)}
+                  >
+                    <ChevronLeft />
+                  </button>
+                  {site.stops.map(([name], i) => (
+                    <button
+                      type="button"
+                      key={name}
+                      aria-label={`0${i + 1} · ${name}`}
+                      title={name}
+                      aria-pressed={i === stop}
+                      onClick={() => visit(i)}
+                    >
+                      0{i + 1}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    disabled={stop === 2}
+                    aria-label="Next stop"
+                    onClick={() => visit(stop + 1)}
+                  >
+                    <ChevronRight />
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  className="mint"
+                  disabled={moving}
+                  onClick={() => {
+                    swim.current = new Roam(
+                      site.id,
+                      stop,
+                      new Tide(
+                        crypto.getRandomValues(new Uint32Array(1))[0] /
+                          4294967296,
+                        diary.wreckMemory(),
+                      ),
+                    );
+                    diary.record({
+                      kind: "swim",
+                      label: "Free swim",
+                      region: site.region,
+                    });
+                    showFree(true);
+                  }}
+                >
+                  <Waves />
+                  Free swim
+                </button>
+              </div>
+            ) : status === "failed" ? (
+              <div role="alert">
+                3D unavailable.{" "}
+                <button type="button" onClick={() => retry(attempt + 1)}>
+                  Retry dive
+                </button>
+              </div>
+            ) : (
+              <p role="status">Entering the water…</p>
+            )}
+          </section>
+          {status === "ready" && (
+            <div className="divePad">
+              <button
+                type="button"
+                aria-label="Dive light"
+                aria-pressed={lit}
+                onClick={shine}
+              >
+                <Flashlight />
+              </button>
+              <button
+                type="button"
+                aria-label={paused ? "Resume motion" : "Pause motion"}
+                onClick={toggle}
+              >
+                {paused ? <Play /> : <Pause />}
+              </button>
+              <button
+                type="button"
+                aria-label="Zoom in"
+                onClick={() => zoom(0.2)}
+              >
+                <Plus />
+              </button>
+              <button
+                type="button"
+                aria-label="Zoom out"
+                onClick={() => zoom(-0.2)}
+              >
+                <Minus />
+              </button>
+              <button type="button" aria-label="Reset view" onClick={reset}>
+                <RotateCcw />
+              </button>
+            </div>
+          )}
+          <div className="diveBase">
+            <span>
+              Illustrated habitat ·{" "}
+              <a
+                href={site.url}
+                title={site.source}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Field notes <ArrowUpRight />
+              </a>
+            </span>
+            <a href={`?${terrain}`}>
+              Inspect terrain <ArrowUpRight />
+            </a>
+          </div>
+        </>
+      )}{" "}
+    </div>
+  );
+}

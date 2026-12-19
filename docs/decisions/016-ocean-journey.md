@@ -1,0 +1,18 @@
+# Ocean journey · first continuous route
+
+The empty URL opens the combined coral scene. The rotating globe, coral story, illustrative descent, evidence view and coverage grid share one browser session and one verified canyon release. Hash navigation supports Back and Forward. The desktop and phone layouts keep the journey controls within reach. The search box filters destinations and tools. Species and place searches remain in the field guides.
+
+## Boundaries
+
+- The opening scene selects the first positive MADREP record with a known positive depth. In the reviewed [SEANOE survey](https://doi.org/10.17882/105454) this is observation 1 on ACH_P02, 6 November 2008, at 258 m. A missing qualifying record leaves the research atlas available. Synthetic releases carry a demo label.
+- Two generated WebP illustrations derived from the approved design concepts are bundled with the UI. The scene marker is a callout, with no geographic registration. The light shafts, particles, vehicle and depiction of coral are illustrative. The slider drives a visual descent to the observed depth. It makes no claim about vehicle speed, footage, water properties or the depth of the seafloor.
+- Explore reuses the rotating globe and independently verified Life artwork. The Life release can change independently of the pinned SEANOE survey. The optional camera transition uses the displayed position of the Gulf of Lion pin. Reduced motion skips transitions and starts the descent paused.
+- Evidence plots the selected cruise and dive on [GEBCO relief](https://doi.org/10.5285/4f68d5c7-45eb-f999-e063-7086abc036fa). The map shows all dive records. The depth chart initially shows only measured depths in source order. On ACH_P02 only 6 of 1,066 grouped observations have a reported depth. Clearing the checkbox includes unrecorded depths as gaps. Source order does not establish a continuous track. The notebook and atlas links preserve the selected record and release. Browser history restores the evidence selection. To share a particular record, use Share in the research atlas.
+- Unknown counts all grouped records in a north-up five by five window of 500 m squares around the opening observation using the existing coverage worker. It separates records under review, accepted dives, unavailable results and empty squares. Gaps apply only to this survey. The existing atlas can compare the selected square with a second square.
+- The full research tools remain separate pages. Existing map queries and notebook links still open the atlas. Use `/?view=atlas` for the unfiltered atlas. The benchmark continues to measure that route.
+
+## Verification and next step
+
+Run `pnpm data:pilot` and `pnpm data:life` before using real layers. With the complete local Dive and Sound packs, run `pnpm check`, `pnpm test:e2e`, `pnpm build`, `python3 tools/preview.py` and `node tools/check-preview.mjs`. The real preview check follows the globe pin, verifies both images and the 258 m endpoint, inspects the next 304 m observation and a missing depth, counts 945 records in the centre square and returns to the selected record. The synthetic tests cover keyboard, touch, reduced motion, initial automated accessibility checks, unavailable globe and transfer to the atlas.
+
+Next run the [independent walkthrough](../pilot-walkthrough.md) from the new entry point. Test discovery of the research tools and whether visitors distinguish artwork, survey depths and seabed relief. Physical phones, screen reader interpretation, sensitive location review, hosted rollback and rights for actual dive footage remain open. No new provider account or public deployment.
