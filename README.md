@@ -38,6 +38,8 @@ An ocean atlas for investigating what lives somewhere, how we know, and what the
 
 **[Night returns](docs/decisions/032-night.md)** · In Free swim, choose **Night dive** or wait for dusk. After finding a wreck, press Home or start another free swim to **Revisit at night**. Keep the lamp off and float quietly to meet the residents. Your local journal remembers previous visits.
 
+**[Great migrations](docs/decisions/033-migrations.md)** · From Free swim, choose **Migrations → Sound → Play sound**, then **Begin crossing**. Listen on the left before the whales pass. Follow the bait ball or choose **Join dolphins**. Try the pod after dark for glowing wakes. Escape returns to your swim.
+
 **Research tools** · Open `/?view=atlas` and choose **Start here** in the canyon map key. Follow a coral detection, compare survey coverage, find a site to revisit or explore predicted habitats. For a usability session see the [walkthrough](docs/pilot-walkthrough.md) and [developer results](docs/decisions/015-first-visit.md).
 
 ## Run locally

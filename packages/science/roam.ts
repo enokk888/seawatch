@@ -25,6 +25,12 @@ export type Obstacle = { x: number; z: number; r: number; top: number };
 
 // Scene units only. The three open channels line up with the grotto geometry.
 export class Roam {
+  migration?: number;
+  offshore(time = 0) {
+    this.stop();
+    this.x = this.y = this.z = this.yaw = this.pitch = 0;
+    this.migration = time;
+  }
   x = 0;
   y = 2.3;
   z = 6;
@@ -83,6 +89,10 @@ export class Roam {
     return 1.4 - this.travel;
   }
   reset() {
+    if (this.migration !== undefined) {
+      this.offshore(this.migration);
+      return;
+    }
     this.stop();
     this.x = this.origin;
     this.y = 2.3;
@@ -199,6 +209,16 @@ export class Roam {
       const u = Math.sin(this.yaw),
         v = Math.cos(this.yaw),
         h = this.forward * Math.cos(this.pitch);
+      if (this.migration !== undefined) {
+        this.x = clamp(this.x + dt * (u * h + v * this.side), -7, 7);
+        this.z = clamp(this.z + dt * (-v * h + u * this.side), -5, 6);
+        this.y = clamp(
+          this.y + dt * (this.lift + this.forward * Math.sin(this.pitch)),
+          -4,
+          4,
+        );
+        continue;
+      }
       const x = clamp(this.x + dt * (u * h + v * this.side), -5, 28);
       const z = clamp(
         this.z +

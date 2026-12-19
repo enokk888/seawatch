@@ -1,5 +1,7 @@
 import { useEffect, useRef } from "react";
 import {
+  Fish,
+  Volume2,
   Moon,
   Sun,
   ArrowLeft,
@@ -15,11 +17,14 @@ import {
   keys,
   type Stroke,
 } from "../../../../packages/science/roam";
+import { podStart } from "../../../../packages/science/migration";
 import { wrecks } from "../../../../packages/science/trench";
 import { SwimPad } from "./SwimControls";
 import "./swim.css";
 
 export function OpenWater({
+  sail,
+  crossing,
   shift,
   phase,
   visit,
@@ -42,6 +47,8 @@ export function OpenWater({
   far,
   stroke,
 }: {
+  sail: (time: number) => void;
+  crossing: string;
   shift: (night: boolean, index?: number) => void;
   phase: string;
   visit: number;
@@ -110,13 +117,14 @@ export function OpenWater({
     };
   }, [canvas, pose]);
   const guide = guides[pose.id];
+  const intro = crossing === "Great migrations";
   return (
     <div className="swim openWater">
       <h1 className="swimTitle">Free swim</h1>
       <div className="swimBar">
         <button type="button" onClick={leave}>
           <ArrowLeft />
-          Guided dive
+          {crossing ? "Back to swim" : "Guided dive"}
         </button>
         <div>
           <button
@@ -127,13 +135,15 @@ export function OpenWater({
           >
             <Flashlight />
           </button>
-          <button
-            type="button"
-            aria-label={paused ? "Resume motion" : "Pause motion"}
-            onClick={pause}
-          >
-            {paused ? <Play /> : <Pause />}
-          </button>
+          {!intro && (
+            <button
+              type="button"
+              aria-label={paused ? "Resume motion" : "Pause motion"}
+              onClick={pause}
+            >
+              {paused ? <Play /> : <Pause />}
+            </button>
+          )}
           <button
             type="button"
             aria-label="Return to start"
@@ -144,116 +154,181 @@ export function OpenWater({
           </button>
         </div>
       </div>
-      <div className="watchRow">
-        <button type="button" onClick={() => shift(!pose.tide.late)}>
-          {pose.tide.late ? <Sun /> : <Moon />}
-          {pose.tide.late ? "Day dive" : "Night dive"}
-        </button>
-        {!far &&
-          !following &&
-          !riding &&
-          pose.tide.memory.some((m) => m.seen) && (
-            <div className="nightReturns">
-              <small>Revisit at night</small>
-              {wrecks.map(
-                (w, i) =>
-                  pose.tide.memory[i].seen && (
-                    <button
-                      key={w.label}
-                      type="button"
-                      onClick={() => shift(true, i)}
-                    >
-                      {w.label}
-                    </button>
-                  ),
-              )}
+      {crossing ? (
+        <div className="swimInfo migrationInfo">
+          <div aria-live="polite">
+            <small>Open ocean · Illustrated migration</small>
+            <strong>{crossing}</strong>
+            <div>
+              {intro
+                ? "Enable ocean sound to hear the first call."
+                : crossing === "Distant call"
+                  ? "A low call rises on your left…"
+                  : crossing === "Whale family"
+                    ? "Watch for the calf beneath the surface."
+                    : crossing === "Silver vortex"
+                      ? "The school tightens. Look beyond the silver."
+                      : "Swim alongside · Drag to look · Home to centre"}
             </div>
-          )}
-      </div>
-      <div className="swimInfo">
-        <div aria-live="polite">
-          <small>
-            {phase} ·{" "}
-            {zone
-              ? wreck
-                ? `Visit ${visit}`
-                : "Passage"
-              : `${count} / 3 caves`}{" "}
-            · Illustrated habitat
-          </small>
-          <strong>
-            {wreck ||
-              zone ||
-              near ||
-              (following ? `Following the ${guide}` : "Free swim")}
-          </strong>
-          <div>
-            {finished
-              ? "End of the ridge · Turn back or return to start"
-              : riding
-                ? "Riding the current · Steer to take control"
-                : wreck
-                  ? phase === "Night"
-                    ? lit
-                      ? "Switch off your lamp and hold still"
-                      : calm
-                        ? wreck === wrecks[0].label
-                          ? "A curious octopus approaches"
-                          : "Moonlit jellies gather around you"
-                        : "Stay still and watch the hull"
-                    : "Try a night dive to meet the residents"
-                  : zone
-                    ? "Swim onward or ride the current"
-                    : near
-                      ? lit
-                        ? "Switch off your light to reveal the glow"
-                        : count === 3
-                          ? "All three caves explored"
-                          : "Try another stop for a different cave"
-                      : following
-                        ? "Steer to take control · A current awaits beyond the cave"
-                        : "Drag to look · Hold arrows to swim"}
-            {!following && !beyond && (
-              <span> · WASD · E / Q to rise or dive</span>
+          </div>
+          <div className="swimActions">
+            {intro ? (
+              <>
+                <button type="button" popoverTarget="oceanMix">
+                  <Volume2 />
+                  Sound
+                </button>
+                <button type="button" className="mint" onClick={() => sail(0)}>
+                  Begin crossing
+                </button>
+              </>
+            ) : (
+              <>
+                <button type="button" onClick={() => sail(0)}>
+                  <RotateCcw />
+                  Replay
+                </button>
+                {crossing !== "Dolphin pod" && crossing !== "Barrel roll" ? (
+                  <button
+                    type="button"
+                    className="mint"
+                    onClick={() => sail(podStart)}
+                  >
+                    Join dolphins
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="mint"
+                    onClick={() => pose.reset()}
+                  >
+                    Centre view
+                  </button>
+                )}
+              </>
             )}
           </div>
         </div>
-        <div className="swimActions">
-          <button
-            type="button"
-            className="mint"
-            onClick={() => {
-              if (following || riding) {
-                pose.stop();
-                return;
-              }
-              if (finished) {
-                pose.reset();
-                return;
-              }
-              if (beyond) {
-                pose.ride();
-                if (paused) pause();
-                return;
-              }
-              pose.reset();
-              pose.following = true;
-              if (paused) pause();
-            }}
-          >
-            <Waves />
-            {following || riding
-              ? "Take control"
-              : finished
-                ? "Back to the caves"
-                : beyond
-                  ? "Ride current"
-                  : far
-                    ? `Restart with ${guide}`
-                    : `Follow ${guide}`}
-          </button>
-        </div>
-      </div>
+      ) : (
+        <>
+          <div className="watchRow">
+            <div className="swimTrips">
+              <button type="button" onClick={() => shift(!pose.tide.late)}>
+                {pose.tide.late ? <Sun /> : <Moon />}
+                {pose.tide.late ? "Day dive" : "Night dive"}
+              </button>
+              <button type="button" onClick={() => sail(-1)}>
+                <Fish />
+                Migrations
+              </button>
+            </div>
+            {!far &&
+              !following &&
+              !riding &&
+              pose.tide.memory.some((m) => m.seen) && (
+                <div className="nightReturns">
+                  <small>Revisit at night</small>
+                  {wrecks.map(
+                    (w, i) =>
+                      pose.tide.memory[i].seen && (
+                        <button
+                          key={w.label}
+                          type="button"
+                          onClick={() => shift(true, i)}
+                        >
+                          {w.label}
+                        </button>
+                      ),
+                  )}
+                </div>
+              )}
+          </div>
+          <div className="swimInfo">
+            <div aria-live="polite">
+              <small>
+                {phase} ·{" "}
+                {zone
+                  ? wreck
+                    ? `Visit ${visit}`
+                    : "Passage"
+                  : `${count} / 3 caves`}{" "}
+                · Illustrated habitat
+              </small>
+              <strong>
+                {wreck ||
+                  zone ||
+                  near ||
+                  (following ? `Following the ${guide}` : "Free swim")}
+              </strong>
+              <div>
+                {finished
+                  ? "End of the ridge · Turn back or return to start"
+                  : riding
+                    ? "Riding the current · Steer to take control"
+                    : wreck
+                      ? phase === "Night"
+                        ? lit
+                          ? "Switch off your lamp and hold still"
+                          : calm
+                            ? wreck === wrecks[0].label
+                              ? "A curious octopus approaches"
+                              : "Moonlit jellies gather around you"
+                            : "Stay still and watch the hull"
+                        : "Try a night dive to meet the residents"
+                      : zone
+                        ? "Swim onward or ride the current"
+                        : near
+                          ? lit
+                            ? "Switch off your light to reveal the glow"
+                            : count === 3
+                              ? "All three caves explored"
+                              : "Try another stop for a different cave"
+                          : following
+                            ? "Steer to take control · A current awaits beyond the cave"
+                            : "Drag to look · Hold arrows to swim"}
+                {!following && !beyond && (
+                  <span> · WASD · E / Q to rise or dive</span>
+                )}
+              </div>
+            </div>
+            <div className="swimActions">
+              <button
+                type="button"
+                className="mint"
+                onClick={() => {
+                  if (following || riding) {
+                    pose.stop();
+                    return;
+                  }
+                  if (finished) {
+                    pose.reset();
+                    return;
+                  }
+                  if (beyond) {
+                    pose.ride();
+                    if (paused) pause();
+                    return;
+                  }
+                  pose.reset();
+                  pose.following = true;
+                  if (paused) pause();
+                }}
+              >
+                <Waves />
+                {following || riding
+                  ? "Take control"
+                  : finished
+                    ? "Back to the caves"
+                    : beyond
+                      ? "Ride current"
+                      : far
+                        ? `Restart with ${guide}`
+                        : `Follow ${guide}`}
+              </button>
+            </div>
+          </div>
+        </>
+      )}
       <SwimPad press={stroke} release={(code) => pose.held.delete(code)} />
     </div>
   );

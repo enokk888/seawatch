@@ -403,3 +403,35 @@
     display: none;
   }
 }
+.swimTrips {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+.migrationInfo .swimActions button:not(.mint) {
+  padding: 0 12px;
+  border-radius: 26px;
+  background: #041e2fdb;
+  border: var(--rim);
+}
+@media (max-width: 440px) {
+  .journey .swimTrips button {
+    padding: 0 10px;
+    font-size: 12px;
+  }
+  .migrationInfo {
+    font-size: 11px;
+    padding: 0 10px;
+  }
+}
+@media (max-height: 540px) {
+  .swimTrips {
+    display: flex;
+  }
+  .migrationInfo .swimActions {
+    gap: 4px;
+  }
+  .openWater .migrationInfo strong {
+    font-size: 24px;
+  }
+}

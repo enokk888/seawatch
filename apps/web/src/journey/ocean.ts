@@ -1,3 +1,4 @@
+import { callShape } from "../../../../packages/science/migration";
 // Artistic mix coordinates. These are unrelated to the Sound Map recordings.
 export type WaterMix = {
   depth: number;
@@ -9,6 +10,8 @@ export type WaterMix = {
   gap: boolean;
   habitat?: string;
   night?: number;
+  migration?: number;
+  still?: boolean;
 };
 export const surface: WaterMix = {
   depth: 0,
@@ -72,6 +75,8 @@ export class Ocean {
   motor = 0;
   nextCall = 1.8;
   callPhase = 0;
+  crossingGain = 0;
+  crossingPhase = 0;
   callLength = 5;
   callSide = 1;
   callPitch = 130;
@@ -99,6 +104,8 @@ export class Ocean {
   render(l: Float32Array, r: Float32Array, m: WaterMix) {
     const dt = 1 / this.rate,
       span = l.length * dt;
+    const call = m.migration === undefined ? undefined : callShape(m.migration);
+    const targetCall = m.still ? 0 : (call?.gain ?? 0);
     const drift = Math.abs(m.depth - this.depth);
     this.depth += (m.depth - this.depth) * (1 - Math.exp(-span * 3));
     this.drive +=
@@ -162,7 +169,27 @@ export class Ocean {
       // A long, bending harmonic breath crosses the image, then leaves space.
       let voice = 0,
         side = 0;
-      if (t >= this.nextCall) {
+      this.crossingGain +=
+        (targetCall - this.crossingGain) * Math.min(1, dt * 38);
+      this.crossingPhase += dt * tau * (call?.hz ?? 100);
+      if (call) {
+        const p = this.crossingPhase;
+        voice =
+          this.crossingGain *
+          (sin(p) +
+            0.52 * sin(2 * p + 0.43 * sin(p * 0.027)) +
+            0.21 * sin(3 * p) +
+            0.09 * sin(5 * p));
+        side = call.side;
+        if (!m.still && (m.migration ?? 0) > 27) {
+          const u = t % 4.7;
+          if (u < 0.62)
+            voice +=
+              0.036 *
+              sin((Math.PI * u) / 0.62) ** 2 *
+              sin(tau * (1030 * u + 340 * u * u + 20 * sin(u * 15)));
+        }
+      } else if (t >= this.nextCall) {
         const u = (t - this.nextCall) / this.callLength;
         if (u >= 1) {
           this.nextCall = t + 4 + this.random() * (15 - 9 * (m.night ?? 0));

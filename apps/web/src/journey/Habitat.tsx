@@ -18,6 +18,7 @@ import type { Diary } from "./diary";
 import type { Shutter } from "./album";
 import { useMix } from "./Sound";
 import "./habitat.css";
+import { passage } from "../../../../packages/science/migration";
 import { Tide, residents } from "../../../../packages/science/tide";
 import { end, wrecks } from "../../../../packages/science/trench";
 import { Roam, type Stroke } from "../../../../packages/science/roam";
@@ -45,6 +46,23 @@ export function Habitat({
   const [moving, travel] = useState(false);
   const state = useRef({ paused, lit, yaw: 0, tilt: 0, zoom: 1, target: 0 });
   const swim = useRef<Roam | undefined>(undefined);
+  const anchor = useRef<
+    { pose: Roam; lit: boolean; paused: boolean } | undefined
+  >(undefined);
+  const [crossing, stage] = useState("");
+  function sail(time: number) {
+    const p = swim.current;
+    if (!p) return;
+    p.stop();
+    if (!anchor.current) anchor.current = { pose: p, lit, paused };
+    const trip = new Roam(site.id, stop, p.tide);
+    trip.offshore(time);
+    swim.current = trip;
+    state.current.paused = time < 0;
+    pause(time < 0);
+    stage(time < 0 ? "Great migrations" : passage(time));
+    ref.current?.focus({ preventScroll: true });
+  }
   const [free, showFree] = useState(false);
   const [info, report] = useState({
     phase: "Day",
@@ -72,6 +90,18 @@ export function Habitat({
     pose.step(0.09, obstacles.current);
   }
   function leave() {
+    if (anchor.current) {
+      const a = anchor.current;
+      swim.current = a.pose;
+      state.current.lit = a.lit;
+      light(a.lit);
+      state.current.paused = a.paused;
+      pause(a.paused);
+      anchor.current = undefined;
+      stage("");
+      ref.current?.focus({ preventScroll: true });
+      return;
+    }
     swim.current = undefined;
     showFree(false);
     ref.current?.focus({ preventScroll: true });
@@ -87,11 +117,22 @@ export function Habitat({
     light(!lit);
   }
   const sound = useMix(() => ({
-    depth: swim.current?.zone
-      ? Math.max(20, (-swim.current.z - 25) * 9)
-      : site.mix,
+    migration: swim.current?.migration,
+    still:
+      state.current.paused ||
+      document.hidden ||
+      !!document.querySelector("dialog[open]"),
+    depth:
+      swim.current?.migration !== undefined
+        ? 240
+        : swim.current?.zone
+          ? Math.max(20, (-swim.current.z - 25) * 9)
+          : site.mix,
     habitat: swim.current?.zone?.habitat ?? site.id,
-    meadow: !swim.current?.zone && site.id === "lagoon",
+    meadow:
+      swim.current?.migration === undefined &&
+      !swim.current?.zone &&
+      site.id === "lagoon",
     dark: !lit,
     night: swim.current?.tide.darkness,
     motion: swim.current?.speed ?? (moving ? 0.75 : 0),
@@ -142,6 +183,8 @@ export function Habitat({
       if (!active) return;
       cleanup();
       swim.current = undefined;
+      anchor.current = undefined;
+      stage("");
       showFree(false);
       set("failed");
       travel(false);
@@ -175,6 +218,12 @@ export function Habitat({
           const wreckIndex = () =>
             pose?.wreck ? wrecks.indexOf(pose.wreck) : -1;
           if (pose) {
+            if (
+              pose.migration !== undefined &&
+              pose.migration >= 0 &&
+              !s.paused
+            )
+              pose.migration += dt;
             pose.step(dt, renderer.rocks);
             pose.tide.advance(
               s.paused ? 0 : dt,
@@ -215,6 +264,7 @@ export function Habitat({
             pose?.yaw,
             pose?.pitch,
             pose?.travel,
+            pose?.migration,
             pose?.tide.time,
             pose?.tide.calm,
             pose?.riding,
@@ -232,7 +282,35 @@ export function Habitat({
               s.lit,
               pose,
             );
-            if (pose) {
+            const offshore = pose?.migration !== undefined;
+            const subject = typeof framed === "string" ? framed : "";
+            if (pose?.migration !== undefined) {
+              const title =
+                subject === "Barrel roll"
+                  ? subject
+                  : pose.migration < 0
+                    ? "Great migrations"
+                    : passage(pose.migration);
+              if (lastInfo !== title) {
+                stage(title);
+                lastInfo = title;
+              }
+              if (subject && !logged.current.has(subject)) {
+                logged.current.add(subject);
+                diary.record({
+                  kind: "moment",
+                  label:
+                    subject === "Barrel roll"
+                      ? "a dolphin barrel roll"
+                      : subject === "Whale family"
+                        ? "a whale family"
+                        : subject === "Dolphin pod"
+                          ? "a pod of dolphins"
+                          : "a swirling bait ball",
+                  region: "Illustrated migration",
+                });
+              }
+            } else if (pose) {
               const near = pose.near;
               const phase = pose.tide.phase,
                 calm = !!framed && pose.tide.calm >= 0.98;
@@ -315,21 +393,25 @@ export function Habitat({
             } else lastInfo = "";
 
             const room = renderer;
-            const title = pose
-              ? pose.wreck?.label ||
-                pose.zone?.label ||
-                pose.near ||
-                (pose.following ? "Following the guide" : "Free swim")
-              : position === goal
-                ? site.stops[goal][0]
-                : "In transit";
+            const title = offshore
+              ? subject || "Open ocean"
+              : pose
+                ? pose.wreck?.label ||
+                  pose.zone?.label ||
+                  pose.near ||
+                  (pose.following ? "Following the guide" : "Free swim")
+                : position === goal
+                  ? site.stops[goal][0]
+                  : "In transit";
             const beam = s.lit,
               period = pose?.tide.phase;
             shutter.current = () => ({
               canvas: room.capture(),
-              scene: pose?.zone
-                ? `Illustrated passage · ${pose.zone.label}`
-                : `${site.region} · ${site.name}`,
+              scene: offshore
+                ? "Illustrated migration"
+                : pose?.zone
+                  ? `Illustrated passage · ${pose.zone.label}`
+                  : `${site.region} · ${site.name}`,
               subject: title,
               light: [period, beam ? "Dive light on" : "Dive light off"]
                 .filter(Boolean)
@@ -432,6 +514,8 @@ export function Habitat({
       {free && swim.current ? (
         <OpenWater
           pose={swim.current}
+          sail={sail}
+          crossing={crossing}
           canvas={ref.current}
           leave={leave}
           lit={lit}

@@ -614,3 +614,45 @@ test("the middle cave opens onto a continuous canyon and a labelled wreck", asyn
     "Day · Visit 2",
   );
 });
+
+test("an offshore crossing starts quietly, joins the pod and returns to a paused dive", async ({
+  browser,
+}) => {
+  test.slow();
+  const page = await browser.newPage({
+    viewport: { width: 320, height: 640 },
+    hasTouch: true,
+    reducedMotion: "reduce",
+  });
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await page.goto("/#arctic");
+  await button("Free swim").tap();
+  await button("Migrations").tap();
+  await expect(button("Ocean sound")).toHaveAttribute("data-active", "false");
+  await button("Sound").tap();
+  await expect(button("Play sound")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await button("Begin crossing").press("Enter");
+  await expect(page.locator(".migrationInfo strong")).toHaveText(
+    "Distant call",
+  );
+  await button("Join dolphins").tap();
+  await expect(page.locator(".migrationInfo strong")).toHaveText("Dolphin pod");
+  await button("Pause motion").tap();
+  await page.keyboard.press("p");
+  await expect(page.locator(".photoNotes h2")).toHaveText("Dolphin pod");
+  await expect(page.locator(".photoNotes")).toContainText(
+    "Illustrated migration",
+  );
+  await page.keyboard.press("Escape");
+  await button("Expedition journal").tap();
+  await expect(
+    page.locator(".logTrail .logItem").filter({ hasText: "a pod of dolphins" }),
+  ).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await expect(button("Follow beluga")).toBeVisible();
+  await expect(button("Resume motion")).toBeVisible();
+  await page.close();
+});

@@ -93,3 +93,14 @@ test("the five habitat mixes stay distinct and bounded", () => {
   );
   expect(new Set(levels).size).toBe(5);
 });
+
+test("the first migration call is audible on the left and fades on pause", () => {
+  const call = sample({ depth: 240, migration: 2.5 }),
+    silent = sample({ depth: 240, migration: 2.5, still: true });
+  const peak = call.measure(0.6);
+  expect(peak.left).toBeGreaterThan(2 * peak.right);
+  expect(peak.rms).toBeGreaterThan(1.5 * silent.measure(0.6).rms);
+  call.mix.still = true;
+  call.measure(0.55);
+  expect(call.measure(0.6).rms).toBeLessThan(peak.rms * 0.7);
+});

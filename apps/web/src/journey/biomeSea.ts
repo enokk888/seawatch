@@ -3,6 +3,7 @@ import {
   type Roam,
   type Obstacle,
 } from "../../../../packages/science/roam";
+import { migrationSea } from "./migrationSea";
 import { transect } from "./transect";
 import { floorAt, ramp } from "../../../../packages/science/trench";
 import { grotto } from "./grotto";
@@ -594,6 +595,8 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
       visible.value = scene.userData.lit ? 0.07 : 1;
     });
   }
+  let offshore: ReturnType<typeof migrationSea> | undefined;
+  let current = scene;
   let route: ReturnType<typeof transect> | undefined;
   const seaColor = new C(water),
     skyColor = new C(sky),
@@ -613,6 +616,26 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
     on: boolean,
     pose?: Roam,
   ) {
+    const width = canvas.clientWidth,
+      height = canvas.clientHeight;
+    if (!width || !height) return;
+    if (width !== w || height !== h) {
+      w = width;
+      h = height;
+      renderer.setPixelRatio(
+        Math.min(1.65, devicePixelRatio, 1800 / Math.max(w, h)),
+      );
+      renderer.setSize(w, h, false);
+    }
+    if (pose?.migration !== undefined) {
+      offshore ??= migrationSea();
+      current = offshore.scene;
+      camera.aspect = w / h;
+      const subject = offshore.render(pose, pose.migration, camera, on);
+      renderer.render(current, camera);
+      return subject;
+    }
+    current = scene;
     if (pose && !route) route = transect(scene, rocks);
     const distance = pose ? -pose.z : -10;
     const residents = route?.(distance, t, pose, on);
@@ -635,17 +658,6 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
       .lerp(haze, dusk)
       .multiplyScalar(1 - 0.7 * dusk);
     scene.fog?.color.copy(uniforms.water.value);
-    const width = canvas.clientWidth,
-      height = canvas.clientHeight;
-    if (!width || !height) return;
-    if (width !== w || height !== h) {
-      w = width;
-      h = height;
-      renderer.setPixelRatio(
-        Math.min(1.65, devicePixelRatio, 1800 / Math.max(w, h)),
-      );
-      renderer.setSize(w, h, false);
-    }
     const middle = Math.max(0, 1 - Math.abs(station - 1)),
       x = station * 10;
     const high = middle * (kelp ? 2.45 : ice ? 1.27 : 0);
@@ -734,25 +746,26 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
     rocks,
     capture() {
       if (renderer.getContext().isContextLost()) throw Error();
-      renderer.render(scene, camera);
+      renderer.render(current, camera);
       return copyFrame(canvas);
     },
     dispose() {
-      scene.traverse((o) => {
-        if (o instanceof T.Sprite) {
-          o.material.map?.dispose();
-          o.material.dispose();
-        }
-        if (o instanceof T.InstancedMesh) o.dispose();
-        if (
-          o instanceof T.Mesh ||
-          o instanceof T.Points ||
-          o instanceof T.Line
-        ) {
-          o.geometry.dispose();
-          o.material.dispose();
-        }
-      });
+      for (const water of [scene, offshore?.scene])
+        water?.traverse((o) => {
+          if (o instanceof T.Sprite) {
+            o.material.map?.dispose();
+            o.material.dispose();
+          }
+          if (o instanceof T.InstancedMesh) o.dispose();
+          if (
+            o instanceof T.Mesh ||
+            o instanceof T.Points ||
+            o instanceof T.Line
+          ) {
+            o.geometry.dispose();
+            o.material.dispose();
+          }
+        });
       renderer.dispose();
     },
   };
