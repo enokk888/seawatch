@@ -1,3 +1,4 @@
+import { glide } from "../../../../packages/science/habitatFilm";
 import {
   lostRegion,
   tapes,
@@ -14,6 +15,9 @@ import { midnightStage } from "../../../../packages/science/midnight";
 import { useEffect, useRef, useState } from "react";
 import {
   Waves,
+  Film,
+  X,
+  Captions,
   ArrowLeft,
   ArrowUpRight,
   Flashlight,
@@ -57,7 +61,18 @@ export function Habitat({
   const [lit, light] = useState(true);
   const [stop, select] = useState(0);
   const [moving, travel] = useState(false);
-  const state = useRef({ paused, lit, yaw: 0, tilt: 0, zoom: 1, target: 0 });
+  const [watching, watch] = useState(false);
+  const [captions, caption] = useState(true);
+  const state = useRef({
+    watching: false,
+    linger: 0,
+    paused,
+    lit,
+    yaw: 0,
+    tilt: 0,
+    zoom: 1,
+    target: 0,
+  });
   const swim = useRef<Roam | undefined>(undefined);
   const anchor = useRef<
     { pose: Roam; lit: boolean; paused: boolean } | undefined
@@ -190,12 +205,42 @@ export function Habitat({
     motion: swim.current?.speed ?? (moving ? 0.75 : 0),
     pan: swim.current ? Math.sin(swim.current.yaw) : state.current.yaw,
   }));
+  function cinema(enabled: boolean) {
+    state.current.watching = enabled;
+    state.current.linger = 0;
+    watch(enabled);
+    ref.current?.focus({ preventScroll: true });
+  }
+  useEffect(() => {
+    function key(e: KeyboardEvent) {
+      if (
+        free ||
+        status !== "ready" ||
+        e.altKey ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.repeat ||
+        document.querySelector("dialog[open]") ||
+        (CSS.supports("selector(:popover-open)") &&
+          document.querySelector(":popover-open"))
+      )
+        return;
+      if (e.key === "Escape" && watching) cinema(false);
+      else if (e.key.toLowerCase() === "f") cinema(!watching);
+      else if (watching && e.key === " " && e.target === ref.current) toggle();
+      else return;
+      e.preventDefault();
+    }
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [free, status, watching, paused]);
   function reset() {
     Object.assign(state.current, { yaw: 0, tilt: 0, zoom: 1 });
   }
   function visit(i: number) {
     if (i === state.current.target || i < 0 || i > 2) return;
     reset();
+    state.current.linger = 0;
     state.current.target = i;
     select(i);
   }
@@ -205,6 +250,7 @@ export function Habitat({
       return;
     }
     const s = state.current;
+    s.linger = 0;
     s.yaw = clamp(s.yaw + dx, 1.04);
     s.tilt = clamp(s.tilt + dy, 1.15);
   }
@@ -238,6 +284,8 @@ export function Habitat({
       anchor.current = undefined;
       stage("");
       showFree(false);
+      s.watching = false;
+      watch(false);
       set("failed");
       travel(false);
     }
@@ -250,6 +298,7 @@ export function Habitat({
         obstacles.current = renderer.rocks;
         let lastInfo = "";
         let last = performance.now(),
+          film = 0,
           t = 0,
           position = s.target,
           start = position,
@@ -285,7 +334,20 @@ export function Habitat({
               s.paused,
             );
           }
-          if (goal !== s.target) {
+          const mode = Number(s.watching);
+          film = s.paused || pose ? mode : film + clamp(mode - film, dt * 1.14);
+          if (
+            s.watching &&
+            !s.paused &&
+            progress === 1 &&
+            goal === s.target &&
+            goal < 2
+          ) {
+            s.linger += dt;
+            if (s.linger >= 12) visit(goal + 1);
+          }
+          const newStop = goal !== s.target;
+          if (newStop) {
             goal = s.target;
             start = position;
             progress = 0;
@@ -293,12 +355,14 @@ export function Habitat({
             travel(true);
           }
           if (!s.paused) t += dt;
-          progress = s.paused
-            ? 1
-            : Math.min(
-                1,
-                progress + dt / (1.55 + 0.42 * Math.abs(start - goal)),
-              );
+          progress = glide(
+            progress,
+            dt,
+            Math.abs(start - goal),
+            s.watching,
+            s.paused,
+            newStop,
+          );
           position =
             progress === 1 ? goal : start + (goal - start) * ease(progress);
           const key = [
@@ -306,6 +370,7 @@ export function Habitat({
             el.clientHeight,
             t,
             position,
+            film,
             s.yaw,
             s.tilt,
             s.zoom,
@@ -337,6 +402,7 @@ export function Habitat({
               s.zoom,
               s.lit,
               pose,
+              ease(film),
             );
             const offshore = pose?.migration !== undefined;
             const subject = typeof framed === "string" ? framed : "";
@@ -575,7 +641,7 @@ export function Habitat({
   });
   if (snapshot !== null) terrain.set("snapshot", snapshot);
   return (
-    <div className="habitat">
+    <div className="habitat" data-watch={watching}>
       <canvas
         key={attempt}
         ref={ref}
@@ -584,7 +650,7 @@ export function Habitat({
         aria-label={
           free
             ? "Free swim. Drag or use arrows to look. WASD to swim, E to rise, Q to dive, Home to reset, Escape to return."
-            : "Underwater panorama. Drag or use arrows to look around. Plus and minus zoom. Home resets the view."
+            : "Underwater panorama. Drag or use arrows to look around. Plus and minus zoom. Home resets the view. F toggles watch mode."
         }
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
@@ -655,6 +721,61 @@ export function Habitat({
           {...info}
           stroke={stroke}
         />
+      ) : watching ? (
+        <div className="filmOverlay" data-captions={captions}>
+          <div className="filmCaption" aria-live="polite">
+            <small>
+              Illustrated habitat · {site.region} · 0{stop + 1} / 03
+            </small>
+            {captions && (
+              <>
+                <strong>{title}</strong>
+                <p>{note}</p>
+              </>
+            )}
+          </div>
+          <div className="filmControls">
+            <button
+              type="button"
+              aria-label="Previous stop"
+              disabled={stop === 0}
+              onClick={() => visit(stop - 1)}
+            >
+              <ChevronLeft />
+            </button>
+            <button
+              type="button"
+              aria-label={paused ? "Resume motion" : "Pause motion"}
+              onClick={toggle}
+            >
+              {paused ? <Play /> : <Pause />}
+            </button>
+            <button
+              type="button"
+              aria-label="Next stop"
+              disabled={stop === 2}
+              onClick={() => visit(stop + 1)}
+            >
+              <ChevronRight />
+            </button>
+            <button
+              type="button"
+              aria-label="Field captions"
+              aria-pressed={captions}
+              onClick={() => caption(!captions)}
+            >
+              <Captions />
+            </button>
+            <button
+              type="button"
+              aria-label="Exit watch mode"
+              title="Exit (Escape)"
+              onClick={() => cinema(false)}
+            >
+              <X />
+            </button>
+          </div>
+        </div>
       ) : (
         <>
           <div className="habitatShade" />
@@ -781,9 +902,21 @@ export function Habitat({
               </button>
             </div>
           )}
+          {status === "ready" && (
+            <button
+              type="button"
+              className="watchFilm"
+              aria-label="Watch habitat"
+              title="Watch habitat (F)"
+              onClick={() => cinema(true)}
+            >
+              <Film />
+              <span>Watch</span>
+            </button>
+          )}
           <div className="diveBase">
             <span>
-              Illustrated habitat ·{" "}
+              <span className="habitatType">Illustrated habitat</span>{" "}
               <a
                 href={site.url}
                 title={site.source}

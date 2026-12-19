@@ -808,3 +808,42 @@ test("lost expedition tapes play on request, persist and bring the pod home", as
   await expect(button("Resume motion")).toBeVisible();
   await page.close();
 });
+
+test("watch mode centres illustrated field notes and preserves paused stop and photography", async ({
+  browser,
+}) => {
+  test.slow();
+  const page = await browser.newPage({
+    viewport: { width: 320, height: 568 },
+    hasTouch: true,
+    reducedMotion: "reduce",
+  });
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const errors: string[] = [];
+  page.on("console", (msg) => {
+    if (msg.type() === "error" && /shader|webgl/i.test(msg.text()))
+      errors.push(msg.text());
+  });
+  await page.goto("/#lagoon");
+  await button("Watch habitat").tap();
+  await expect(button("Resume motion")).toBeVisible();
+  await expect(page.locator(".filmCaption")).toContainText("Manta crossing");
+  await button("Field captions").tap();
+  await expect(page.locator(".filmCaption p")).toHaveCount(0);
+  await button("Next stop").tap();
+  await button("Field captions").tap();
+  await expect(page.locator(".filmCaption")).toContainText("Table garden");
+  await page.keyboard.press("p");
+  await expect(page.locator(".photoNotes h2")).toHaveText("Table garden");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".stations button[aria-pressed=true]")).toHaveText(
+    "02",
+  );
+  await page.locator(".habitatWater").press("f");
+  await button("Exit watch mode").tap();
+  await expect(button("Free swim")).toBeVisible();
+  expect(errors).toEqual([]);
+  await page.close();
+});

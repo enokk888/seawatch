@@ -40,6 +40,8 @@ An ocean atlas for investigating what lives somewhere, how we know, and what the
 
 **[Great migrations](docs/decisions/033-migrations.md)** · From Free swim, choose **Migrations → Sound → Play sound**, then **Begin crossing**. Listen on the left before the whales pass. Follow the bait ball or choose **Join dolphins**. Try the pod after dark for glowing wakes. Escape returns to your swim.
 
+**[Watch a habitat](docs/decisions/037-watch.md)** · Open a guided ecosystem and choose **Watch** (film icon) or press **F**. Follow the three camera stops with optional field captions. Resume motion if paused, drag to look, press **P** to take a photo and **Escape** to return. Ocean sound is optional.
+
 **[Midnight zone](docs/decisions/034-midnight.md)** · Choose **Free swim → Midnight zone → Begin descent**. Follow a lure through the fading blue, watch a vampire squid unfurl and look up when the rumble passes. Pause and press P for a photo. The creatures are illustrated and the giant silhouette is fictional.
 
 **[Abyssal frontier](docs/decisions/035-abyssal.md)** · From **Free swim**, choose **Abyssal frontier**. Follow the blue lights or choose **Ride to bones**. Explore the ribs and trace the broken cable. Try turning off your lamp near the instrument. This illustrated expedition and its transmission are fictional.
