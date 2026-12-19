@@ -584,4 +584,33 @@ test("the middle cave opens onto a continuous canyon and a labelled wreck", asyn
   await page.keyboard.press("Escape");
   await page.keyboard.press("Home");
   await expect(page.locator(".openWater strong")).toHaveText("Free swim");
+
+  await page.reload();
+  await button("Free swim").press("Enter");
+  await expect(button("The Petrel")).toHaveCount(0);
+  await button("The Marigold").press("Enter");
+  await expect(page.locator(".openWater .swimInfo small")).toContainText(
+    "Night · Visit 2",
+  );
+  await expect(page.getByText("A curious octopus approaches")).toBeVisible({
+    timeout: 15000,
+  });
+  await button("Dive light").click();
+  await expect(page.getByText("A curious octopus approaches")).toHaveCount(0);
+  await button("Dive light").click();
+  await expect(page.getByText("A curious octopus approaches")).toBeVisible();
+  await page.keyboard.press("p");
+  await expect(page.locator(".photoNotes")).toContainText(
+    "Night · Dive light off",
+  );
+  await page.keyboard.press("Escape");
+  await button("Expedition journal").click();
+  await expect(
+    page.locator(".logTrail .logItem").filter({ hasText: "a curious octopus" }),
+  ).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await button("Day dive").click();
+  await expect(page.locator(".openWater .swimInfo small")).toContainText(
+    "Day · Visit 2",
+  );
 });

@@ -18,7 +18,8 @@ import type { Diary } from "./diary";
 import type { Shutter } from "./album";
 import { useMix } from "./Sound";
 import "./habitat.css";
-import { end } from "../../../../packages/science/trench";
+import { Tide, residents } from "../../../../packages/science/tide";
+import { end, wrecks } from "../../../../packages/science/trench";
 import { Roam, type Stroke } from "../../../../packages/science/roam";
 import { OpenWater } from "./OpenWater";
 
@@ -46,6 +47,9 @@ export function Habitat({
   const swim = useRef<Roam | undefined>(undefined);
   const [free, showFree] = useState(false);
   const [info, report] = useState({
+    phase: "Day",
+    calm: false,
+    visit: 0,
     zone: "",
     wreck: "",
     beyond: false,
@@ -89,6 +93,7 @@ export function Habitat({
     habitat: swim.current?.zone?.habitat ?? site.id,
     meadow: !swim.current?.zone && site.id === "lagoon",
     dark: !lit,
+    night: swim.current?.tide.darkness,
     motion: swim.current?.speed ?? (moving ? 0.75 : 0),
     pan: swim.current ? Math.sin(swim.current.yaw) : state.current.yaw,
   }));
@@ -167,7 +172,18 @@ export function Habitat({
             pose?.stop();
             return;
           }
-          if (pose) pose.step(dt, renderer.rocks);
+          const wreckIndex = () =>
+            pose?.wreck ? wrecks.indexOf(pose.wreck) : -1;
+          if (pose) {
+            pose.step(dt, renderer.rocks);
+            pose.tide.advance(
+              s.paused ? 0 : dt,
+              wreckIndex(),
+              s.lit,
+              pose.speed,
+              s.paused,
+            );
+          }
           if (goal !== s.target) {
             goal = s.target;
             start = position;
@@ -199,15 +215,45 @@ export function Habitat({
             pose?.yaw,
             pose?.pitch,
             pose?.travel,
+            pose?.tide.time,
+            pose?.tide.calm,
             pose?.riding,
             pose?.following,
           ].join(",");
           if (key === previous) return;
           previous = key;
           try {
-            renderer.render(t, position, s.yaw, s.tilt, s.zoom, s.lit, pose);
+            const framed = renderer.render(
+              t,
+              position,
+              s.yaw,
+              s.tilt,
+              s.zoom,
+              s.lit,
+              pose,
+            );
             if (pose) {
               const near = pose.near;
+              const phase = pose.tide.phase,
+                calm = !!framed && pose.tide.calm >= 0.98;
+              const index = wreckIndex();
+              if (index >= 0) pose.tide.memory[index].seen = true;
+              const visit = index < 0 ? 0 : pose.tide.memory[index].visits + 1;
+              if (
+                calm &&
+                index >= 0 &&
+                pose.tide.darkness > 0.8 &&
+                !s.lit &&
+                !logged.current.has(residents[index])
+              ) {
+                logged.current.add(residents[index]);
+                diary.record({
+                  kind: "moment",
+                  label: residents[index],
+                  region: "Illustrated passage",
+                });
+                sound.cue("find");
+              }
               const zone = pose.zone?.label ?? "",
                 wreck = pose.wreck?.label ?? "",
                 riding = pose.riding,
@@ -236,6 +282,9 @@ export function Habitat({
                 Math.hypot(pose.x - pose.origin, pose.y - 2.3, pose.z - 6) >
                 0.45;
               const update = [
+                phase,
+                calm,
+                visit,
                 zone,
                 wreck,
                 riding,
@@ -248,6 +297,9 @@ export function Habitat({
               ].join();
               if (lastInfo !== update) {
                 report({
+                  phase,
+                  calm,
+                  visit,
                   zone,
                   wreck,
                   riding,
@@ -271,14 +323,17 @@ export function Habitat({
               : position === goal
                 ? site.stops[goal][0]
                 : "In transit";
-            const beam = s.lit;
+            const beam = s.lit,
+              period = pose?.tide.phase;
             shutter.current = () => ({
               canvas: room.capture(),
               scene: pose?.zone
                 ? `Illustrated passage · ${pose.zone.label}`
                 : `${site.region} · ${site.name}`,
               subject: title,
-              light: beam ? "Dive light on" : "Dive light off",
+              light: [period, beam ? "Dive light on" : "Dive light off"]
+                .filter(Boolean)
+                .join(" · "),
             });
             if (position === goal && arrived !== goal) {
               arrived = goal;
@@ -381,6 +436,14 @@ export function Habitat({
           leave={leave}
           lit={lit}
           shine={shine}
+          shift={(night, index) => {
+            const p = swim.current;
+            if (!p) return;
+            if (index !== undefined) p.revisit(index);
+            else p.tide.change(night);
+            state.current.lit = !night;
+            light(!night);
+          }}
           paused={paused}
           pause={toggle}
           {...info}
@@ -444,7 +507,15 @@ export function Habitat({
                   className="mint"
                   disabled={moving}
                   onClick={() => {
-                    swim.current = new Roam(site.id, stop);
+                    swim.current = new Roam(
+                      site.id,
+                      stop,
+                      new Tide(
+                        crypto.getRandomValues(new Uint32Array(1))[0] /
+                          4294967296,
+                        diary.wreckMemory(),
+                      ),
+                    );
                     diary.record({
                       kind: "swim",
                       label: "Free swim",

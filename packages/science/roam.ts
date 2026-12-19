@@ -1,4 +1,5 @@
 import { end, flow, blocked, reach, wreckAt, ramp } from "./trench";
+import { Tide } from "./tide";
 import type { Biome } from "./biomes";
 
 export const passages = {
@@ -57,8 +58,17 @@ export class Roam {
   constructor(
     readonly id: Biome["id"],
     readonly station: number,
+    readonly tide = new Tide(),
   ) {
     this.reset();
+  }
+  revisit(i: number) {
+    this.reset();
+    this.z = i === 0 ? -54 : -103.5;
+    this.x = 13;
+    this.y = 2.65;
+    this.yaw = i === 0 ? -0.69 : 0.83;
+    this.tide.change(true);
   }
   get origin() {
     return mouths[this.station];
@@ -193,7 +203,12 @@ export class Roam {
       const z = clamp(
         this.z +
           dt *
-            (-v * h + u * this.side - flow(-this.z) * Math.abs(this.forward)),
+            (-v * h +
+              u * this.side -
+              flow(-this.z) *
+                (1 +
+                  0.24 * Math.sin(this.tide.offset + this.tide.time * 0.12)) *
+                Math.abs(this.forward)),
         -end,
         8,
       );

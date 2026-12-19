@@ -1,6 +1,7 @@
 import * as T from "three";
 import { floorAt, ramp, wrecks } from "../../../../packages/science/trench";
-import type { Obstacle } from "../../../../packages/science/roam";
+import { nightLife } from "./nightLife";
+import type { Obstacle, Roam } from "../../../../packages/science/roam";
 import { batch, randomStream } from "./marine";
 import { shipwreck } from "./shipwreck";
 
@@ -250,7 +251,13 @@ export function transect(scene: T.Scene, obstacles: Obstacle[]) {
   const dummy = new T.Object3D();
   const beacon = new T.PointLight("#ff9a4e", 0, 10);
   root.add(beacon);
-  return (d: number, t: number) => {
+  let visitors: ReturnType<typeof nightLife> | undefined;
+  return (d: number, t: number, pose?: Roam, on = true) => {
+    const darkness = pose?.tide.darkness ?? 0;
+    if (darkness > 0 && !visitors) visitors = nightLife(root);
+    const residents = visitors?.(pose, t, on);
+    const season = pose?.tide.offset ?? 0;
+    const feeding = ramp(Math.sin(t * 0.38 + season), 0.45, 0.95);
     root.visible = d > -7;
     clock.value = t;
     smoke.visible = d > 45 && d < 114;
@@ -262,14 +269,16 @@ export function transect(scene: T.Scene, obstacles: Obstacle[]) {
     snow.position.y = 0.24 * Math.cos(t * 0.57);
     const wreck = wrecks[d > 84 ? 1 : 0];
     beacon.position.set(wreck.x - 1.6, floorAt(wreck.d) + 2.9, -wreck.d + 1.6);
-    beacon.intensity = 13 + 1.6 * Math.sin(t * 2.5);
+    beacon.intensity = (13 + 1.6 * Math.sin(t * 2.5)) * (1 - 0.44 * darkness);
+    beacon.color.setHex(0xff9a4e).lerp(new C(0x995cff), darkness);
+    fish.count = tails.count = Math.floor(count * (1 - 0.93 * darkness));
     for (let i = 0; i < count; i++) {
-      const a = t * 0.22 + i * 0.035;
+      const a = t * 0.22 + i * 0.035 + season;
       const z = 25 + (i % 5) * 19 + Math.sin(a) * 13 + Math.sin(i * 21) * 2;
-      const x = 13 + Math.cos(a) * 9 + Math.sin(i * 42) * 2;
+      const x = 13 + Math.cos(a) * (9 - 5 * feeding) + Math.sin(i * 42) * 2;
       dummy.position.set(
         x,
-        floorAt(z) + 3.6 + Math.cos(i * 53 + t * 0.7) * 1.24,
+        floorAt(z) + 3.6 - 1.65 * feeding + Math.cos(i * 53 + t * 0.7) * 1.24,
         -z,
       );
       dummy.rotation.set(
@@ -288,5 +297,6 @@ export function transect(scene: T.Scene, obstacles: Obstacle[]) {
       tails.setMatrixAt(i, dummy.matrix);
     }
     fish.instanceMatrix.needsUpdate = tails.instanceMatrix.needsUpdate = true;
+    return residents;
   };
 }

@@ -221,7 +221,7 @@ function manta(parent: T.Group, ticks: ((t: number) => void)[]) {
   parent.rotation.y = -0.54;
   parent.rotation.x = 0.37;
 }
-function jelly(
+export function jelly(
   parent: T.Group,
   phase: number,
   ticks: ((t: number) => void)[],
@@ -345,17 +345,7 @@ export function creatures(
   let leader: T.Group | undefined;
   let haloMap: T.CanvasTexture | undefined;
   if (abyss || vent) {
-    const c = document.createElement("canvas");
-    c.width = c.height = 128;
-    const ctx = c.getContext("2d");
-    if (!ctx) throw Error();
-    const grad = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-    grad.addColorStop(0, "#fff");
-    grad.addColorStop(0.36, "#ffffff65");
-    grad.addColorStop(1, "#ffffff00");
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 128, 128);
-    haloMap = new T.CanvasTexture(c);
+    haloMap = haloTexture();
   }
   for (let j = 0; j < (vent ? 1 : abyss ? 24 : ice ? 3 : 2); j++) {
     const g = new T.Group(),
@@ -520,4 +510,18 @@ export function creatures(
       mesh.instanceMatrix.needsUpdate = true;
   });
   return lead;
+}
+
+export function haloTexture() {
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const ctx = c.getContext("2d");
+  if (!ctx) throw Error();
+  const grad = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+  grad.addColorStop(0, "#fff");
+  grad.addColorStop(0.36, "#ffffff65");
+  grad.addColorStop(1, "#ffffff00");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 128, 128);
+  return new T.CanvasTexture(c);
 }

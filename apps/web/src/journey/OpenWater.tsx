@@ -1,5 +1,7 @@
 import { useEffect, useRef } from "react";
 import {
+  Moon,
+  Sun,
   ArrowLeft,
   Flashlight,
   RotateCcw,
@@ -13,10 +15,15 @@ import {
   keys,
   type Stroke,
 } from "../../../../packages/science/roam";
+import { wrecks } from "../../../../packages/science/trench";
 import { SwimPad } from "./SwimControls";
 import "./swim.css";
 
 export function OpenWater({
+  shift,
+  phase,
+  visit,
+  calm,
   pose,
   canvas,
   leave,
@@ -35,6 +42,10 @@ export function OpenWater({
   far,
   stroke,
 }: {
+  shift: (night: boolean, index?: number) => void;
+  phase: string;
+  visit: number;
+  calm: boolean;
   pose: Roam;
   canvas: HTMLCanvasElement | null;
   leave: () => void;
@@ -133,11 +144,42 @@ export function OpenWater({
           </button>
         </div>
       </div>
+      <div className="watchRow">
+        <button type="button" onClick={() => shift(!pose.tide.late)}>
+          {pose.tide.late ? <Sun /> : <Moon />}
+          {pose.tide.late ? "Day dive" : "Night dive"}
+        </button>
+        {!far &&
+          !following &&
+          !riding &&
+          pose.tide.memory.some((m) => m.seen) && (
+            <div className="nightReturns">
+              <small>Revisit at night</small>
+              {wrecks.map(
+                (w, i) =>
+                  pose.tide.memory[i].seen && (
+                    <button
+                      key={w.label}
+                      type="button"
+                      onClick={() => shift(true, i)}
+                    >
+                      {w.label}
+                    </button>
+                  ),
+              )}
+            </div>
+          )}
+      </div>
       <div className="swimInfo">
         <div aria-live="polite">
           <small>
-            {zone ? (wreck ? zone : "Open passage") : `${count} / 3 caves`} ·
-            Illustrated habitat
+            {phase} ·{" "}
+            {zone
+              ? wreck
+                ? `Visit ${visit}`
+                : "Passage"
+              : `${count} / 3 caves`}{" "}
+            · Illustrated habitat
           </small>
           <strong>
             {wreck ||
@@ -151,7 +193,15 @@ export function OpenWater({
               : riding
                 ? "Riding the current · Steer to take control"
                 : wreck
-                  ? "Explore the wreck or continue downstream"
+                  ? phase === "Night"
+                    ? lit
+                      ? "Switch off your lamp and hold still"
+                      : calm
+                        ? wreck === wrecks[0].label
+                          ? "A curious octopus approaches"
+                          : "Moonlit jellies gather around you"
+                        : "Stay still and watch the hull"
+                    : "Try a night dive to meet the residents"
                   : zone
                     ? "Swim onward or ride the current"
                     : near

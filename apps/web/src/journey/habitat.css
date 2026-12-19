@@ -348,3 +348,58 @@
     width: clamp(32px, 9vw, 40px);
   }
 }
+.watchRow {
+  position: absolute;
+  top: calc(max(92px, 12%) + 54px);
+  left: var(--edge);
+  right: var(--edge);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+.journey .watchRow button {
+  padding: 0 14px;
+  font-size: 13px;
+  border-radius: 26px;
+  background: #041e2fdb;
+  border: var(--rim);
+  color: var(--sea);
+}
+.nightReturns {
+  display: grid;
+  text-align: center;
+  gap: 4px;
+  background: #041e2fc7;
+  border: var(--rim);
+  border-radius: 22px;
+  padding: 9px 5px 5px;
+}
+.nightReturns button {
+  justify-content: center;
+}
+.nightReturns small {
+  font-size: 12px;
+  margin: 0 6px;
+}
+@media (max-width: 719px) and (orientation: portrait) {
+  .watchRow {
+    top: 120px;
+  }
+  .openWater .swimInfo small {
+    font-size: 10px;
+    letter-spacing: 0.07em;
+  }
+}
+@media (max-height: 540px) {
+  .watchRow {
+    top: 104px;
+  }
+  .nightReturns {
+    display: flex;
+    align-items: center;
+    padding: 2px;
+  }
+  .nightReturns small {
+    display: none;
+  }
+}

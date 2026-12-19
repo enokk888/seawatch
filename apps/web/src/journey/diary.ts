@@ -1,3 +1,4 @@
+import { remember } from "../../../../packages/science/tide";
 import {
   append,
   type Chapter,
@@ -132,7 +133,10 @@ export class Diary {
       return false;
     }
   }
-  read() {
+  wreckMemory() {
+    return remember(this.read(false), this.id, this.synthetic);
+  }
+  read(trackEdits = true) {
     const items: Chapter[] = [];
     try {
       for (const key of Object.keys(localStorage)) {
@@ -161,7 +165,7 @@ export class Diary {
             )
           )
             throw Error();
-          this.baseline.set(c.id, data);
+          if (trackEdits) this.baseline.set(c.id, data);
           items.push(c);
         } catch {
           this.warning = "Some chapters could not be read in this browser.";

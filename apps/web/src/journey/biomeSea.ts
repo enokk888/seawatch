@@ -615,7 +615,8 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
   ) {
     if (pose && !route) route = transect(scene, rocks);
     const distance = pose ? -pose.z : -10;
-    route?.(distance, t);
+    const residents = route?.(distance, t, pose, on);
+    const dusk = pose?.tide.darkness ?? 0;
     const forest = ramp(distance, 12, 25),
       deep = ramp(distance, 29, 48),
       night = ramp(distance, 83, 106);
@@ -624,12 +625,15 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
       .copy(seaColor)
       .lerp(green, forest)
       .lerp(blue, deep)
-      .lerp(black, night);
+      .lerp(black, night)
+      .lerp(black, 0.96 * dusk);
     uniforms.sky.value
       .copy(skyColor)
       .lerp(gold, forest)
       .lerp(haze, deep)
-      .multiplyScalar(1 - 0.8 * night);
+      .multiplyScalar(1 - 0.8 * night)
+      .lerp(haze, dusk)
+      .multiplyScalar(1 - 0.7 * dusk);
     scene.fog?.color.copy(uniforms.water.value);
     const width = canvas.clientWidth,
       height = canvas.clientHeight;
@@ -707,7 +711,9 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
       (on ? 1 : 0.4) *
       (1 - shade * 0.82) *
       (1 - deep * 0.72);
-    backdrop.material.uniforms.shelter.value = Math.max(shade, deep);
+    sun.intensity *= 1 - 0.96 * dusk;
+    hemi.intensity *= 1 - 0.68 * dusk;
+    backdrop.material.uniforms.shelter.value = Math.max(shade, deep, dusk);
     backdrop.material.uniforms.look.value.set(
       pose ? 0.18 * Math.sin(pose.yaw) : yaw * 0.18,
       (pose ? pose.pitch : tilt) * 0.18,
@@ -718,6 +724,10 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
     lead(t, pose);
     caves(t, on, pose);
     renderer.render(scene, camera);
+    return residents?.some((o) => {
+      const p = o.getWorldPosition(new V()).project(camera);
+      return Math.abs(p.x) < 0.96 && Math.abs(p.y) < 0.85 && Math.abs(p.z) < 1;
+    });
   }
   return {
     render,

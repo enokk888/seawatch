@@ -8,6 +8,7 @@ export type WaterMix = {
   dark: boolean;
   gap: boolean;
   habitat?: string;
+  night?: number;
 };
 export const surface: WaterMix = {
   depth: 0,
@@ -164,9 +165,9 @@ export class Ocean {
       if (t >= this.nextCall) {
         const u = (t - this.nextCall) / this.callLength;
         if (u >= 1) {
-          this.nextCall = t + 4 + this.random() * 15;
+          this.nextCall = t + 4 + this.random() * (15 - 9 * (m.night ?? 0));
           this.callLength = 3.5 + this.random() * 4;
-          this.callPitch = 94 + this.random() * 82;
+          this.callPitch = 94 + this.random() * 82 - 23 * (m.night ?? 0);
           this.callSide = this.random() > 0.5 ? 1 : -1;
         } else {
           const arc = sin(Math.PI * u);
