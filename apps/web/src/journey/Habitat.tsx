@@ -1,3 +1,4 @@
+import { midnightStage } from "../../../../packages/science/midnight";
 import { useEffect, useRef, useState } from "react";
 import {
   Waves,
@@ -50,17 +51,24 @@ export function Habitat({
     { pose: Roam; lit: boolean; paused: boolean } | undefined
   >(undefined);
   const [crossing, stage] = useState("");
-  function sail(time: number) {
+  function sail(time: number, midnight = false) {
     const p = swim.current;
     if (!p) return;
     p.stop();
     if (!anchor.current) anchor.current = { pose: p, lit, paused };
     const trip = new Roam(site.id, stop, p.tide);
     trip.offshore(time);
+    trip.midnight = midnight;
     swim.current = trip;
     state.current.paused = time < 0;
     pause(time < 0);
-    stage(time < 0 ? "Great migrations" : passage(time));
+    stage(
+      midnight
+        ? midnightStage(time).name
+        : time < 0
+          ? "Great migrations"
+          : passage(time),
+    );
     ref.current?.focus({ preventScroll: true });
   }
   const [free, showFree] = useState(false);
@@ -118,17 +126,22 @@ export function Habitat({
   }
   const sound = useMix(() => ({
     migration: swim.current?.migration,
+    midnight: swim.current?.midnight,
     still:
       state.current.paused ||
       document.hidden ||
       !!document.querySelector("dialog[open]"),
     depth:
       swim.current?.migration !== undefined
-        ? 240
+        ? swim.current.midnight
+          ? 1200
+          : 240
         : swim.current?.zone
           ? Math.max(20, (-swim.current.z - 25) * 9)
           : site.mix,
-    habitat: swim.current?.zone?.habitat ?? site.id,
+    habitat: swim.current?.midnight
+      ? "abyss"
+      : (swim.current?.zone?.habitat ?? site.id),
     meadow:
       swim.current?.migration === undefined &&
       !swim.current?.zone &&
@@ -265,6 +278,7 @@ export function Habitat({
             pose?.pitch,
             pose?.travel,
             pose?.migration,
+            pose?.midnight,
             pose?.tide.time,
             pose?.tide.calm,
             pose?.riding,
@@ -285,8 +299,9 @@ export function Habitat({
             const offshore = pose?.migration !== undefined;
             const subject = typeof framed === "string" ? framed : "";
             if (pose?.migration !== undefined) {
-              const title =
-                subject === "Barrel roll"
+              const title = pose.midnight
+                ? midnightStage(pose.migration).name
+                : subject === "Barrel roll"
                   ? subject
                   : pose.migration < 0
                     ? "Great migrations"
@@ -299,15 +314,18 @@ export function Habitat({
                 logged.current.add(subject);
                 diary.record({
                   kind: "moment",
-                  label:
-                    subject === "Barrel roll"
+                  label: pose.midnight
+                    ? `${/^[au]/i.test(subject) ? "an" : "a"} ${subject.toLowerCase()}`
+                    : subject === "Barrel roll"
                       ? "a dolphin barrel roll"
                       : subject === "Whale family"
                         ? "a whale family"
                         : subject === "Dolphin pod"
                           ? "a pod of dolphins"
                           : "a swirling bait ball",
-                  region: "Illustrated migration",
+                  region: pose.midnight
+                    ? "Illustrated midnight zone"
+                    : "Illustrated migration",
                 });
               }
             } else if (pose) {
@@ -394,7 +412,7 @@ export function Habitat({
 
             const room = renderer;
             const title = offshore
-              ? subject || "Open ocean"
+              ? subject || (pose?.midnight ? "Midnight water" : "Open ocean")
               : pose
                 ? pose.wreck?.label ||
                   pose.zone?.label ||
@@ -404,14 +422,16 @@ export function Habitat({
                   ? site.stops[goal][0]
                   : "In transit";
             const beam = s.lit,
-              period = pose?.tide.phase;
+              period = pose?.midnight ? undefined : pose?.tide.phase;
             shutter.current = () => ({
               canvas: room.capture(),
-              scene: offshore
-                ? "Illustrated migration"
-                : pose?.zone
-                  ? `Illustrated passage · ${pose.zone.label}`
-                  : `${site.region} · ${site.name}`,
+              scene: pose?.midnight
+                ? "Illustrated midnight zone"
+                : offshore
+                  ? "Illustrated migration"
+                  : pose?.zone
+                    ? `Illustrated passage · ${pose.zone.label}`
+                    : `${site.region} · ${site.name}`,
               subject: title,
               light: [period, beam ? "Dive light on" : "Dive light off"]
                 .filter(Boolean)

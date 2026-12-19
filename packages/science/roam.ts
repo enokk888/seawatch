@@ -25,6 +25,7 @@ export type Obstacle = { x: number; z: number; r: number; top: number };
 
 // Scene units only. The three open channels line up with the grotto geometry.
 export class Roam {
+  midnight = false;
   migration?: number;
   offshore(time = 0) {
     this.stop();

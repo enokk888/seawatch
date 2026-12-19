@@ -1,3 +1,4 @@
+import { descent } from "../../../../packages/science/midnight";
 import { useEffect, useRef } from "react";
 import {
   Fish,
@@ -47,7 +48,7 @@ export function OpenWater({
   far,
   stroke,
 }: {
-  sail: (time: number) => void;
+  sail: (time: number, midnight?: boolean) => void;
   crossing: string;
   shift: (night: boolean, index?: number) => void;
   phase: string;
@@ -117,7 +118,10 @@ export function OpenWater({
     };
   }, [canvas, pose]);
   const guide = guides[pose.id];
-  const intro = crossing === "Great migrations";
+  const intro = crossing === "Great migrations" || crossing === "Midnight zone";
+  const index = descent.findIndex((s) => s.name === crossing);
+  const stop = descent[index];
+  const next = descent[index + 1];
   return (
     <div className="swim openWater">
       <h1 className="swimTitle">Free swim</h1>
@@ -157,18 +161,24 @@ export function OpenWater({
       {crossing ? (
         <div className="swimInfo migrationInfo">
           <div aria-live="polite">
-            <small>Open ocean · Illustrated migration</small>
+            <small>
+              {stop
+                ? "Illustrated midnight zone"
+                : "Open ocean · Illustrated migration"}
+            </small>
             <strong>{crossing}</strong>
             <div>
-              {intro
-                ? "Enable ocean sound to hear the first call."
-                : crossing === "Distant call"
-                  ? "A low call rises on your left…"
-                  : crossing === "Whale family"
-                    ? "Watch for the calf beneath the surface."
-                    : crossing === "Silver vortex"
-                      ? "The school tightens. Look beyond the silver."
-                      : "Swim alongside · Drag to look · Home to centre"}
+              {stop
+                ? stop.hint
+                : intro
+                  ? "Enable ocean sound to hear the first call."
+                  : crossing === "Distant call"
+                    ? "A low call rises on your left…"
+                    : crossing === "Whale family"
+                      ? "Watch for the calf beneath the surface."
+                      : crossing === "Silver vortex"
+                        ? "The school tightens. Look beyond the silver."
+                        : "Swim alongside · Drag to look · Home to centre"}
             </div>
           </div>
           <div className="swimActions">
@@ -178,8 +188,28 @@ export function OpenWater({
                   <Volume2 />
                   Sound
                 </button>
-                <button type="button" className="mint" onClick={() => sail(0)}>
-                  Begin crossing
+                <button
+                  type="button"
+                  className="mint"
+                  onClick={() => sail(0, pose.midnight)}
+                >
+                  {stop ? "Begin descent" : "Begin crossing"}
+                </button>
+              </>
+            ) : stop ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => sail(descent[index - 1].centre, true)}
+                >
+                  {index === 1 ? "Overview" : "Previous"}
+                </button>
+                <button
+                  type="button"
+                  className="mint"
+                  onClick={() => sail(next?.centre ?? 0, true)}
+                >
+                  {next ? "Next encounter" : "Replay"}
                 </button>
               </>
             ) : (
@@ -220,6 +250,10 @@ export function OpenWater({
               <button type="button" onClick={() => sail(-1)}>
                 <Fish />
                 Migrations
+              </button>
+              <button type="button" onClick={() => sail(-1, true)}>
+                <Waves />
+                Midnight zone
               </button>
             </div>
             {!far &&

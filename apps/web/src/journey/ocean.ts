@@ -1,3 +1,4 @@
+import { shadow } from "../../../../packages/science/midnight";
 import { callShape } from "../../../../packages/science/migration";
 // Artistic mix coordinates. These are unrelated to the Sound Map recordings.
 export type WaterMix = {
@@ -10,6 +11,7 @@ export type WaterMix = {
   gap: boolean;
   habitat?: string;
   night?: number;
+  midnight?: boolean;
   migration?: number;
   still?: boolean;
 };
@@ -104,7 +106,16 @@ export class Ocean {
   render(l: Float32Array, r: Float32Array, m: WaterMix) {
     const dt = 1 / this.rate,
       span = l.length * dt;
-    const call = m.migration === undefined ? undefined : callShape(m.migration);
+    const call =
+      m.migration === undefined
+        ? undefined
+        : m.midnight
+          ? {
+              hz: 51 + 7 * Math.sin(m.migration * 0.52),
+              gain: 0.105 * shadow(m.migration),
+              side: Math.tanh((51 - m.migration) * 0.46),
+            }
+          : callShape(m.migration);
     const targetCall = m.still ? 0 : (call?.gain ?? 0);
     const drift = Math.abs(m.depth - this.depth);
     this.depth += (m.depth - this.depth) * (1 - Math.exp(-span * 3));
@@ -181,7 +192,7 @@ export class Ocean {
             0.21 * sin(3 * p) +
             0.09 * sin(5 * p));
         side = call.side;
-        if (!m.still && (m.migration ?? 0) > 27) {
+        if (!m.midnight && !m.still && (m.migration ?? 0) > 27) {
           const u = t % 4.7;
           if (u < 0.62)
             voice +=

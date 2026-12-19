@@ -1,3 +1,4 @@
+import { midnightSea } from "./midnightSea";
 import {
   mouths,
   type Roam,
@@ -595,6 +596,7 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
       visible.value = scene.userData.lit ? 0.07 : 1;
     });
   }
+  let midnight: ReturnType<typeof midnightSea> | undefined;
   let offshore: ReturnType<typeof migrationSea> | undefined;
   let current = scene;
   let route: ReturnType<typeof transect> | undefined;
@@ -628,10 +630,18 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
       renderer.setSize(w, h, false);
     }
     if (pose?.migration !== undefined) {
-      offshore ??= migrationSea();
-      current = offshore.scene;
+      let voyage:
+        ReturnType<typeof migrationSea> | ReturnType<typeof midnightSea>;
+      if (pose.midnight) {
+        midnight ??= midnightSea();
+        voyage = midnight;
+      } else {
+        offshore ??= migrationSea();
+        voyage = offshore;
+      }
+      current = voyage.scene;
       camera.aspect = w / h;
-      const subject = offshore.render(pose, pose.migration, camera, on);
+      const subject = voyage.render(pose, pose.migration, camera, on);
       renderer.render(current, camera);
       return subject;
     }
@@ -750,7 +760,7 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
       return copyFrame(canvas);
     },
     dispose() {
-      for (const water of [scene, offshore?.scene])
+      for (const water of [scene, offshore?.scene, midnight?.scene])
         water?.traverse((o) => {
           if (o instanceof T.Sprite) {
             o.material.map?.dispose();

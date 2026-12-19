@@ -104,3 +104,15 @@ test("the first migration call is audible on the left and fades on pause", () =>
   call.measure(0.55);
   expect(call.measure(0.6).rms).toBeLessThan(peak.rms * 0.7);
 });
+
+test("the midnight rumble tracks the shadow from right to left and quiets on pause", () => {
+  const settings = { midnight: true, depth: 1200 };
+  const arrival = sample({ ...settings, migration: 49 }).measure(0.45);
+  const departure = sample({ ...settings, migration: 53 }).measure(0.45);
+  const quiet = sample({ ...settings, migration: 49, still: true }).measure(
+    0.45,
+  );
+  expect(arrival.right).toBeGreaterThan(arrival.left);
+  expect(departure.left).toBeGreaterThan(departure.right);
+  expect(quiet.rms).toBeLessThan(arrival.rms * 0.8);
+});

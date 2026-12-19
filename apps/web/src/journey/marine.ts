@@ -41,6 +41,7 @@ export function batch(
         mesh.setColorAt(i, colors[i]);
       });
       parent.add(mesh);
+      return mesh;
     },
   };
 }

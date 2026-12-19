@@ -656,3 +656,60 @@ test("an offshore crossing starts quietly, joins the pod and returns to a paused
   await expect(button("Resume motion")).toBeVisible();
   await page.close();
 });
+
+test("midnight photographs preserve the mystery and return to the original lamp and pause", async ({
+  browser,
+}) => {
+  test.slow();
+  const page = await browser.newPage({
+    viewport: { width: 320, height: 640 },
+    hasTouch: true,
+    reducedMotion: "reduce",
+  });
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await page.goto("/#lagoon");
+  await button("Free swim").tap();
+  const lamp = await button("Dive light").getAttribute("aria-pressed");
+  await button("Midnight zone").tap();
+  await expect(button("Ocean sound")).toHaveAttribute("data-active", "false");
+  await button("Begin descent").press("Enter");
+  for (const name of [
+    "Anglerfish",
+    "Comb jelly",
+    "Vampire squid",
+    "Giant siphonophore",
+    "Something stirs",
+  ]) {
+    await button("Next encounter").tap();
+    await expect(page.locator(".migrationInfo strong")).toHaveText(name);
+  }
+  await button("Pause motion").tap();
+  await button("Dive light").tap();
+  await page.keyboard.press("p");
+  await expect(page.locator(".photoNotes h2")).toHaveText(
+    "Unidentified silhouette",
+  );
+  await expect(page.locator(".photoNotes")).toContainText(
+    "Illustrated midnight zone",
+  );
+  await page.keyboard.press("Escape");
+  await button("Next encounter").tap();
+  await expect(button("Replay")).toBeVisible();
+  await button("Previous").tap();
+  await button("Expedition journal").tap();
+  await expect(
+    page
+      .locator(".logTrail .logItem")
+      .filter({ hasText: "an unidentified silhouette" }),
+  ).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await expect(button("Resume motion")).toBeVisible();
+  await expect(button("Dive light")).toHaveAttribute(
+    "aria-pressed",
+    String(lamp),
+  );
+  await expect(button("Follow manta")).toBeVisible();
+  await page.close();
+});
