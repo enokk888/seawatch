@@ -116,3 +116,14 @@ test("the midnight rumble tracks the shadow from right to left and quiets on pau
   expect(departure.left).toBeGreaterThan(departure.right);
   expect(quiet.rms).toBeLessThan(arrival.rms * 0.8);
 });
+
+test("the lander replays a synthesized phrase only in darkness", () => {
+  const base = { depth: 3200, habitat: "abyss", dark: true };
+  const active = sample({ ...base, transmission: true });
+  const quiet = sample({ ...base, transmission: false });
+  expect(active.measure(0.4).rms).toBeGreaterThan(quiet.measure(0.4).rms * 1.3);
+  active.mix.still = true;
+  const time = active.ocean.replayTime;
+  active.measure(0.25);
+  expect(active.ocean.replayTime).toBe(time);
+});

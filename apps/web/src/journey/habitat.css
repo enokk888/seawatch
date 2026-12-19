@@ -435,3 +435,26 @@
     font-size: 24px;
   }
 }
+
+@media (max-height: 610px) and (orientation: portrait) {
+  .swimTrips {
+    gap: 2px;
+  }
+  .journey .swimTrips button {
+    min-height: 38px;
+    height: 38px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .journey .swimTrips button {
+    font-size: 12px;
+    padding: 0 10px;
+  }
+  .swimTrips svg {
+    display: none;
+  }
+  .watchRow {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+}

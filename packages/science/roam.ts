@@ -1,3 +1,4 @@
+import { clearFloor, fall, signal } from "./abyssal";
 import { end, flow, blocked, reach, wreckAt, ramp } from "./trench";
 import { Tide } from "./tide";
 import type { Biome } from "./biomes";
@@ -25,6 +26,21 @@ export type Obstacle = { x: number; z: number; r: number; top: number };
 
 // Scene units only. The three open channels line up with the grotto geometry.
 export class Roam {
+  frontier = false;
+  private destination = 0;
+  overlook() {
+    this.stop();
+    this.x = -6;
+    this.y = 4.8;
+    this.z = -21;
+    this.yaw = 0.69;
+    this.pitch = -0.22;
+  }
+  trace() {
+    this.stop();
+    this.destination = -this.z < fall - 0.1 ? fall : signal;
+    this.riding = true;
+  }
   midnight = false;
   migration?: number;
   offshore(time = 0) {
@@ -90,6 +106,12 @@ export class Roam {
     return 1.4 - this.travel;
   }
   reset() {
+    if (this.frontier) {
+      this.stop();
+      this.x = this.z = this.yaw = this.pitch = 0;
+      this.y = 2.1;
+      return;
+    }
     if (this.migration !== undefined) {
       this.offshore(this.migration);
       return;
@@ -134,6 +156,21 @@ export class Roam {
     // Short substeps keep collision and drag stable even on slow renderers.
     for (let left = seconds; left > 1e-8; left -= 1 / 60) {
       const dt = Math.min(left, 1 / 60);
+      if (this.frontier && this.riding) {
+        const k = 1 - Math.exp(-dt * 3);
+        this.yaw -= k * Math.atan2(Math.sin(this.yaw), Math.cos(this.yaw));
+        this.pitch += k * (-0.055 - this.pitch);
+        this.x *= 1 - k;
+        this.y += (2.1 - this.y) * k;
+        const remaining = this.destination + this.z;
+        this.speed = Math.min(1, Math.abs(remaining) * 0.75);
+        this.z -= Math.sign(remaining) * dt * 4.4 * this.speed;
+        if (Math.abs(remaining) < 0.015) {
+          this.z = -this.destination;
+          this.stop();
+        }
+        continue;
+      }
       if (this.riding) {
         const d = -this.z;
         const next = Math.min(end, d + dt * 4.25);
@@ -210,6 +247,19 @@ export class Roam {
       const u = Math.sin(this.yaw),
         v = Math.cos(this.yaw),
         h = this.forward * Math.cos(this.pitch);
+      if (this.frontier) {
+        const x = clamp(this.x + dt * (u * h + v * this.side), -6, 6);
+        const z = clamp(this.z + dt * (-v * h + u * this.side), -62, 3);
+        const y = clamp(
+          this.y + dt * (this.lift + this.forward * Math.sin(this.pitch)),
+          0.7,
+          7,
+        );
+        if (clearFloor(x, this.y, -this.z)) this.x = x;
+        if (clearFloor(this.x, y, -this.z)) this.y = y;
+        if (clearFloor(this.x, this.y, -z)) this.z = z;
+        continue;
+      }
       if (this.migration !== undefined) {
         this.x = clamp(this.x + dt * (u * h + v * this.side), -7, 7);
         this.z = clamp(this.z + dt * (-v * h + u * this.side), -5, 6);

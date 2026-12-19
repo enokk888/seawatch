@@ -1,7 +1,9 @@
+import { echo, region } from "../../../../packages/science/abyssal";
 import { descent } from "../../../../packages/science/midnight";
 import { useEffect, useRef } from "react";
 import {
   Fish,
+  Mountain,
   Volume2,
   Moon,
   Sun,
@@ -24,6 +26,7 @@ import { SwimPad } from "./SwimControls";
 import "./swim.css";
 
 export function OpenWater({
+  explore,
   sail,
   crossing,
   shift,
@@ -48,6 +51,7 @@ export function OpenWater({
   far,
   stroke,
 }: {
+  explore: () => void;
   sail: (time: number, midnight?: boolean) => void;
   crossing: string;
   shift: (night: boolean, index?: number) => void;
@@ -158,7 +162,57 @@ export function OpenWater({
           </button>
         </div>
       </div>
-      {crossing ? (
+      {pose.frontier ? (
+        <div className="swimInfo migrationInfo">
+          <div aria-live="polite">
+            <small>{region}</small>
+            <strong>{crossing}</strong>
+            <div>
+              {crossing === "Following the trail"
+                ? "Steer to take control"
+                : crossing === "Vent garden"
+                  ? "Swim between the chimneys. Follow the blue lights."
+                  : crossing === "Whale fall"
+                    ? "Swim beneath the ribs. Look for a cable."
+                    : crossing === "Broken cable"
+                      ? "Follow the cable to its source."
+                      : crossing === "Silent lander"
+                        ? "A receiver still has power. Try darkness."
+                        : "A lost survey plays its last memory."}
+            </div>
+          </div>
+          <div className="swimActions">
+            {crossing === "Whale fall" && (
+              <button type="button" onClick={() => pose.overlook()}>
+                Side view
+              </button>
+            )}
+            <button
+              type="button"
+              className="mint"
+              onClick={() => {
+                if (pose.riding) pose.stop();
+                else if (crossing === "Silent lander") shine();
+                else if (crossing === echo) pose.reset();
+                else {
+                  pose.trace();
+                  if (paused) pause();
+                }
+              }}
+            >
+              {crossing === "Following the trail"
+                ? "Take control"
+                : crossing === "Silent lander"
+                  ? "Switch off lamp"
+                  : crossing === echo
+                    ? "Return to vents"
+                    : crossing === "Vent garden"
+                      ? "Ride to bones"
+                      : "Trace the cable"}
+            </button>
+          </div>
+        </div>
+      ) : crossing ? (
         <div className="swimInfo migrationInfo">
           <div aria-live="polite">
             <small>
@@ -254,6 +308,10 @@ export function OpenWater({
               <button type="button" onClick={() => sail(-1, true)}>
                 <Waves />
                 Midnight zone
+              </button>
+              <button type="button" onClick={explore}>
+                <Mountain />
+                Abyssal frontier
               </button>
             </div>
             {!far &&

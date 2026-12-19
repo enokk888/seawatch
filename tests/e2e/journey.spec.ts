@@ -713,3 +713,50 @@ test("midnight photographs preserve the mystery and return to the original lamp 
   await expect(button("Follow manta")).toBeVisible();
   await page.close();
 });
+
+test("the abyssal trail leads through bones to a lamp-sensitive survey lander", async ({
+  browser,
+}) => {
+  test.slow();
+  const page = await browser.newPage({
+    viewport: { width: 320, height: 568 },
+    hasTouch: true,
+    reducedMotion: "reduce",
+  });
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await page.goto("/#lagoon");
+  await button("Free swim").tap();
+  await button("Abyssal frontier").tap();
+  await expect(button("Resume motion")).toBeVisible();
+  await button("Ride to bones").press("Enter");
+  await button("Side view").tap({ timeout: 30000 });
+  await button("Trace the cable").tap();
+  await button("Switch off lamp").tap({ timeout: 40000 });
+  await expect(page.locator(".migrationInfo strong")).toHaveText(
+    "Whale transmission",
+  );
+  await button("Pause motion").tap();
+  await page.keyboard.press("p");
+  await expect(page.locator(".photoNotes h2")).toHaveText("Whale transmission");
+  await expect(page.locator(".photoNotes")).toContainText(
+    "Illustrated abyssal frontier",
+  );
+  await page.keyboard.press("Escape");
+  await button("Dive light").tap();
+  await expect(button("Switch off lamp")).toBeVisible();
+  await button("Switch off lamp").tap();
+  await button("Expedition journal").tap();
+  await expect(
+    page
+      .locator(".logTrail .logItem")
+      .filter({ hasText: "a whale transmission" }),
+  ).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Home");
+  await expect(button("Ride to bones")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(button("Resume motion")).toBeVisible();
+  await expect(button("Dive light")).toHaveAttribute("aria-pressed", "true");
+  await page.close();
+});

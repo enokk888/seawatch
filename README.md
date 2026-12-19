@@ -42,6 +42,8 @@ An ocean atlas for investigating what lives somewhere, how we know, and what the
 
 **[Midnight zone](docs/decisions/034-midnight.md)** · Choose **Free swim → Midnight zone → Begin descent**. Follow a lure through the fading blue, watch a vampire squid unfurl and look up when the rumble passes. Pause and press P for a photo. The creatures are illustrated and the giant silhouette is fictional.
 
+**[Abyssal frontier](docs/decisions/035-abyssal.md)** · From **Free swim**, choose **Abyssal frontier**. Follow the blue lights or choose **Ride to bones**. Explore the ribs and trace the broken cable. Try turning off your lamp near the instrument. This illustrated expedition and its transmission are fictional.
+
 **Research tools** · Open `/?view=atlas` and choose **Start here** in the canyon map key. Follow a coral detection, compare survey coverage, find a site to revisit or explore predicted habitats. For a usability session see the [walkthrough](docs/pilot-walkthrough.md) and [developer results](docs/decisions/015-first-visit.md).
 
 ## Run locally

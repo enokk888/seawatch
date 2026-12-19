@@ -12,6 +12,7 @@ export type WaterMix = {
   habitat?: string;
   night?: number;
   midnight?: boolean;
+  transmission?: boolean;
   migration?: number;
   still?: boolean;
 };
@@ -77,6 +78,7 @@ export class Ocean {
   motor = 0;
   nextCall = 1.8;
   callPhase = 0;
+  replayTime = 0;
   crossingGain = 0;
   crossingPhase = 0;
   callLength = 5;
@@ -106,16 +108,25 @@ export class Ocean {
   render(l: Float32Array, r: Float32Array, m: WaterMix) {
     const dt = 1 / this.rate,
       span = l.length * dt;
+    if (!m.transmission) this.replayTime = 0;
+    else if (!m.still) this.replayTime = (this.replayTime + span) % 7;
+    const phrase = this.replayTime;
     const call =
-      m.migration === undefined
-        ? undefined
-        : m.midnight
-          ? {
-              hz: 51 + 7 * Math.sin(m.migration * 0.52),
-              gain: 0.105 * shadow(m.migration),
-              side: Math.tanh((51 - m.migration) * 0.46),
-            }
-          : callShape(m.migration);
+      m.transmission !== undefined
+        ? {
+            hz: 96 + 39 * sin(phrase * 0.98) + 17 * sin(phrase * 2.9),
+            gain: 0.115 * sin(Math.PI * clamp(phrase / 5)) ** 2,
+            side: 0.48 * sin(phrase * 1.14),
+          }
+        : m.migration === undefined
+          ? undefined
+          : m.midnight
+            ? {
+                hz: 51 + 7 * Math.sin(m.migration * 0.52),
+                gain: 0.105 * shadow(m.migration),
+                side: Math.tanh((51 - m.migration) * 0.46),
+              }
+            : callShape(m.migration);
     const targetCall = m.still ? 0 : (call?.gain ?? 0);
     const drift = Math.abs(m.depth - this.depth);
     this.depth += (m.depth - this.depth) * (1 - Math.exp(-span * 3));
