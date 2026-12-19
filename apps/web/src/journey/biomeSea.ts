@@ -3,6 +3,8 @@ import {
   type Roam,
   type Obstacle,
 } from "../../../../packages/science/roam";
+import { transect } from "./transect";
+import { floorAt, ramp } from "../../../../packages/science/trench";
 import { grotto } from "./grotto";
 import * as T from "three";
 import { batch, randomStream } from "./marine";
@@ -592,6 +594,14 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
       visible.value = scene.userData.lit ? 0.07 : 1;
     });
   }
+  let route: ReturnType<typeof transect> | undefined;
+  const seaColor = new C(water),
+    skyColor = new C(sky),
+    green = new C("#12493e"),
+    gold = new C("#bede76"),
+    blue = new C("#03132c"),
+    haze = new C("#17528a"),
+    black = new C("#01041a");
   let w = 0,
     h = 0;
   function render(
@@ -603,6 +613,24 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
     on: boolean,
     pose?: Roam,
   ) {
+    if (pose && !route) route = transect(scene, rocks);
+    const distance = pose ? -pose.z : -10;
+    route?.(distance, t);
+    const forest = ramp(distance, 12, 25),
+      deep = ramp(distance, 29, 48),
+      night = ramp(distance, 83, 106);
+    const uniforms = backdrop.material.uniforms;
+    uniforms.water.value
+      .copy(seaColor)
+      .lerp(green, forest)
+      .lerp(blue, deep)
+      .lerp(black, night);
+    uniforms.sky.value
+      .copy(skyColor)
+      .lerp(gold, forest)
+      .lerp(haze, deep)
+      .multiplyScalar(1 - 0.8 * night);
+    scene.fog?.color.copy(uniforms.water.value);
     const width = canvas.clientWidth,
       height = canvas.clientHeight;
     if (!width || !height) return;
@@ -632,7 +660,11 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
       0,
     );
     if (pose) {
-      camera.position.set(pose.x, pose.y + 0.035 * Math.sin(t * 1.05), pose.z);
+      camera.position.set(
+        pose.x,
+        floorAt(distance) + pose.y + 0.035 * Math.sin(t * 1.05),
+        pose.z,
+      );
       const c = Math.cos(pose.pitch);
       aim
         .set(
@@ -644,12 +676,16 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
     }
     camera.lookAt(aim);
     camera.aspect = w / h;
-    camera.fov = pose ? (w < h ? 78 : 65) : 52;
+    // A wider portrait lens keeps the hull in frame at the two overlooks.
+    const overlook =
+      ramp(distance, 45, 54) * (1 - ramp(distance, 56, 62)) +
+      ramp(distance, 95, 103) * (1 - ramp(distance, 105, 110));
+    camera.fov = pose ? (w < h ? 78 + 23 * overlook : 65) : 52;
     camera.setViewOffset(w, h, !pose && w > 760 ? -w * 0.146 : 0, 0, w, h);
     camera.updateProjectionMatrix();
     lamp.position.copy(camera.position);
     lamp.target.position.copy(aim);
-    lamp.intensity = on ? (pose ? 17 : dark ? 106 : 48) : 0;
+    lamp.intensity = on ? (pose ? 17 + 48 * deep : dark ? 106 : 48) : 0;
     const shade = pose
       ? Math.max(
           0,
@@ -661,9 +697,17 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
           ),
         )
       : 0;
-    sun.intensity = daylight * (1 - shade * 0.94);
-    hemi.intensity = (dark ? 0.76 : 1.88) * (on ? 1 : 0.4) * (1 - shade * 0.82);
-    backdrop.material.uniforms.shelter.value = shade;
+
+    sun.intensity =
+      (daylight + (2.2 - daylight) * forest) *
+      (1 - shade * 0.94) *
+      (1 - deep * 0.74);
+    hemi.intensity =
+      (dark ? 0.76 + 1.12 * forest : 1.88) *
+      (on ? 1 : 0.4) *
+      (1 - shade * 0.82) *
+      (1 - deep * 0.72);
+    backdrop.material.uniforms.shelter.value = Math.max(shade, deep);
     backdrop.material.uniforms.look.value.set(
       pose ? 0.18 * Math.sin(pose.yaw) : yaw * 0.18,
       (pose ? pose.pitch : tilt) * 0.18,

@@ -541,3 +541,47 @@ for (const [id, guide] of [
     await page.close();
   });
 }
+
+test("the middle cave opens onto a continuous canyon and a labelled wreck", async ({
+  page,
+}) => {
+  test.slow();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/#kelp");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("Next stop").click();
+  await button("Free swim").click();
+  const canvas = await page.locator(".habitatWater").elementHandle();
+  const swim = async (count: number, target: string) => {
+    await page.evaluate((n) => {
+      for (let i = 0; i < n; i++) {
+        window.dispatchEvent(new KeyboardEvent("keydown", { key: "w" }));
+        window.dispatchEvent(new KeyboardEvent("keyup", { key: "w" }));
+      }
+    }, count);
+    await expect(page.locator(".openWater strong")).toHaveText(target, {
+      timeout: 15000,
+    });
+  };
+  await swim(50, "Jade passage");
+  await expect(button("Ride current")).toBeVisible();
+  await swim(42, "Ribbon forest");
+  await swim(42, "Lantern canyon");
+  await swim(36, "The Marigold");
+  expect(await canvas?.evaluate((el) => el.isConnected)).toBe(true);
+  await page.keyboard.press("p");
+  await expect(page.locator(".photoNotes h2")).toHaveText("The Marigold");
+  await expect(page.locator(".photoNotes")).toContainText(
+    "Illustrated passage",
+  );
+  await page.keyboard.press("Escape");
+  await button("Expedition journal").click();
+  await expect(
+    page.locator(".logTrail .logItem").filter({ hasText: "The Marigold" }),
+  ).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Home");
+  await expect(page.locator(".openWater strong")).toHaveText("Free swim");
+});

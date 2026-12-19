@@ -24,6 +24,11 @@ export function OpenWater({
   shine,
   paused,
   pause,
+  zone,
+  wreck,
+  beyond,
+  riding,
+  finished,
   near,
   count,
   following,
@@ -37,6 +42,11 @@ export function OpenWater({
   shine: () => void;
   paused: boolean;
   pause: () => void;
+  zone: string;
+  wreck: string;
+  beyond: boolean;
+  riding: boolean;
+  finished: boolean;
   near: string;
   count: number;
   following: boolean;
@@ -125,21 +135,35 @@ export function OpenWater({
       </div>
       <div className="swimInfo">
         <div aria-live="polite">
-          <small>{count} / 3 caves · Illustrated habitat</small>
+          <small>
+            {zone ? (wreck ? zone : "Open passage") : `${count} / 3 caves`} ·
+            Illustrated habitat
+          </small>
           <strong>
-            {near || (following ? `Following the ${guide}` : "Free swim")}
+            {wreck ||
+              zone ||
+              near ||
+              (following ? `Following the ${guide}` : "Free swim")}
           </strong>
           <div>
-            {near
-              ? lit
-                ? "Switch off your light to reveal the glow"
-                : count === 3
-                  ? "All three caves explored"
-                  : "Try another stop for a different cave"
-              : following
-                ? "Move or drag to take control"
-                : "Drag to look · Hold arrows to swim"}
-            {!following && !near && (
+            {finished
+              ? "End of the ridge · Turn back or return to start"
+              : riding
+                ? "Riding the current · Steer to take control"
+                : wreck
+                  ? "Explore the wreck or continue downstream"
+                  : zone
+                    ? "Swim onward or ride the current"
+                    : near
+                      ? lit
+                        ? "Switch off your light to reveal the glow"
+                        : count === 3
+                          ? "All three caves explored"
+                          : "Try another stop for a different cave"
+                      : following
+                        ? "Steer to take control · A current awaits beyond the cave"
+                        : "Drag to look · Hold arrows to swim"}
+            {!following && !beyond && (
               <span> · WASD · E / Q to rise or dive</span>
             )}
           </div>
@@ -149,8 +173,17 @@ export function OpenWater({
             type="button"
             className="mint"
             onClick={() => {
-              if (following) {
+              if (following || riding) {
                 pose.stop();
+                return;
+              }
+              if (finished) {
+                pose.reset();
+                return;
+              }
+              if (beyond) {
+                pose.ride();
+                if (paused) pause();
                 return;
               }
               pose.reset();
@@ -159,11 +192,15 @@ export function OpenWater({
             }}
           >
             <Waves />
-            {following
+            {following || riding
               ? "Take control"
-              : far
-                ? `Restart with ${guide}`
-                : `Follow ${guide}`}
+              : finished
+                ? "Back to the caves"
+                : beyond
+                  ? "Ride current"
+                  : far
+                    ? `Restart with ${guide}`
+                    : `Follow ${guide}`}
           </button>
         </div>
       </div>

@@ -18,6 +18,7 @@ import type { Diary } from "./diary";
 import type { Shutter } from "./album";
 import { useMix } from "./Sound";
 import "./habitat.css";
+import { end } from "../../../../packages/science/trench";
 import { Roam, type Stroke } from "../../../../packages/science/roam";
 import { OpenWater } from "./OpenWater";
 
@@ -45,12 +46,18 @@ export function Habitat({
   const swim = useRef<Roam | undefined>(undefined);
   const [free, showFree] = useState(false);
   const [info, report] = useState({
+    zone: "",
+    wreck: "",
+    beyond: false,
+    riding: false,
+    finished: false,
     near: "",
     following: false,
     far: false,
     count: 0,
   });
   const found = useRef(new Set<string>());
+  const logged = useRef(new Set<string>());
   const obstacles = useRef<
     ReturnType<typeof import("./biomeSea").sea>["rocks"]
   >([]);
@@ -76,9 +83,11 @@ export function Habitat({
     light(!lit);
   }
   const sound = useMix(() => ({
-    depth: site.mix,
-    habitat: site.id,
-    meadow: site.id === "lagoon",
+    depth: swim.current?.zone
+      ? Math.max(20, (-swim.current.z - 25) * 9)
+      : site.mix,
+    habitat: swim.current?.zone?.habitat ?? site.id,
+    meadow: !swim.current?.zone && site.id === "lagoon",
     dark: !lit,
     motion: swim.current?.speed ?? (moving ? 0.75 : 0),
     pan: swim.current ? Math.sin(swim.current.yaw) : state.current.yaw,
@@ -190,6 +199,7 @@ export function Habitat({
             pose?.yaw,
             pose?.pitch,
             pose?.travel,
+            pose?.riding,
             pose?.following,
           ].join(",");
           if (key === previous) return;
@@ -198,6 +208,21 @@ export function Habitat({
             renderer.render(t, position, s.yaw, s.tilt, s.zoom, s.lit, pose);
             if (pose) {
               const near = pose.near;
+              const zone = pose.zone?.label ?? "",
+                wreck = pose.wreck?.label ?? "",
+                riding = pose.riding,
+                beyond = pose.beyond,
+                finished = pose.z <= -end;
+              for (const label of [zone, wreck]) {
+                if (!label || logged.current.has(label)) continue;
+                logged.current.add(label);
+                diary.record({
+                  kind: "discovery",
+                  label,
+                  region: "Illustrated passage",
+                });
+                if (wreck === label) sound.cue("find");
+              }
               if (near && !found.current.has(near)) {
                 found.current.add(near);
                 diary.record({
@@ -211,6 +236,11 @@ export function Habitat({
                 Math.hypot(pose.x - pose.origin, pose.y - 2.3, pose.z - 6) >
                 0.45;
               const update = [
+                zone,
+                wreck,
+                riding,
+                beyond,
+                finished,
                 near,
                 pose.following,
                 far,
@@ -218,6 +248,11 @@ export function Habitat({
               ].join();
               if (lastInfo !== update) {
                 report({
+                  zone,
+                  wreck,
+                  riding,
+                  beyond,
+                  finished,
                   near,
                   following: pose.following,
                   far,
@@ -229,7 +264,9 @@ export function Habitat({
 
             const room = renderer;
             const title = pose
-              ? pose.near ||
+              ? pose.wreck?.label ||
+                pose.zone?.label ||
+                pose.near ||
                 (pose.following ? "Following the guide" : "Free swim")
               : position === goal
                 ? site.stops[goal][0]
@@ -237,7 +274,9 @@ export function Habitat({
             const beam = s.lit;
             shutter.current = () => ({
               canvas: room.capture(),
-              scene: `${site.region} · ${site.name}`,
+              scene: pose?.zone
+                ? `Illustrated passage · ${pose.zone.label}`
+                : `${site.region} · ${site.name}`,
               subject: title,
               light: beam ? "Dive light on" : "Dive light off",
             });

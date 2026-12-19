@@ -1,3 +1,4 @@
+import { end, flow, blocked, reach, wreckAt, ramp } from "./trench";
 import type { Biome } from "./biomes";
 
 export const passages = {
@@ -30,6 +31,24 @@ export class Roam {
   pitch = 0;
   held = new Set<Stroke>();
   following = false;
+  riding = false;
+  private lane = 0;
+  get zone() {
+    return reach(-this.z);
+  }
+  get wreck() {
+    return wreckAt(this.x, -this.z);
+  }
+  get beyond() {
+    return -this.z >= 8;
+  }
+  ride() {
+    this.stop();
+    this.lane = mouths.reduce((a, b) =>
+      Math.abs(a - this.x) < Math.abs(b - this.x) ? a : b,
+    );
+    this.riding = true;
+  }
   travel = 0;
   speed = 0;
   private forward = 0;
@@ -62,19 +81,23 @@ export class Roam {
   }
   stop() {
     this.held.clear();
+    this.riding = false;
     this.following = false;
     this.forward = this.side = this.lift = this.speed = 0;
   }
   turn(dx: number, dy: number) {
+    this.riding = false;
     this.following = false;
     this.yaw += dx;
     this.pitch = clamp(this.pitch + dy, -1.34, 1.34);
   }
   start(k: Stroke) {
+    this.riding = false;
     this.following = false;
     this.held.add(k);
   }
   private clear(x: number, y: number, z: number, rocks: Obstacle[]) {
+    if (blocked(x, y, -z)) return false;
     if (z < -4.95 && z > -16.05) {
       for (const center of mouths) {
         const d = Math.abs(x - center);
@@ -90,6 +113,44 @@ export class Roam {
     // Short substeps keep collision and drag stable even on slow renderers.
     for (let left = seconds; left > 1e-8; left -= 1 / 60) {
       const dt = Math.min(left, 1 / 60);
+      if (this.riding) {
+        const d = -this.z;
+        const next = Math.min(end, d + dt * 4.25);
+        const lane = this.lane + (13 - this.lane) * ramp(next, 18, 38);
+        const target = next < 65 ? 8.1 : 17.9;
+        const bearing = Math.atan2(
+          target - 13,
+          Math.max(3, (next < 65 ? 60 : 108) - next),
+        );
+        const look =
+          ramp(next, 45, 54) * (1 - ramp(next, 55, 59)) +
+          ramp(next, 93, 102) * (1 - ramp(next, 104, 107));
+        const k = 1 - Math.exp(-dt * 3);
+        const yaw = bearing * look;
+        const pitch =
+          -0.39 * (ramp(next, 28, 34) - ramp(next, 44, 51)) -
+          0.27 * (ramp(next, 83, 90) - ramp(next, 96, 102));
+        this.yaw +=
+          k * Math.atan2(Math.sin(yaw - this.yaw), Math.cos(yaw - this.yaw));
+        this.pitch += k * (pitch - this.pitch);
+        const x = this.x + (lane - this.x) * k;
+        const y = this.y + (2.6 + 0.24 * Math.sin(d * 0.3) - this.y) * k;
+        if (this.clear(x, this.y, this.z, rocks)) this.x = x;
+        if (this.clear(this.x, y, this.z, rocks)) this.y = y;
+        if (!this.clear(this.x, this.y, -next, rocks)) {
+          this.stop();
+          continue;
+        }
+        this.z = -next;
+        this.speed = 1;
+        if (
+          next >= end ||
+          (d < 54 && next >= 54) ||
+          (d < 103.5 && next >= 103.5)
+        )
+          this.stop();
+        continue;
+      }
       if (this.following) {
         this.travel = Math.min(
           16.1,
@@ -129,7 +190,13 @@ export class Roam {
         v = Math.cos(this.yaw),
         h = this.forward * Math.cos(this.pitch);
       const x = clamp(this.x + dt * (u * h + v * this.side), -5, 28);
-      const z = clamp(this.z + dt * (-v * h + u * this.side), -18, 8);
+      const z = clamp(
+        this.z +
+          dt *
+            (-v * h + u * this.side - flow(-this.z) * Math.abs(this.forward)),
+        -end,
+        8,
+      );
       const y = clamp(
         this.y + dt * (this.lift + this.forward * Math.sin(this.pitch)),
         0.72,
