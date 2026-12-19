@@ -13,7 +13,7 @@ const V = T.Vector3,
   C = T.Color,
   { sin, cos } = Math;
 const tau = Math.PI * 2;
-function finish(color: string, emissive = "#000000") {
+export function finish(color: string, emissive = "#000000") {
   return new T.MeshStandardMaterial({
     color,
     emissive,
@@ -21,7 +21,7 @@ function finish(color: string, emissive = "#000000") {
     flatShading: true,
   });
 }
-function solid(
+export function solid(
   parent: T.Object3D,
   geometry: T.BufferGeometry,
   material: T.Material,
@@ -34,7 +34,7 @@ function solid(
   parent.add(m);
   return m;
 }
-function rod(
+export function rod(
   parent: T.Object3D,
   mat: T.Material,
   r: number,
@@ -47,7 +47,7 @@ function rod(
   );
 }
 
-function basin(scene: T.Scene) {
+export function basin(scene: T.Scene) {
   const rand = randomStream(944),
     floor = new T.PlaneGeometry(42, 94, 105, 235);
   floor.rotateX(-Math.PI / 2);

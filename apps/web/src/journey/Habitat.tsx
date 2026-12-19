@@ -1,4 +1,10 @@
 import {
+  lostRegion,
+  tapes,
+  tapeAt,
+  reunion,
+} from "../../../../packages/science/lost";
+import {
   region,
   echo,
   fall,
@@ -57,16 +63,17 @@ export function Habitat({
     { pose: Roam; lit: boolean; paused: boolean } | undefined
   >(undefined);
   const [crossing, stage] = useState("");
-  function explore() {
+  function explore(lost = false) {
     const p = swim.current;
     if (!p) return;
     p.stop();
     anchor.current = { pose: p, lit, paused };
     const trip = new Roam(site.id, stop, p.tide);
     trip.frontier = true;
+    trip.lost = lost;
     trip.reset();
     swim.current = trip;
-    stage("Vent garden");
+    stage(lost ? "Lost expeditions" : "Vent garden");
     ref.current?.focus({ preventScroll: true });
   }
   function sail(time: number, midnight = false) {
@@ -145,9 +152,12 @@ export function Habitat({
   const sound = useMix(() => ({
     migration: swim.current?.migration,
     midnight: swim.current?.midnight,
-    transmission: swim.current?.frontier
-      ? !lit && inRange(swim.current.x, swim.current.y, -swim.current.z)
-      : undefined,
+    relay: swim.current?.lost,
+    transmission: swim.current?.lost
+      ? swim.current.answered && -swim.current.z > 44
+      : swim.current?.frontier
+        ? !lit && inRange(swim.current.x, swim.current.y, -swim.current.z)
+        : undefined,
     still:
       state.current.paused ||
       document.hidden ||
@@ -161,13 +171,15 @@ export function Habitat({
         : swim.current?.zone
           ? Math.max(20, (-swim.current.z - 25) * 9)
           : site.mix,
-    habitat: swim.current?.frontier
-      ? swim.current.z > -15
-        ? "vents"
-        : "abyss"
-      : swim.current?.midnight
-        ? "abyss"
-        : (swim.current?.zone?.habitat ?? site.id),
+    habitat: swim.current?.lost
+      ? "abyss"
+      : swim.current?.frontier
+        ? swim.current.z > -15
+          ? "vents"
+          : "abyss"
+        : swim.current?.midnight
+          ? "abyss"
+          : (swim.current?.zone?.habitat ?? site.id),
     meadow:
       !swim.current?.frontier &&
       swim.current?.migration === undefined &&
@@ -304,6 +316,8 @@ export function Habitat({
             pose?.yaw,
             pose?.pitch,
             pose?.travel,
+            pose?.lost,
+            pose?.answered,
             pose?.frontier,
             pose?.migration,
             pose?.midnight,
@@ -326,7 +340,26 @@ export function Habitat({
             );
             const offshore = pose?.migration !== undefined;
             const subject = typeof framed === "string" ? framed : "";
-            if (pose?.frontier) {
+            if (pose?.lost) {
+              const index = tapeAt(pose.x, pose.y, -pose.z);
+              const title = pose.riding
+                ? "Following signal"
+                : index === 2 && pose.answered
+                  ? reunion
+                  : (tapes[index]?.site ?? "Lost expeditions");
+              if (lastInfo !== title) {
+                stage(title);
+                lastInfo = title;
+              }
+              if (subject === reunion && !logged.current.has(subject)) {
+                logged.current.add(subject);
+                diary.record({
+                  kind: "moment",
+                  label: "the returning pod",
+                  region: lostRegion,
+                });
+              }
+            } else if (pose?.frontier) {
               const d = -pose.z;
               const title = pose.riding
                 ? "Following the trail"
@@ -468,32 +501,37 @@ export function Habitat({
             } else lastInfo = "";
 
             const room = renderer;
-            const title = pose?.frontier
-              ? subject || "Abyssal plain"
-              : offshore
-                ? subject || (pose?.midnight ? "Midnight water" : "Open ocean")
-                : pose
-                  ? pose.wreck?.label ||
-                    pose.zone?.label ||
-                    pose.near ||
-                    (pose.following ? "Following the guide" : "Free swim")
-                  : position === goal
-                    ? site.stops[goal][0]
-                    : "In transit";
+            const title = pose?.lost
+              ? subject || "Signal trench"
+              : pose?.frontier
+                ? subject || "Abyssal plain"
+                : offshore
+                  ? subject ||
+                    (pose?.midnight ? "Midnight water" : "Open ocean")
+                  : pose
+                    ? pose.wreck?.label ||
+                      pose.zone?.label ||
+                      pose.near ||
+                      (pose.following ? "Following the guide" : "Free swim")
+                    : position === goal
+                      ? site.stops[goal][0]
+                      : "In transit";
             const beam = s.lit,
               period =
                 pose?.frontier || pose?.midnight ? undefined : pose?.tide.phase;
             shutter.current = () => ({
               canvas: room.capture(),
-              scene: pose?.frontier
-                ? region
-                : pose?.midnight
-                  ? "Illustrated midnight zone"
-                  : offshore
-                    ? "Illustrated migration"
-                    : pose?.zone
-                      ? `Illustrated passage · ${pose.zone.label}`
-                      : `${site.region} · ${site.name}`,
+              scene: pose?.lost
+                ? lostRegion
+                : pose?.frontier
+                  ? region
+                  : pose?.midnight
+                    ? "Illustrated midnight zone"
+                    : offshore
+                      ? "Illustrated migration"
+                      : pose?.zone
+                        ? `Illustrated passage · ${pose.zone.label}`
+                        : `${site.region} · ${site.name}`,
               subject: title,
               light: [period, beam ? "Dive light on" : "Dive light off"]
                 .filter(Boolean)
@@ -596,6 +634,7 @@ export function Habitat({
       {free && swim.current ? (
         <OpenWater
           pose={swim.current}
+          diary={diary}
           explore={explore}
           sail={sail}
           crossing={crossing}

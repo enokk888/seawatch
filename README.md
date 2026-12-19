@@ -44,6 +44,8 @@ An ocean atlas for investigating what lives somewhere, how we know, and what the
 
 **[Abyssal frontier](docs/decisions/035-abyssal.md)** · From **Free swim**, choose **Abyssal frontier**. Follow the blue lights or choose **Ride to bones**. Explore the ribs and trace the broken cable. Try turning off your lamp near the instrument. This illustrated expedition and its transmission are fictional.
 
+**[Lost expeditions](docs/decisions/036-lost.md)** · Choose **Free swim → Lost expeditions**. Enter the abandoned submarine or open **Signals** to choose a destination. Recover three fictional hydrophone tapes in any order. Each has a synthesized sound and a written clue. Keep your journal chapters to retain the recordings in this browser.
+
 **Research tools** · Open `/?view=atlas` and choose **Start here** in the canyon map key. Follow a coral detection, compare survey coverage, find a site to revisit or explore predicted habitats. For a usability session see the [walkthrough](docs/pilot-walkthrough.md) and [developer results](docs/decisions/015-first-visit.md).
 
 ## Run locally

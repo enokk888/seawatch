@@ -1,3 +1,4 @@
+import { lostSea } from "./lostSea";
 import { frontierSea } from "./frontierSea";
 import { midnightSea } from "./midnightSea";
 import {
@@ -597,6 +598,7 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
       visible.value = scene.userData.lit ? 0.07 : 1;
     });
   }
+  let lost: ReturnType<typeof lostSea> | undefined;
   let frontier: ReturnType<typeof frontierSea> | undefined;
   let midnight: ReturnType<typeof midnightSea> | undefined;
   let offshore: ReturnType<typeof migrationSea> | undefined;
@@ -630,6 +632,14 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
         Math.min(1.65, devicePixelRatio, 1800 / Math.max(w, h)),
       );
       renderer.setSize(w, h, false);
+    }
+    if (pose?.lost) {
+      lost ??= lostSea();
+      current = lost.scene;
+      camera.aspect = w / h;
+      const subject = lost.render(pose, t, camera, on);
+      renderer.render(current, camera);
+      return subject;
     }
     if (pose?.frontier) {
       frontier ??= frontierSea();
@@ -775,6 +785,7 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
         offshore?.scene,
         midnight?.scene,
         frontier?.scene,
+        lost?.scene,
       ])
         water?.traverse((o) => {
           if (o instanceof T.Sprite) {

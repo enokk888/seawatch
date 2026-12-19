@@ -1,8 +1,11 @@
+import { Lost } from "./Lost";
+import type { Diary } from "./diary";
 import { echo, region } from "../../../../packages/science/abyssal";
 import { descent } from "../../../../packages/science/midnight";
 import { useEffect, useRef } from "react";
 import {
   Fish,
+  Radio,
   Mountain,
   Volume2,
   Moon,
@@ -26,6 +29,7 @@ import { SwimPad } from "./SwimControls";
 import "./swim.css";
 
 export function OpenWater({
+  diary,
   explore,
   sail,
   crossing,
@@ -51,7 +55,8 @@ export function OpenWater({
   far,
   stroke,
 }: {
-  explore: () => void;
+  diary: Diary;
+  explore: (lost?: boolean) => void;
   sail: (time: number, midnight?: boolean) => void;
   crossing: string;
   shift: (night: boolean, index?: number) => void;
@@ -162,7 +167,15 @@ export function OpenWater({
           </button>
         </div>
       </div>
-      {pose.frontier ? (
+      {pose.lost ? (
+        <Lost
+          pose={pose}
+          diary={diary}
+          title={crossing}
+          paused={paused}
+          resume={pause}
+        />
+      ) : pose.frontier ? (
         <div className="swimInfo migrationInfo">
           <div aria-live="polite">
             <small>{region}</small>
@@ -309,9 +322,13 @@ export function OpenWater({
                 <Waves />
                 Midnight zone
               </button>
-              <button type="button" onClick={explore}>
+              <button type="button" onClick={() => explore()}>
                 <Mountain />
                 Abyssal frontier
+              </button>
+              <button type="button" onClick={() => explore(true)}>
+                <Radio />
+                Lost expeditions
               </button>
             </div>
             {!far &&

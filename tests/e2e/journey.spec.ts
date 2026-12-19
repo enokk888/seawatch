@@ -760,3 +760,51 @@ test("the abyssal trail leads through bones to a lamp-sensitive survey lander", 
   await expect(button("Dive light")).toHaveAttribute("aria-pressed", "true");
   await page.close();
 });
+
+test("lost expedition tapes play on request, persist and bring the pod home", async ({
+  browser,
+}) => {
+  test.setTimeout(180000);
+  const page = await browser.newPage({
+    viewport: { width: 320, height: 568 },
+    hasTouch: true,
+    reducedMotion: "reduce",
+  });
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const enter = async () => {
+    await button("Free swim").tap();
+    await button("Lost expeditions").tap();
+  };
+  await page.goto("/#lagoon");
+  await enter();
+  await button("Enter submarine").press("Enter");
+  await button("Recover tape").tap({ timeout: 45000 });
+  await expect(button("Play recording")).toBeVisible();
+  await button("Play recording").tap();
+  await button("Stop recording").tap();
+  await expect(button("Send reply")).toHaveCount(0);
+  await page.reload();
+  await enter();
+  await expect(page.locator(".migrationInfo")).toContainText(
+    "1 / 3 recordings",
+  );
+  await button("Find station").tap();
+  await button("Recover tape").tap({ timeout: 60000 });
+  await expect(page.getByText("An empty berth")).toBeVisible();
+  await button("Next signal").tap();
+  await button("Recover tape").tap({ timeout: 45000 });
+  await button("Send reply").tap();
+  await expect(page.locator(".migrationInfo strong")).toHaveText(
+    "The returning pod",
+  );
+  await page.keyboard.press("p");
+  await expect(page.locator(".photoNotes h2")).toHaveText("The returning pod");
+  await page.keyboard.press("Escape");
+  await button("Signals").tap();
+  await page.keyboard.press("Escape");
+  await expect(button("Back to swim")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(button("Resume motion")).toBeVisible();
+  await page.close();
+});

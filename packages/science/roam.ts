@@ -1,3 +1,4 @@
+import { tapes, passageClear } from "./lost";
 import { clearFloor, fall, signal } from "./abyssal";
 import { end, flow, blocked, reach, wreckAt, ramp } from "./trench";
 import { Tide } from "./tide";
@@ -27,6 +28,13 @@ export type Obstacle = { x: number; z: number; r: number; top: number };
 // Scene units only. The three open channels line up with the grotto geometry.
 export class Roam {
   frontier = false;
+  lost = false;
+  answered = false;
+  guideTo(i: number) {
+    this.stop();
+    this.destination = tapes[i].d;
+    this.riding = true;
+  }
   private destination = 0;
   overlook() {
     this.stop();
@@ -110,6 +118,12 @@ export class Roam {
       this.stop();
       this.x = this.z = this.yaw = this.pitch = 0;
       this.y = 2.1;
+      if (this.lost) {
+        this.x = -5.7;
+        this.y = 4.5;
+        this.yaw = 0.54;
+        this.pitch = -0.085;
+      }
       return;
     }
     if (this.migration !== undefined) {
@@ -165,7 +179,14 @@ export class Roam {
         const remaining = this.destination + this.z;
         this.speed = Math.min(1, Math.abs(remaining) * 0.75);
         this.z -= Math.sign(remaining) * dt * 4.4 * this.speed;
-        if (Math.abs(remaining) < 0.015) {
+        if (
+          Math.abs(remaining) < 0.015 &&
+          (!this.lost ||
+            Math.abs(this.x) +
+              Math.abs(this.y - 2.1) +
+              Math.abs(Math.sin(this.yaw / 2)) <
+              0.055)
+        ) {
           this.z = -this.destination;
           this.stop();
         }
@@ -255,9 +276,10 @@ export class Roam {
           0.7,
           7,
         );
-        if (clearFloor(x, this.y, -this.z)) this.x = x;
-        if (clearFloor(this.x, y, -this.z)) this.y = y;
-        if (clearFloor(this.x, this.y, -z)) this.z = z;
+        const clear = this.lost ? passageClear : clearFloor;
+        if (clear(x, this.y, -this.z)) this.x = x;
+        if (clear(this.x, y, -this.z)) this.y = y;
+        if (clear(this.x, this.y, -z)) this.z = z;
         continue;
       }
       if (this.migration !== undefined) {

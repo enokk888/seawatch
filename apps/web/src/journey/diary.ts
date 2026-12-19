@@ -1,3 +1,4 @@
+import { recordings } from "../../../../packages/science/lost";
 import { remember } from "../../../../packages/science/tide";
 import {
   append,
@@ -132,6 +133,9 @@ export class Diary {
       this.warning = "Could not delete the chapter. Check site permissions.";
       return false;
     }
+  }
+  recovered() {
+    return recordings(this.read(false), this.synthetic);
   }
   wreckMemory() {
     return remember(this.read(false), this.id, this.synthetic);
