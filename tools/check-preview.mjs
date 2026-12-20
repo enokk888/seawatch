@@ -119,6 +119,28 @@ try {
   ]) {
     await page.locator(".passList button").filter({ hasText: region }).tap();
     await page.getByRole("link", { name: "Dive in · " + region }).tap();
+    if (["Monterey Bay", "Baffin Bay", "North Pacific"].includes(region)) {
+      const study = page.locator(".regionStudy");
+      await page.locator(".diveText button.reefLaunch").tap();
+      await expect(study).toContainText("No matching evidence in this release");
+      if (region === "Monterey Bay") {
+        await expect(study).toContainText("342 stipes");
+        await expect(study).toContainText("2001-08-16");
+        await expect(study).toContainText("2023-11-30");
+        await expect(study.locator(".regionalBars button")).toHaveCount(5);
+      } else if (region === "Baffin Bay") {
+        await expect(study.locator(".regionalBars button")).toHaveCount(12);
+        await expect(study.locator("strong")).toHaveText("77%");
+        await study.getByRole("button", { name: /Jul ·/ }).tap();
+        await expect(study.locator("strong")).toHaveText("0%");
+      } else {
+        await expect(study).toContainText("17 of 2304 cells");
+        await study.locator(".plainCells").tap({ position: { x: 10, y: 10 } });
+        await expect(study).toContainText("Gravity prediction");
+      }
+      await study.getByRole("button", { name: "Close regional evidence" }).tap();
+      console.log("Verified regional evidence for", region);
+    }
     if (region === "Maldives") {
       const map = page.getByRole("dialog", { name: "Reef map" });
       await page.getByRole("button", { name: /Maldives · Reef map/ }).tap();

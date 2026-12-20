@@ -8,6 +8,8 @@ import type { Roam } from "./roam";
 // Preserve source precision as supplied. The camera clock belongs to the photo.
 export const evidenceSchema = z.object({
   origin: z.enum([
+    "Satellite estimate",
+    "Grid estimate",
     "Map classification",
     "Survey coverage",
     "Observed",

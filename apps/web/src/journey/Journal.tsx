@@ -24,6 +24,7 @@ const stamp = (time: number) =>
     timeStyle: "short",
   });
 const labels = {
+  regional: "Regional evidence",
   map: "Reef map",
   sample: "Archived sample",
   place: "Stop",
@@ -33,6 +34,7 @@ const labels = {
   discovery: "Discovery",
 };
 const icons = {
+  regional: BookOpen,
   map: MapPin,
   sample: BookOpen,
   place: MapPin,

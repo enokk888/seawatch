@@ -54,6 +54,8 @@ An ocean atlas for investigating what lives somewhere, how we know, and what the
 
 **[Maldives reef map](docs/decisions/043-reef-map.md)** · Open `/#lagoon` and select **Maldives · Reef map**. Switch between seabed habitat and reef shape. Zoom around the selection, save it to the journal or preview a fixed Maldives time under **Free swim lighting**.
 
+**[Regional evidence](docs/decisions/044-regional-evidence.md)** · Compare giant kelp counts in `/#kelp`, follow a year of sea ice in `/#arctic` or inspect the sources behind a depth grid in `/#abyss`. Choose the regional button in the dive or open Science. Save a reading to the expedition journal.
+
 **Research tools** · Open `/?view=atlas` and choose **Start here** in the canyon map key. Follow a coral detection, compare survey coverage, find a site to revisit or explore predicted habitats. For a usability session see the [walkthrough](docs/pilot-walkthrough.md) and [developer results](docs/decisions/015-first-visit.md).
 
 ## Run locally
@@ -102,6 +104,8 @@ python3.13 -m venv data/dive/env
 data/dive/env/bin/python -m pip install -r pipelines/requirements-dive.txt
 pnpm data:dive
 ```
+
+For the three optional regional studies and the complete preview, use the same Dive environment and run `pnpm data:regions`. The first run downloads 22 reviewed public files with curl. Use `pnpm data:regions --offline` to rebuild from the local cache. See [regional evidence](docs/decisions/044-regional-evidence.md).
 
 Open `/?view=dive`. Choose an Argo float and cycle to match the model day, then change the day to compare offsets. Use Draw line and place two endpoints or open Endpoint coordinates. Move along the section with the distance slider and descend through the sampled levels. The CSV contains the seabed and nearby survey rows. Sources & methods links the water data separately. See [coverage, methods and checks](docs/decisions/004-dive.md).
 
@@ -182,7 +186,7 @@ node tools/check-preview.mjs
 
 Extract `output/seawatch-preview.zip` and serve the extracted directory with `python3 -m http.server 4195 --bind 127.0.0.1`. Open [the local atlas](http://127.0.0.1:4195/). Keep the ZIP local. The [pilot review](docs/decisions/006-pilot.md) covers the rollback exercise and limits of automated accessibility checks.
 
-Browser tests create their own synthetic pack in data/test. Run all six real data imports, including the vent study and Maldives map, before building a complete preview. See [field guide provenance](docs/decisions/003-field-guides.md) for the selection rules, dates and limitations. Serve apps/web/dist from the root of a localhost or HTTPS origin for Web Crypto. Keep previous snapshot files when preserving older links. [Implementation notes](docs/decisions/001-regional-preview.md) describe scope and open pilot gates.
+Browser tests create their own synthetic pack in data/test. Run all seven real data imports, including the vent study, Maldives map and regional studies, before building a complete preview. See [field guide provenance](docs/decisions/003-field-guides.md) for the selection rules, dates and limitations. Serve apps/web/dist from the root of a localhost or HTTPS origin for Web Crypto. Keep previous snapshot files when preserving older links. [Implementation notes](docs/decisions/001-regional-preview.md) describe scope and open pilot gates.
 
 ## First expedition
 

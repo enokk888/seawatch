@@ -82,11 +82,13 @@ export function Science({
   read,
   inline = false,
   map,
+  region,
   samples,
 }: {
   read: () => EvidenceNote;
   inline?: boolean;
   map?: () => void;
+  region?: { label: string; open: () => void };
   samples?: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -196,6 +198,15 @@ export function Science({
                 {map && (
                   <button className="reefLaunch" type="button" onClick={map}>
                     Explore reef map ↗
+                  </button>
+                )}
+                {region && (
+                  <button
+                    className="reefLaunch"
+                    type="button"
+                    onClick={region.open}
+                  >
+                    Explore {region.label} ↗
                   </button>
                 )}
                 {samples && (

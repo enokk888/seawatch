@@ -47,3 +47,7 @@ For each integration save a tiny synthetic success and failure fixture, one live
 ### Ocean encyclopedia · Worldwide OBIS cells
 
 [OBIS API](https://api.obis.org/) · The [European squid grid](https://api.obis.org/v3/occurrence/grid/3?taxonid=140271) illustrates the seven level 3 requests in [decision 028](decisions/028-encyclopedia.md). The Life import preserves raw responses locally, publishes validated aggregate counts by AphiaID and records the raw hash. The existing regional OBIS licensing and review filters apply only to the regional sample. These global cells retain the provider’s aggregation. Consult [OBIS access and citation guidance](https://manual.obis.org/access.html) and underlying dataset credits before redistribution. No new point locations or occurrence rows are published.
+
+### Regional studies · Three illustrated dives
+
+[MLPA kelp monitoring v9](https://doi.org/10.25494/P6/MLPA_kelpforest.9), [NOAA/NSIDC G02202 v6](https://doi.org/10.7265/b18j-z797) and [GEBCO 2026](https://doi.org/10.5285/4f68d5c7-45eb-f999-e063-7086abc036fa) support selected transects, one monthly ice series and a paired terrain and source grid. [Decision 044](decisions/044-regional-evidence.md) records the queries, attribution, rejected matches and fixed search bounds. Keep live OBIS and NOAA footprint responses in the local ingestion cache.

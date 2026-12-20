@@ -1,3 +1,5 @@
+import { RegionStudy } from "./RegionStudy";
+import { labels } from "../../../../packages/science/regions";
 import { ReefMap } from "./ReefMap";
 import type { sunAt } from "../../../../packages/science/reef";
 import { VentLab } from "./VentLab";
@@ -63,19 +65,15 @@ export function Habitat({
 }) {
   const [requested, requestSamples] = useState(false);
   const lab = useRef<HTMLDialogElement>(null);
-  const openSamples =
-    site.id === "vents"
-      ? () => {
-          requestSamples(true);
-          lab.current?.showModal();
-        }
-      : undefined;
-  const openMap =
-    site.id === "lagoon"
-      ? () => {
-          requestSamples(true);
-          lab.current?.showModal();
-        }
+  function openStudy() {
+    requestSamples(true);
+    lab.current?.showModal();
+  }
+  const openMap = site.id === "lagoon" ? openStudy : undefined;
+  const openSamples = site.id === "vents" ? openStudy : undefined;
+  const regional =
+    site.id === "kelp" || site.id === "arctic" || site.id === "abyss"
+      ? site.id
       : undefined;
   const scienceRead = useRef<() => EvidenceNote>(() =>
     habitatNote(site, site.stops[0][0]),
@@ -733,7 +731,18 @@ export function Habitat({
           }
         />
       )}
+      {regional && (
+        <RegionStudy
+          requested={requested}
+          dialog={lab}
+          diary={diary}
+          site={regional}
+        />
+      )}
       <Science
+        region={
+          regional ? { label: labels[regional], open: openStudy } : undefined
+        }
         map={openMap}
         samples={openSamples}
         read={() => scienceRead.current()}
@@ -903,7 +912,14 @@ export function Habitat({
                 East Pacific Rise · View samples ↗
               </button>
             ) : (
-              <div className="overline">{site.region}</div>
+              <button
+                className="reefLaunch"
+                type="button"
+                onClick={openStudy}
+                aria-haspopup="dialog"
+              >
+                {site.region} · {regional && labels[regional]} ↗
+              </button>
             )}
             <h1 tabIndex={-1}>{site.name}</h1>
             <div aria-live="polite">
