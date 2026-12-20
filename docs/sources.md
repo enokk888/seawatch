@@ -2,6 +2,8 @@
 
 The [16 December 2026 readiness ledger](decisions/013-source-readiness.md) records the current live checks, remaining access gaps and changes against the [reviewed baseline](source-baseline.json). Use the [audit command](../README.md#live-source-audit) before refreshing snapshots. The register below describes provider requirements and proposed refresh schedules.
 
+The [scientific reality audit](decisions/039-scientific-reality.md) traces the immersive scenes to their evidence. See the [five destination checks](scientific-field-checks.md) and [candidate source register](scientific-sources.md) before adding a habitat or refreshing a layer.
+
 ## Common adapter checklist
 
 Implement discover → fetch → validate → normalize → summarize → build assets. Produce a source card with original citation, DOI or landing link, snapshot date, method, licence, modifications, resolution, spatial and temporal scope, limitations and a raw-record locator. Preserve attribution in screenshots, exports and notebooks. Distinguish provider terms from the rights on each underlying dataset or media file. Default unverified rights to metadata and outbound links only. Review derivative and caching permissions before enabling downloads. An adapter with unavailable credentials or unverified rights remains visibly pending.

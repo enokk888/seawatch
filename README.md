@@ -123,6 +123,8 @@ Life imports stage changed image layers before replacing an existing release. Co
 
 ## Live source audit
 
+The [scientific reality audit](docs/decisions/039-scientific-reality.md) traces the immersive scenes to their evidence. See the [five destination checks](docs/scientific-field-checks.md) and [candidate source register](docs/scientific-sources.md) before adding a habitat or refreshing a layer.
+
 See the [source readiness ledger](docs/decisions/013-source-readiness.md) for what passed, what changed and which credentials and rights remain pending. With the dependencies above installed, run `pnpm audit:sources` from the repository root. This opt-in check downloads several hundred MB into a new ignored directory under `data/audits/`. It leaves the atlas cache and release pointers untouched. No provider account is required for these public checks.
 
 The command prints the directory containing the import logs and `report.json`. Exit 1 means a failed check or a difference from [the reviewed baseline](docs/source-baseline.json). Inspect the named fields before accepting any new data. For an offline comparison run `python3 -m tools.audit_sources --compare data/audits/RUN/report.json`, substituting the printed run directory. This compares saved evidence without repeating downloads. Manual link checks and footage rights are separate. A successful import alone cannot establish publication readiness.
