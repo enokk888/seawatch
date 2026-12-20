@@ -38,7 +38,7 @@ An ocean atlas for investigating what lives somewhere, how we know, and what the
 
 **[Night returns](docs/decisions/032-night.md)** · In Free swim, choose **Night dive** or wait for dusk. After finding a wreck, press Home or start another free swim to **Revisit at night**. Keep the lamp off and float quietly to meet the residents. Your local journal remembers previous visits.
 
-**[Great migrations](docs/decisions/033-migrations.md)** · From Free swim, choose **Migrations → Sound → Play sound**, then **Begin crossing**. Listen on the left before the whales pass. Follow the bait ball or choose **Join dolphins**. Try the pod after dark for glowing wakes. Escape returns to your swim.
+**[Great migrations](docs/decisions/033-migrations.md)** · From Free swim, choose **Migrations → Sound → Play sound**, then **Begin crossing**. Listen on the left, then watch the [lead whale](docs/decisions/038-animals.md) pass close to the camera. Follow the bait ball or choose **Join dolphins**. Try the pod after dark for glowing wakes. Escape returns to your swim.
 
 **[Watch a habitat](docs/decisions/037-watch.md)** · Open a guided ecosystem and choose **Watch** (film icon) or press **F**. Follow the three camera stops with optional field captions. Resume motion if paused, drag to look, press **P** to take a photo and **Escape** to return. Ocean sound is optional.
 

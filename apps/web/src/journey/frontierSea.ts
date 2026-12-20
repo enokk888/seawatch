@@ -501,7 +501,15 @@ function relic(scene: T.Scene) {
     blending: T.AdditiveBlending,
     uniforms: { time },
     vertexShader: `varying vec3 n;varying vec3 v;varying float h;
- void main(){n=normalMatrix*normal;v=(modelViewMatrix*vec4(position,1.)).xyz;h=(modelMatrix*vec4(position,1.)).y;gl_Position=projectionMatrix*vec4(v,1.);}`,
+ #include <common>
+ #include <skinning_pars_vertex>
+ void main(){
+ #include <beginnormal_vertex>
+ #include <skinbase_vertex>
+ #include <skinnormal_vertex>
+ #include <begin_vertex>
+ #include <skinning_vertex>
+ n=normalMatrix*objectNormal;v=(modelViewMatrix*vec4(transformed,1.)).xyz;h=(modelMatrix*vec4(transformed,1.)).y;gl_Position=projectionMatrix*vec4(v,1.);}`,
     fragmentShader: `uniform float time;varying vec3 n;varying vec3 v;varying float h;
  void main(){
  float edge=pow(1.-abs(dot(normalize(n),normalize(v))),2.);

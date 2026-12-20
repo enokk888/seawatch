@@ -352,7 +352,7 @@ export function lostSea() {
     const animal = new T.Group();
     podGroup.add(animal);
     animal.scale.setScalar(size);
-    const move = cetacean(animal, true);
+    const move = cetacean(animal, true, i);
     animal.traverse((o) => {
       if (o instanceof T.Mesh && o.material instanceof T.MeshStandardMaterial)
         o.material.emissive.set("#16537a");

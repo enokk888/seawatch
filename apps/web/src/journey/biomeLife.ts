@@ -1,3 +1,4 @@
+import { swimRig, hideDetail } from "./swimRig";
 import type { Roam } from "../../../../packages/science/roam";
 import * as T from "three";
 import { batch, randomStream } from "./marine";
@@ -22,8 +23,7 @@ function oval(
   parent.add(mesh);
   return mesh;
 }
-// Elliptical sections run from the animal's nose to its tail. A travelling
-// displacement grows towards the flukes while the head stays stable.
+// Elliptical sections run from the animal's nose to its tail.
 function mammal(
   parent: T.Group,
   whale: boolean,
@@ -87,11 +87,19 @@ function mammal(
   geo.setIndex(idx);
   geo.computeVertexNormals();
   hide.side = T.DoubleSide;
-  const mesh = new T.Mesh(geo, hide);
-  body.add(mesh);
-  const tail = new T.Group();
-  body.add(tail);
   const end = sections[sections.length - 1][0];
+  hideDetail(hide, end, whale ? 0.6 : 0.3, whale ? 0.32 : 0.61);
+  const rig = swimRig(geo, hide, {
+    nose: 0,
+    length: end,
+    midline: sections[sections.length - 1][2],
+    amplitude: whale ? 0.54 : 0.38,
+  });
+  body.add(rig.mesh);
+  const tail = new T.Group();
+  rig.tail.add(tail);
+  tail.position.x = end * 0.06;
+  const fins: T.Group[] = [];
   for (const sign of [-1, 1]) {
     oval(
       body,
@@ -113,8 +121,12 @@ function mammal(
       0.011,
       0.011,
     );
+    const shoulder = new T.Group();
+    shoulder.position.set(0.9, -0.15, sign * 0.24);
+    body.add(shoulder);
+    fins.push(shoulder);
     const fin = oval(
-      body,
+      shoulder,
       coat,
       1.19,
       -0.29,
@@ -123,6 +135,7 @@ function mammal(
       0.062,
       0.157,
     );
+    fin.position.sub(shoulder.position);
     fin.rotation.y = -sign * 0.51;
     fin.rotation.z = -0.42;
     if (whale) {
@@ -190,19 +203,13 @@ function mammal(
   }
   body.position.x = -end * 0.5;
   ticks.push((t) => {
-    const p = geo.getAttribute("position");
-    for (let i = 0; i < p.count; i++) {
-      const x = pts[i * 3];
-      p.setY(
-        i,
-        pts[i * 3 + 1] + 0.28 * (x / end) ** 2 * Math.sin(2 * t - 1.6 * x),
-      );
+    rig.stroke(2 * t);
+    for (const [i, fin] of fins.entries()) {
+      const sign = i === 0 ? -1 : 1;
+      fin.rotation.x = sign * (whale ? 0.16 : 0.43) * Math.sin(t * 2 - 0.5);
+      fin.rotation.y = sign * (whale ? 0.11 : 0.42) * Math.cos(t * 2);
     }
-    p.needsUpdate = true;
-    geo.computeVertexNormals();
-    tail.position.set(end, -0.13 + 0.28 * Math.sin(2 * t - end * 1.6), 0);
-    tail.rotation.x = 0.37 * Math.cos(t * 1.17);
-    tail.rotation.z = -0.32 * Math.cos(2 * t - end * 1.6);
+    tail.rotation.x = 0.21 * Math.cos(t * 1.17);
   });
 }
 function manta(parent: T.Group, ticks: ((t: number) => void)[]) {

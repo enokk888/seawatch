@@ -50,7 +50,7 @@ export function migrationSea() {
   const animals = Array.from({ length: 10 }, (_, i) => {
     const group = new T.Group();
     scene.add(group);
-    const animate = cetacean(group, i < 3);
+    const animate = cetacean(group, i < 3, i);
     return { group, animate };
   });
   const rand = randomStream(623),
@@ -140,7 +140,13 @@ export function migrationSea() {
     camera.position.set(pose.x, pose.y + 0.055 * Math.sin(0.63 * t), pose.z);
     camera.rotation.set(pose.pitch, -pose.yaw, 0, "YXZ");
     camera.clearViewOffset();
-    camera.fov = camera.aspect < 1 ? 96 : 57;
+    const portrait = ramp(1.15 - camera.aspect, 0, 0.5);
+    const closePass = ramp(t, 7, 12.7) * (1 - ramp(t, 13.4, 19));
+    camera.fov = T.MathUtils.lerp(
+      57 - 14 * closePass,
+      96 - 5 * closePass,
+      portrait,
+    );
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     lamp.position.copy(camera.position);

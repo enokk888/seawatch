@@ -824,6 +824,7 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
             o.material.dispose();
           }
           if (o instanceof T.InstancedMesh) o.dispose();
+          if (o instanceof T.SkinnedMesh) o.skeleton.dispose();
           if (
             o instanceof T.Mesh ||
             o instanceof T.Points ||
