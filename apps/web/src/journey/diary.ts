@@ -89,7 +89,7 @@ export class Diary {
   warning = "";
   constructor(
     private revision: string,
-    private synthetic: boolean,
+    readonly synthetic: boolean,
   ) {}
   record(entry: Entry) {
     if (this.removed) return;
@@ -160,9 +160,14 @@ export class Diary {
             !Array.isArray(c.entries) ||
             !c.entries.every(
               (e: Entry) =>
-                ["place", "discovery", "moment", "preview", "swim"].includes(
-                  e.kind,
-                ) &&
+                [
+                  "sample",
+                  "place",
+                  "discovery",
+                  "moment",
+                  "preview",
+                  "swim",
+                ].includes(e.kind) &&
                 typeof e.label === "string" &&
                 (e.region === undefined || typeof e.region === "string") &&
                 (e.depth === undefined || Number.isFinite(e.depth)),

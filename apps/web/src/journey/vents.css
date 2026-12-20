@@ -1,0 +1,429 @@
+.journey .diveText button.ventLaunch,
+.proofPage button.ventLaunch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #ffb88588;
+  background: #341e1cbe;
+  color: #ffd2ae;
+  padding: 8px 14px;
+  min-height: 40px;
+  border-radius: 22px;
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.proofPage button.ventLaunch {
+  margin-top: 16px;
+  width: 100%;
+}
+.journey .diveText button.ventLaunch:hover,
+.proofPage button.ventLaunch:hover {
+  background: #ffbf91;
+  color: #301916;
+}
+.ventLab {
+  --ember: #ffb47c;
+  --ice: #a3f2dd;
+  --dim: #b3cbd6;
+  --line: #acd9ef35;
+  width: min(484px, 100vw);
+  max-width: 100%;
+  margin: auto auto auto 22px;
+  max-height: calc(100dvh - 38px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  color: #f1fbff;
+  background: radial-gradient(ellipse at 98% 0%, #163948, #041e2cf7 50%);
+  backdrop-filter: blur(19px);
+  font:
+    14px/1.45 "Manrope Variable",
+    system-ui,
+    sans-serif;
+  box-shadow: 0 12px 64px #0007;
+  scrollbar-width: thin;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.ventLab::backdrop {
+  background: linear-gradient(90deg, #02121f66, #02121f15);
+}
+body:has(.ventLab[open]) .diveText {
+  visibility: hidden;
+}
+.ventBody {
+  padding: 0 22px 18px;
+}
+.ventLab :is(button, select) {
+  min-width: 0;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 8px;
+  gap: 8px;
+}
+.ventLab button:disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+.ventLab button:hover:enabled {
+  background: #dcf7ff15;
+}
+.ventLab :focus-visible {
+  outline: 2px solid #ffc968;
+  outline-offset: 1px;
+}
+.ventLab svg {
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+}
+.ventTop,
+.ventTop span,
+.ventResult,
+.ventScale,
+.ventSelector,
+.ventJump,
+.ventLab footer div,
+.ventLab footer a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.ventTop {
+  position: sticky;
+  top: 0;
+  padding: 7px 0;
+  background: #092532;
+  z-index: 1;
+  border-bottom: 1px solid var(--line);
+  color: var(--ice);
+}
+.ventTop span,
+.ventLab small,
+.ventSelect {
+  font:
+    600 11px/1.4 "IBM Plex Mono",
+    monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+}
+.ventIntro h2 {
+  font:
+    normal 35px/1.06 Georgia,
+    serif;
+  letter-spacing: -0.03em;
+  margin: 15px 0 7px;
+  color: white;
+}
+.ventLab p {
+  margin: 6px 0 13px;
+  color: var(--dim);
+  font-size: 13px;
+}
+.ventLab select {
+  background: #092532;
+  color: #effaff;
+  border: 1px solid var(--line);
+  width: 100%;
+  font:
+    600 14px/1.5 "Manrope Variable",
+    sans-serif;
+  letter-spacing: normal;
+  text-transform: none;
+  text-overflow: ellipsis;
+}
+.ventLab select option {
+  background: #082335;
+  color: white;
+}
+.ventSelect {
+  display: block;
+  color: var(--dim);
+}
+.ventSelect select {
+  font-size: 17px;
+  font-style: italic;
+  margin-top: 5px;
+}
+.ventResult {
+  margin: 12px 0 0;
+  padding: 12px 15px;
+  border-radius: 17px 17px 0 0;
+  background: linear-gradient(107deg, #593a32, #20323c);
+  border: 1px solid #ffbea739;
+  line-height: 1.2;
+}
+.ventResult div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 58%;
+}
+.ventResult b {
+  font:
+    normal 42px/1 Georgia,
+    serif;
+  color: var(--ember);
+}
+.ventResult span {
+  display: block;
+  font-size: 13px;
+  color: #ffe1ce;
+  max-width: 115px;
+}
+.ventResult div:last-child {
+  text-align: right;
+}
+.ventResult strong {
+  display: block;
+  font-size: 17px;
+  margin-bottom: 3px;
+}
+.ventJourney {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 12px 16px 8px;
+  background: #a6e2fc0b;
+}
+.ventJourney > div {
+  display: grid;
+  gap: 2px;
+}
+.ventJourney > div + div {
+  padding-left: 17px;
+  border-left: 1px solid var(--line);
+}
+.ventJourney small,
+.ventScale,
+.ventLab footer {
+  color: var(--dim);
+}
+.ventJourney span {
+  color: var(--ice);
+  font-weight: 600;
+}
+.ventMethod {
+  padding: 6px 15px 10px;
+  background: #a6e2fc0b;
+  border-radius: 0 0 17px 17px;
+  color: #d4e5ef;
+  font-size: 13px;
+}
+.ventLab .ventCaveat {
+  font-size: 12px;
+}
+.ventSelector button {
+  background: #b4edff0c;
+  border-radius: 50%;
+  min-width: 40px;
+}
+.ventSelector select {
+  text-align: center;
+}
+.ventScale {
+  margin: 11px 0 4px;
+  font-size: 12px;
+}
+.ventScale strong {
+  font-weight: 650;
+  color: white;
+}
+.ventMatrix {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(13, 1fr);
+}
+.ventLab .ventMatrix button {
+  min-height: 26px;
+  padding: 0;
+  border-radius: 8px;
+}
+.ventMatrix button span {
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid #90b4c6;
+  border-radius: 50%;
+}
+.ventMatrix button[data-found="true"] span {
+  background: var(--ember);
+  border-color: var(--ember);
+  box-shadow: 0 0 9px #ff8e4a77;
+}
+.ventMatrix button[aria-pressed="true"] {
+  background: #ddf7ff20;
+  outline: 1px solid white;
+  outline-offset: -2px;
+}
+.ventLab .ventJump button {
+  font-size: 12px;
+  padding: 0 2px;
+  color: var(--dim);
+}
+.ventLab .ventJump button:first-child {
+  color: var(--ember);
+}
+.ventLab .ventSave {
+  width: 100%;
+  background: var(--ice);
+  color: #062932;
+  border-radius: 24px;
+  font-weight: 700;
+  margin: 5px 0 12px;
+  min-height: 44px;
+}
+.ventLab .ventSave:hover:enabled {
+  background: white;
+}
+.ventLab details {
+  border-top: 1px solid var(--line);
+}
+.ventLab summary {
+  cursor: pointer;
+  padding: 12px 0;
+}
+.ventLab .ventRow {
+  justify-content: space-between;
+  width: 100%;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+}
+.ventRow[aria-pressed="true"] {
+  color: var(--ember);
+}
+.ventLab footer {
+  font-size: 12px;
+  margin-top: 12px;
+}
+.ventLab footer a {
+  color: var(--ice);
+  min-height: 40px;
+  gap: 2px;
+}
+.ventLab footer svg {
+  width: 14px;
+}
+@media (max-width: 600px) {
+  .ventLab {
+    margin: auto 0 0;
+    width: 100%;
+    border-radius: 21px 21px 0 0;
+    max-height: 91dvh;
+  }
+  .ventBody {
+    padding: 0 15px calc(16px + env(safe-area-inset-bottom));
+  }
+  .ventIntro h2 {
+    font-size: 29px;
+  }
+  .ventTop span {
+    font-size: 10px;
+  }
+  .ventLab .ventJump button {
+    font-size: 11px;
+  }
+  .ventResult b {
+    font-size: 33px;
+  }
+  .ventResult {
+    padding: 12px 9px;
+  }
+  .ventResult span,
+  .ventLab footer {
+    font-size: 11px;
+  }
+  .ventMatrix {
+    grid-template-columns: repeat(auto-fit, minmax(25px, 1fr));
+  }
+  .ventLab .ventMatrix button {
+    min-height: 28px;
+  }
+  .ventJourney {
+    padding: 10px 11px;
+  }
+  .journey .diveText button.ventLaunch {
+    min-height: 36px;
+    font-size: 12px;
+  }
+}
+.ventLab strong {
+  letter-spacing: normal;
+}
+.ventJourney strong {
+  font-size: 16px;
+  white-space: nowrap;
+}
+.ventScale strong {
+  font-size: 14px;
+}
+.ventLab footer {
+  display: block;
+  padding: 13px 0 0;
+}
+.ventLab footer div {
+  flex-wrap: wrap;
+}
+.ventLab footer a {
+  white-space: nowrap;
+}
+.ventLab summary,
+.ventLab button,
+.ventLab select {
+  scroll-margin-block: 65px 16px;
+}
+.ventLab .ventBio {
+  border-left: 2px solid var(--ember);
+  padding: 3px 12px;
+}
+.ventBio a {
+  color: var(--ice);
+  font-size: inherit;
+  text-decoration: underline;
+}
+.ventLab .ventMatrix {
+  margin-block: 4px;
+}
+.ventLab .ventMatrix button {
+  min-height: 28px;
+}
+@media (max-width: 365px) {
+  .ventJourney strong {
+    font-size: 14px;
+  }
+  .ventScale strong {
+    font-size: 12px;
+  }
+  .ventResult strong {
+    font-size: 14px;
+  }
+  .ventResult b {
+    font-size: 27px;
+  }
+  .ventResult div:first-child {
+    gap: 6px;
+  }
+  .ventResult span {
+    max-width: 90px;
+  }
+  .ventResult div:first-child {
+    max-width: 54%;
+  }
+  .ventLab .ventSelector select {
+    font-size: 12px;
+  }
+}

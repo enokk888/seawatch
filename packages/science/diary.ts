@@ -1,6 +1,6 @@
 import type { EvidenceNote } from "./evidence";
 export type Entry = {
-  kind: "place" | "discovery" | "moment" | "preview" | "swim";
+  kind: "place" | "sample" | "discovery" | "moment" | "preview" | "swim";
   label: string;
   evidence?: EvidenceNote;
   depth?: number;

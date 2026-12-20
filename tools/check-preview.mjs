@@ -119,6 +119,33 @@ try {
   ]) {
     await page.locator(".passList button").filter({ hasText: region }).tap();
     await page.getByRole("link", { name: "Dive in · " + region }).tap();
+    if (region === "East Pacific Rise") {
+      await page.getByRole("button", { name: /View samples/ }).tap();
+      const lab = page.locator(".ventLab");
+      await expect(lab.locator(".ventMatrix button")).toHaveCount(52);
+      await expect(lab.locator(".ventResult b")).toHaveText("2");
+      await expect(lab.locator(".ventScale")).toContainText(
+        "Found on 2 of 52 surfaces",
+      );
+      await expect(lab.locator(".ventJourney")).toContainText("2006-12-17");
+      await expect(lab.locator(".ventJourney")).toContainText("2007-11-18");
+      await expect(lab.locator(".ventJourney")).toContainText("10 °C");
+      await lab.getByRole("button", { name: /Next positive/ }).tap();
+      await expect(lab.locator(".ventResult b")).toHaveText("1");
+      await expect(lab.locator(".ventJourney")).toContainText("3.1 °C");
+      await lab.getByRole("button", { name: /Next zero/ }).tap();
+      await expect(lab.locator(".ventResult b")).toHaveText("0");
+      await lab.getByRole("button", { name: /Missing °C/ }).tap();
+      await expect(lab.locator(".ventJourney")).toContainText("Unreported");
+      for (const name of ["Polychaeta", "Polynoidae"])
+        await expect(
+          lab.locator(".ventSelect option").filter({ hasText: name }),
+        ).toHaveCount(2);
+      await lab.getByRole("button", { name: "Close samples" }).tap();
+      console.log(
+        "Verified WHOI sampler comparisons, paired dates, zero counts and missing temperatures",
+      );
+    }
     const next = page.getByRole("button", { name: "Next stop" });
     await expect(next).toBeVisible({ timeout: 15000 });
     await next.tap();

@@ -81,9 +81,11 @@ export function SavedNote({
 export function Science({
   read,
   inline = false,
+  samples,
 }: {
   read: () => EvidenceNote;
   inline?: boolean;
+  samples?: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [dock, mount] = useState<HTMLElement | null>(null);
@@ -189,6 +191,15 @@ export function Science({
                     </div>
                   )}
                 </div>
+                {samples && (
+                  <button
+                    type="button"
+                    className="ventLaunch"
+                    onClick={samples}
+                  >
+                    Explore vent samples ↗
+                  </button>
+                )}
                 <div className="proofFacts">
                   <section>
                     <ScanLine />

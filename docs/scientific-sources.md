@@ -47,7 +47,7 @@ Use the [existing provider contracts](sources.md) and [earlier source ledger](de
 
 | Source | Check | Supported use | Limits and next step |
 | --- | --- | --- | --- |
-| [WHOI East Pacific Rise archive](https://ipt-obis.gbif.us/resource?r=whoi_epr_deepseavents_speciescounts) | File | CC BY 4.0. The best first event-level pilot. Structured recovery samples, temperatures, positives and zeros. | Use v1.1 and original citations. Keep deployment and recovery distinct. See field checks for exact reconciliation. |
+| [WHOI East Pacific Rise archive](https://ipt-obis.gbif.us/resource?r=whoi_epr_deepseavents_speciescounts) | In use | CC BY 4.0. [Local vent study](decisions/042-vent-samples.md) with 52 recoveries and all 3,536 count rows. | v1.1 only. Separate deployment and recovery dates. Do not combine with OBIS copies. |
 | [InterRidge 3.4](https://doi.org/10.1594/PANGAEA.917894) | Metadata · Hold | Vent-field inventory with versioned site context. | CC BY-NC-SA 4.0. Check compatible use before derivation. Separate inferred from confirmed activity. A field location cannot place a chimney. |
 | [OOI Axial Seamount](https://oceanobservatories.org/streaming-underwater-video/) | Reference | Instrumented vent imagery for a separate site study. | Check timestamp, camera availability and video terms. Axial footage is geographically distinct from the East Pacific Rise. |
 | [USGS Monterey 2 m raster](https://data.usgs.gov/datacatalog/data/USGS%3A556f868fe4b0d9246a9fd0a6) | Reference | Test a high-resolution terrain patch with an explicit footprint. | Verify survey epoch, CRS, datum, update and attribution. A 2 m pixel does not give 2 m accuracy or kelp coverage. |

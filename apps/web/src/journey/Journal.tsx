@@ -24,6 +24,7 @@ const stamp = (time: number) =>
     timeStyle: "short",
   });
 const labels = {
+  sample: "Archived sample",
   place: "Stop",
   swim: "Exploration",
   moment: "Spontaneous",
@@ -31,6 +32,7 @@ const labels = {
   discovery: "Discovery",
 };
 const icons = {
+  sample: BookOpen,
   place: MapPin,
   swim: Waves,
   moment: Sparkles,

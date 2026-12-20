@@ -50,6 +50,8 @@ An ocean atlas for investigating what lives somewhere, how we know, and what the
 
 **[Science behind a dive](docs/decisions/041-evidence.md)** · Open `/#deep` and press **I** or tap the microscope. Check what the survey found, what was animated and what remains uncertain. Escape resumes the same view. New photos and journal entries keep their explanation. Download a chapter for a self-contained copy with source details.
 
+**[Life on a vent sampler](docs/decisions/042-vent-samples.md)** · Open `/#vents` and choose **View samples**. Compare the two giant tubeworm recoveries, switch organisms, inspect zeros and save a dated count to your journal. The surrounding chimneys are illustrated.
+
 **Research tools** · Open `/?view=atlas` and choose **Start here** in the canyon map key. Follow a coral detection, compare survey coverage, find a site to revisit or explore predicted habitats. For a usability session see the [walkthrough](docs/pilot-walkthrough.md) and [developer results](docs/decisions/015-first-visit.md).
 
 ## Run locally
@@ -64,6 +66,18 @@ pnpm dev
 ```
 
 Open the local address printed by Vite. The first command for data retrieves pinned SEANOE and CEDA extracts. The second builds the World and Life views from WoRMS, OBIS, NOAA, GEBCO and EMODnet. Allow several minutes for downloads. Each importer caches files under the ignored data directory. No API tokens or database are needed. A checksum failure stops the import. To use a downloaded original CSV run `python3 -m pipelines.seawatch --csv /path/to/canyon.csv`. For a clearly labelled offline demo run `python3 -m pipelines.seawatch --fixture` followed by `SYNTHETIC=1 pnpm dev`.
+
+## Add the vent study
+
+For the optional regional study and the complete local preview, download the [WHOI archive](https://ipt-obis.gbif.us/resource?r=whoi_epr_deepseavents_speciescounts) once. Run the importer offline from the retained ZIP on subsequent builds.
+
+```sh
+mkdir -p data/vent
+curl -fsSL 'https://ipt-obis.gbif.us/archive.do?r=whoi_epr_deepseavents_speciescounts' -o data/vent/recheck.zip
+pnpm data:vents
+```
+
+For another local copy use `pnpm data:vents --archive data/reality/vent.zip`. Only the reviewed v1.1 bytes are accepted. Keep the ZIP and generated JSON out of git. See [the reconciliation and limitations](docs/decisions/042-vent-samples.md).
 
 ## Add the Dive view
 
@@ -154,7 +168,7 @@ node tools/check-preview.mjs
 
 Extract `output/seawatch-preview.zip` and serve the extracted directory with `python3 -m http.server 4195 --bind 127.0.0.1`. Open [the local atlas](http://127.0.0.1:4195/). Keep the ZIP local. The [pilot review](docs/decisions/006-pilot.md) covers the rollback exercise and limits of automated accessibility checks.
 
-Browser tests create their own synthetic pack in data/test. Run all four real data imports before building a complete preview. See [field guide provenance](docs/decisions/003-field-guides.md) for the selection rules, dates and limitations. Serve apps/web/dist from the root of a localhost or HTTPS origin for Web Crypto. Keep previous snapshot files when preserving older links. [Implementation notes](docs/decisions/001-regional-preview.md) describe scope and open pilot gates.
+Browser tests create their own synthetic pack in data/test. Run all five real data imports, including the vent study, before building a complete preview. See [field guide provenance](docs/decisions/003-field-guides.md) for the selection rules, dates and limitations. Serve apps/web/dist from the root of a localhost or HTTPS origin for Web Crypto. Keep previous snapshot files when preserving older links. [Implementation notes](docs/decisions/001-regional-preview.md) describe scope and open pilot gates.
 
 ## First expedition
 

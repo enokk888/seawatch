@@ -1,3 +1,4 @@
+import { VentLab } from "./VentLab";
 import { Science } from "./Science";
 import {
   type EvidenceNote,
@@ -58,6 +59,15 @@ export function Habitat({
   diary: Diary;
   shutter: Shutter;
 }) {
+  const [requested, requestSamples] = useState(false);
+  const lab = useRef<HTMLDialogElement>(null);
+  const openSamples =
+    site.id === "vents"
+      ? () => {
+          requestSamples(true);
+          lab.current?.showModal();
+        }
+      : undefined;
   const scienceRead = useRef<() => EvidenceNote>(() =>
     habitatNote(site, site.stops[0][0]),
   );
@@ -660,7 +670,10 @@ export function Habitat({
   if (snapshot !== null) terrain.set("snapshot", snapshot);
   return (
     <div className="habitat" data-watch={watching}>
-      <Science read={() => scienceRead.current()} />
+      {openSamples && (
+        <VentLab requested={requested} dialog={lab} diary={diary} />
+      )}
+      <Science samples={openSamples} read={() => scienceRead.current()} />
       <canvas
         key={attempt}
         ref={ref}
@@ -807,7 +820,18 @@ export function Habitat({
             <ChevronRight />
           </a>
           <section className="diveText">
-            <div className="overline">{site.region}</div>
+            {openSamples ? (
+              <button
+                className="ventLaunch"
+                type="button"
+                onClick={openSamples}
+                aria-haspopup="dialog"
+              >
+                East Pacific Rise · View samples ↗
+              </button>
+            ) : (
+              <div className="overline">{site.region}</div>
+            )}
             <h1 tabIndex={-1}>{site.name}</h1>
             <div aria-live="polite">
               <h2>

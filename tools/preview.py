@@ -36,6 +36,10 @@ def bundle():
     for path in DIST.glob("*.bin"):
         checked(DIST, path.name, True)
 
+    vents = DIST / "vents"
+    study = read(checked(vents, read(vents / "latest.json")))
+    if study["synthetic"]:
+        raise ValueError("Build the real vent release")
     dive = DIST / "dive"
     water = read(dive / "latest.json")
     checked(dive, water + ".json")
