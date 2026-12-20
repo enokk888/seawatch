@@ -1,9 +1,11 @@
+import type { EvidenceNote } from "../../../../packages/science/evidence";
 import { crop, type Framing } from "../../../../packages/science/framing";
 import type { Moment } from "../../../../packages/science/moments";
 
 export type Capture = {
   canvas: HTMLCanvasElement;
   scene: string;
+  evidence?: EvidenceNote;
   subject?: string;
   light: string;
   moment?: Moment;
@@ -41,6 +43,7 @@ export function printFrame(
   source: HTMLCanvasElement,
   frame: Framing,
   synthetic: boolean,
+  evidence?: EvidenceNote,
 ) {
   const area = crop(source.width, source.height, frame);
   canvas.width = area.width;
@@ -75,6 +78,20 @@ export function printFrame(
   ctx.fillRect(0, area.height - unit * 4, area.width, unit * 4);
   ctx.fillStyle = "#eafaff";
   ctx.font = `600 ${unit}px sans-serif`;
+  if (evidence)
+    ctx.fillText(
+      [
+        evidence.origin,
+        evidence.date,
+        evidence.depth,
+        evidence.record?.startsWith("Row #") ? evidence.record : undefined,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      unit,
+      area.height - 2.4 * unit,
+      area.width - 2 * unit,
+    );
   ctx.fillText(
     synthetic ? "SeaWatch  ·  Synthetic demo" : "SeaWatch  ·  Illustration",
     unit,

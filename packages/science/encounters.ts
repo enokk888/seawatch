@@ -37,6 +37,9 @@ export function encounters(region: Region, revision: string) {
       {
         kind,
         name: species.name,
+        row: first.r,
+        source: region.sources?.[first.r.source],
+        revision,
         depth: first.depth,
         date: first.r.date || "Undated",
         count: candidates.length,

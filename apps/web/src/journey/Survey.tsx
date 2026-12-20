@@ -1,3 +1,8 @@
+import { Science } from "./Science";
+import {
+  surveyNote,
+  coverageNote,
+} from "../../../../packages/science/evidence";
 import { useEffect, useMemo, useState, useRef } from "react";
 import {
   Plus,
@@ -138,6 +143,12 @@ export function Evidence({ pack, anchor }: Props) {
   const atlas = `?release=${pack.revision}&id=${r.id}&x=${r.lon}&y=${r.lat}&z=4`;
   return (
     <div className="survey">
+      <Science
+        read={() => ({
+          ...surveyNote(r, pack, `Observation #${r.id}`),
+          art: "The points are plotted over gridded terrain. The relief is a visual reconstruction.",
+        })}
+      />
       <div className="plot">
         <Seabed pack={pack} anchor={r} rows={all} />
         <small>
@@ -291,8 +302,12 @@ export function Gaps({ pack, anchor }: Props) {
   const stats = bins?.get(selected);
   const [i, j] = selected.split(",").map(Number);
   const [lon, lat] = utm.inverse([(i + 0.5) * 500, (j + 0.5) * 500]);
+  const route = `?release=${pack.revision}&layer=Coverage&grid=500&cell=${selected}&x=${lon}&y=${lat}&z=4`;
   return (
     <div className="gapScene">
+      {bins && (
+        <Science read={() => coverageNote(pack, selected, route, stats)} />
+      )}
       <div>
         <div className="overline">Gulf of Lion · Survey coverage</div>
         <h1 tabIndex={-1}>What’s missing?</h1>
@@ -314,9 +329,7 @@ export function Gaps({ pack, anchor }: Props) {
                 ? `${stats.events} ${stats.events === 1 ? "dive" : "dives"} with accepted evidence · ${stats.detected} with detections · ${stats.review} records in review`
                 : "A gap in these surveys tells us nothing about other expeditions."}
             </p>
-            <a
-              href={`?release=${pack.revision}&layer=Coverage&grid=500&cell=${selected}&x=${lon}&y=${lat}&z=4`}
-            >
+            <a href={route}>
               Compare in atlas <ArrowUpRight />
             </a>
           </div>

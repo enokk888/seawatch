@@ -280,9 +280,9 @@ test("a framed moment survives reload, caption changes and cancelled deletion", 
   const canvas = room.locator("canvas");
   await canvas.press("ArrowRight");
   const size = await canvas.evaluate((el: HTMLCanvasElement) => {
-    const data = el
-      .getContext("2d")!
-      .getImageData(0, el.height >> 1, el.width, 1).data;
+    const context = el.getContext("2d");
+    if (!context) throw Error("Photo canvas unavailable");
+    const data = context.getImageData(0, el.height >> 1, el.width, 1).data;
     const blues = new Set<number>();
     for (let i = 2; i < data.length; i += 4) blues.add(data[i]);
     return [el.width, el.height, blues.size];
@@ -304,6 +304,7 @@ test("a framed moment survives reload, caption changes and cancelled deletion", 
     size[0],
   );
   await expect(caption).toHaveValue("Floating bells");
+  await expect(room.locator(".savedScience>summary")).toHaveText("Fiction");
   await expect(button("Favourite photo")).toHaveAttribute(
     "aria-pressed",
     "true",
@@ -360,6 +361,12 @@ test("the expedition journal links only this dive’s album photos, exports note
   await expect(journal.locator(".logTrail")).toContainText("Preview");
   await expect(journal.locator(".logTrail")).not.toContainText("Spontaneous");
   await expect(journal.locator("figure")).toContainText("Lanterns");
+  await expect(journal.locator("figure .savedScience>summary")).toHaveText(
+    "Fiction",
+  );
+  await expect(
+    journal.locator(".logTrail .savedScience[data-origin=Practice]"),
+  ).toHaveCount(1);
   await button("Rename chapter").click();
   await page.getByLabel("Chapter title").fill("First swim");
   await page
@@ -382,6 +389,9 @@ test("the expedition journal links only this dive’s album photos, exports note
   let html = "";
   for await (const part of stream) html += part;
   expect(html).toContain("data:image/jpeg;base64,");
+  expect(html).toContain("An original SeaWatch story.");
+  expect(html).toContain("Synthetic survey");
+  expect(html).not.toContain("proofRecord");
   expect(html).toContain("&lt;em&gt;through&lt;/em&gt;");
   expect(html).not.toContain("blob:");
   await button("Delete chapter").click();
@@ -781,6 +791,9 @@ test("lost expedition tapes play on request, persist and bring the pod home", as
   await button("Enter submarine").press("Enter");
   await button("Recover tape").tap({ timeout: 45000 });
   await expect(button("Play recording")).toBeVisible();
+  await expect(
+    page.locator(".receiver .savedScience>summary").first(),
+  ).toHaveText("Fiction");
   await button("Play recording").tap();
   await button("Stop recording").tap();
   await expect(button("Send reply")).toHaveCount(0);
@@ -845,5 +858,47 @@ test("watch mode centres illustrated field notes and preserves paused stop and p
   await button("Exit watch mode").tap();
   await expect(button("Free swim")).toBeVisible();
   expect(errors).toEqual([]);
+  await page.close();
+});
+
+test("science stays with a lagoon frame on a phone and reopens offline", async ({
+  browser,
+}) => {
+  const page = await browser.newPage({
+    viewport: { width: 320, height: 680 },
+    hasTouch: true,
+    reducedMotion: "reduce",
+  });
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await page.goto("/#lagoon");
+  await expect(button("Free swim")).toBeVisible();
+  await button("Science behind this scene").tap();
+  const sheet = page.locator(".scienceSheet[open]");
+  await expect(sheet.locator(".proofTag")).toHaveText("Illustrated");
+  await expect(sheet).toContainText("belly spots");
+  expect(await sheet.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+  await button("Back to my view").tap();
+  await expect(button("Free swim")).toBeVisible();
+  await page.keyboard.press("i");
+  await expect(sheet).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(sheet).toHaveCount(0);
+  await page.keyboard.press("p");
+  await expect(page.locator(".photoNotes .savedScience>summary")).toHaveText(
+    "Illustrated",
+  );
+  await button("Save to album").tap();
+  await expect(page.locator(".photoRoom")).toBeHidden();
+  await page.reload();
+  await button("Expedition album").tap();
+  await page.context().setOffline(true);
+  await page.locator(".photoShelf button").first().tap();
+  await page.locator(".photoNotes .savedScience>summary").tap();
+  await expect(page.locator(".photoNotes .savedScience")).toContainText(
+    "belly spots",
+  );
   await page.close();
 });

@@ -1,3 +1,5 @@
+import { SavedNote } from "./Science";
+import { storyNote } from "../../../../packages/science/evidence";
 import { useEffect, useRef, useState } from "react";
 import { Radio, Play, Square, X, Check } from "lucide-react";
 import {
@@ -140,6 +142,7 @@ export function Lost({
     if (here >= 0 && !list[here]) {
       diary.record({
         kind: "moment",
+        evidence: storyNote(tapes[here].title, "lost"),
         label: tapes[here].log,
         region: lostRegion,
       });
@@ -243,6 +246,10 @@ export function Lost({
                 <h3>{tape.title}</h3>
                 {open && <Reel key={selected} index={selected} />}
                 <p>{tape.text}</p>
+                <SavedNote
+                  showTitle={false}
+                  note={storyNote(tape.title, "lost")}
+                />
               </>
             ) : (
               <p>

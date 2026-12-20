@@ -1,3 +1,5 @@
+import { Science } from "./Science";
+import { deepNote, illustration } from "../../../../packages/science/evidence";
 import type { Diary } from "./diary";
 import type { Shutter } from "./album";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -31,6 +33,18 @@ export function Deep({
   const route = useMemo(
     () => deepRoute(pack, row, pack.revision, pack.synthetic),
     [pack, row],
+  );
+  const transit = useMemo(
+    () =>
+      illustration(
+        "Canyon descent",
+        "The camera moves between separate observations. Depths between stops are interpolated.",
+      ),
+    [],
+  );
+  const notes = useMemo(
+    () => route.map((s) => [deepNote(s, pack, false), deepNote(s, pack, true)]),
+    [route, pack],
   );
   const canvas = useRef<HTMLCanvasElement>(null);
   const cursor = useRef<HTMLSpanElement>(null);
@@ -210,11 +224,14 @@ export function Deep({
               : lit.has(i) || route[i].kind === "gap"
                 ? route[i].title
                 : "Unlit stop";
+          const evidence =
+            position !== i ? transit : notes[i][Number(lit.has(i))];
           if (position === i && logged !== i) {
             logged = i;
             diary.record({
               kind: "place",
               label: title,
+              evidence,
               depth: route[i].depth,
             });
           }
@@ -222,6 +239,7 @@ export function Deep({
           shutter.current = () => ({
             canvas: snapshot(),
             scene: title,
+            evidence,
             light: wide ? "Wide beam" : "Narrow beam",
           });
         }
@@ -234,9 +252,12 @@ export function Deep({
       media.removeEventListener("change", reduce);
       el.removeEventListener("webglcontextlost", fail);
     };
-  }, [state, route, version, sound, shutter, diary]);
+  }, [notes, transit, state, route, version, sound, shutter, diary]);
   return (
     <>
+      <Science
+        read={() => (moving ? transit : notes[index][Number(revealed)])}
+      />
       <canvas
         className="deepView"
         key={version}

@@ -1,3 +1,4 @@
+import { SavedNote } from "./Science";
 import { useRef, useState } from "react";
 import {
   BookOpen,
@@ -126,12 +127,14 @@ async function download(page: HTMLElement, c: Chapter, photos: Photo[]) {
   doc.head.append(meta);
   const style = doc.createElement("style");
   style.textContent =
-    "body{background:#042136;color:#ebfffd;font:17px/1.6 system-ui;max-width:780px;margin:auto;padding:5%;overflow-wrap:anywhere} .logHero{border-bottom:1px solid #85f3d45c;padding-bottom:1em}.logRoute{margin-top:2em}h2{font:42px Georgia;margin:.4em 0} img{max-width:100%;max-height:80vh}figure{margin:2em 0} svg{width:26px;vertical-align:middle;margin-right:1em}.logRoute svg{display:block;width:100%;margin:1em 0}.logRoute span,small{display:block;color:#9be5d9}.logItem{margin:1em 0}p{white-space:pre-wrap}";
+    "body{background:#042136;color:#ebfffd;font:17px/1.6 system-ui;max-width:780px;margin:auto;padding:5%;overflow-wrap:anywhere} .logHero{border-bottom:1px solid #85f3d45c;padding-bottom:1em}.logRoute{margin-top:2em}h2{font:42px Georgia;margin:.4em 0} img{max-width:100%;max-height:80vh}figure{margin:2em 0} svg{width:26px;vertical-align:middle;margin-right:1em}.logRoute svg{display:block;width:100%;margin:1em 0}.logRoute span,small{display:block;color:#9be5d9}.logItem{margin:1em 0}p{white-space:pre-wrap} a,summary{color:#9be5d9}details{font-size:15px;margin-block:1em;padding-inline-start:1em;border-left:2px solid #9be5d9}";
   doc.head.append(style);
   const copy = page.cloneNode(true) as HTMLElement;
-  for (const el of copy.querySelectorAll("button,.logEdit,img")) el.remove();
+  for (const el of copy.querySelectorAll("button,.logEdit,img,.proofRecord"))
+    el.remove();
   const notes = doc.createElement("p");
   notes.textContent = c.notes;
+  for (const d of copy.querySelectorAll("details")) d.open = true;
   copy.querySelector(".logStory")?.querySelector("p")?.after(notes);
   await Promise.all(
     photos.map(async (p, i) => {
@@ -372,6 +375,7 @@ export function Journal({
                             {p.caption || p.subject || p.scene}
                             {p.moment &&
                               (p.preview ? " · Preview" : " · Spontaneous")}
+                            <SavedNote note={p.evidence} />
                           </figcaption>
                         </figure>
                       ))}
@@ -398,6 +402,7 @@ export function Journal({
                             </small>
                             {e.label}
                             {e.depth !== undefined ? ` · ${e.depth} m` : ""}
+                            <SavedNote note={e.evidence} />
                           </div>
                         </div>
                       );

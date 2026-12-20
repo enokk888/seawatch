@@ -1,3 +1,4 @@
+import { SavedNote } from "./Science";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   Aperture,
@@ -173,7 +174,13 @@ export function Photography({
   }, [enabled]);
   useLayoutEffect(() => {
     if (output.current && draft)
-      printFrame(output.current, draft.canvas, frame, synthetic);
+      printFrame(
+        output.current,
+        draft.canvas,
+        frame,
+        synthetic,
+        draft.evidence,
+      );
   }, [frame, draft, synthetic]);
   const area = draft
     ? crop(draft.canvas.width, draft.canvas.height, frame)
@@ -389,6 +396,7 @@ export function Photography({
                 · {area?.width ?? selected?.width} ×{" "}
                 {area?.height ?? selected?.height}
               </p>
+              <SavedNote note={subject.evidence} />
               {draft && (
                 <>
                   <div className="photoRatios">

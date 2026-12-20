@@ -1,3 +1,10 @@
+import { Science } from "./Science";
+import {
+  surveyNote,
+  speciesNote,
+  illustration,
+  storyNote,
+} from "../../../../packages/science/evidence";
 import type { Diary } from "./diary";
 import type { Shutter } from "./album";
 import { moments as events } from "../../../../packages/science/moments";
@@ -135,6 +142,33 @@ export function Reef({
         Sea sparkle · {sparkle.depth} m <ArrowUpRight />
       </a>
     ));
+  function noteFor(k: Animal) {
+    const e = extra.find((r) => r.kind === k);
+    return k === "coral"
+      ? surveyNote(row, pack, names.coral)
+      : e
+        ? speciesNote(e, pack.synthetic)
+        : illustration(names[k], "This animal is animated.");
+  }
+  function sceneNote() {
+    if (activeMoment) return storyNote(events[activeMoment].name, "moment");
+    if (swim) {
+      const k = swim.pose.guide ? null : swim.pose.encounter(list);
+      return k
+        ? noteFor(k)
+        : illustration(
+            "Free swim",
+            "The terrain and guide are animated. Approach an encounter to inspect its evidence.",
+          );
+    }
+    if (shallow && !torch && sparkle)
+      return speciesNote(sparkle, pack.synthetic);
+    return noteFor(kind);
+  }
+  const latestNote = useRef(sceneNote);
+  useEffect(() => {
+    latestNote.current = sceneNote;
+  });
   const current = list.find((r) => r.kind === kind) ?? all[0];
   useEffect(() => {
     let active = true;
@@ -190,6 +224,7 @@ export function Reef({
               diary.record({
                 kind: preview ? "preview" : "moment",
                 label: events[kind].name,
+                evidence: storyNote(events[kind].name, "moment"),
               });
             if (kind && !preview)
               remember((old) => (old.includes(kind) ? old : [...old, kind]));
@@ -198,6 +233,7 @@ export function Reef({
         const camera = engine.current;
         shutter.current = () => ({
           ...camera.capture(),
+          evidence: latestNote.current(),
           subject: camera.state.swim ? undefined : names[camera.state.kind],
         });
         engine.current.state.reduced = media.matches;
@@ -288,14 +324,31 @@ export function Reef({
     if (!ready) return;
     diary.record({
       kind: "place",
+      evidence: illustration(
+        shallow ? "Seagrass meadow" : "Lacaze-Duthiers Canyon",
+        "The layout combines separate records in one illustrated scene.",
+      ),
       label: shallow ? "Seagrass meadow" : "Lacaze-Duthiers Canyon",
     });
     if (shallow && sparkle && !torch && !pack.synthetic)
-      diary.record({ kind: "discovery", label: "Sea sparkle" });
-    if (swim) diary.record({ kind: "swim", label: "Free swim" });
+      diary.record({
+        kind: "discovery",
+        label: "Sea sparkle",
+        evidence: speciesNote(sparkle, pack.synthetic),
+      });
+    if (swim)
+      diary.record({
+        kind: "swim",
+        label: "Free swim",
+        evidence: illustration(
+          "Free swim",
+          "The route and guide are animated.",
+        ),
+      });
     for (const k of found)
       diary.record({
         kind: "discovery",
+        evidence: noteFor(k),
         label: pack.synthetic ? "Practice observation" : names[k],
       });
   }, [diary, ready, shallow, swim, found, pack.synthetic, sparkle, torch]);
@@ -312,6 +365,7 @@ export function Reef({
   );
   return (
     <>
+      <Science read={sceneNote} />
       <canvas
         key={version}
         ref={ref}

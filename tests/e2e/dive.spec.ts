@@ -103,6 +103,12 @@ test("immersive view supports keyboard, scroll, model gaps and focus return", as
   await page.mouse.wheel(0, 300);
   await expect(slider).toHaveValue("100");
   await expect(dialog.getByText("Model gap")).toBeVisible();
+  await dialog
+    .getByRole("button", { name: "Science behind this scene" })
+    .click();
+  await expect(page.locator(".scienceSheet[open]")).toContainText("Practice");
+  await page.keyboard.press("Escape");
+  await expect(slider).toHaveValue("100");
   await slider.press("End");
   await expect(dialog.getByText("At seabed")).toBeVisible();
   await expect(slider).toHaveValue((await slider.getAttribute("max")) ?? "");

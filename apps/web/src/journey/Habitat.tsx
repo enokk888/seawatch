@@ -1,3 +1,9 @@
+import { Science } from "./Science";
+import {
+  type EvidenceNote,
+  habitatNote,
+  storyNote,
+} from "../../../../packages/science/evidence";
 import { glide } from "../../../../packages/science/habitatFilm";
 import {
   lostRegion,
@@ -52,6 +58,9 @@ export function Habitat({
   diary: Diary;
   shutter: Shutter;
 }) {
+  const scienceRead = useRef<() => EvidenceNote>(() =>
+    habitatNote(site, site.stops[0][0]),
+  );
   const ref = useRef<HTMLCanvasElement>(null);
   const [status, set] = useState("loading");
   const [attempt, retry] = useState(0);
@@ -421,6 +430,7 @@ export function Habitat({
                 logged.current.add(subject);
                 diary.record({
                   kind: "moment",
+                  evidence: storyNote("The returning pod", "lost"),
                   label: "the returning pod",
                   region: lostRegion,
                 });
@@ -446,6 +456,7 @@ export function Habitat({
                 logged.current.add(subject);
                 diary.record({
                   kind: "moment",
+                  evidence: habitatNote(site, subject, pose),
                   label:
                     subject === echo
                       ? "a whale transmission"
@@ -470,6 +481,7 @@ export function Habitat({
                 logged.current.add(subject);
                 diary.record({
                   kind: "moment",
+                  evidence: habitatNote(site, subject, pose),
                   label: pose.midnight
                     ? `${/^[au]/i.test(subject) ? "an" : "a"} ${subject.toLowerCase()}`
                     : subject === "Barrel roll"
@@ -501,6 +513,7 @@ export function Habitat({
                 logged.current.add(residents[index]);
                 diary.record({
                   kind: "moment",
+                  evidence: storyNote(residents[index], "passage"),
                   label: residents[index],
                   region: "Illustrated passage",
                 });
@@ -516,6 +529,7 @@ export function Habitat({
                 logged.current.add(label);
                 diary.record({
                   kind: "discovery",
+                  evidence: storyNote(label, "passage"),
                   label,
                   region: "Illustrated passage",
                 });
@@ -525,6 +539,7 @@ export function Habitat({
                 found.current.add(near);
                 diary.record({
                   kind: "discovery",
+                  evidence: habitatNote(site, near, pose),
                   label: near,
                   region: site.region,
                 });
@@ -585,7 +600,9 @@ export function Habitat({
             const beam = s.lit,
               period =
                 pose?.frontier || pose?.midnight ? undefined : pose?.tide.phase;
+            scienceRead.current = () => habitatNote(site, title, pose);
             shutter.current = () => ({
+              evidence: scienceRead.current(),
               canvas: room.capture(),
               scene: pose?.lost
                 ? lostRegion
@@ -607,6 +624,7 @@ export function Habitat({
               arrived = goal;
               diary.record({
                 kind: "place",
+                evidence: habitatNote(site, site.stops[goal][0]),
                 label: site.stops[goal][0],
                 region: site.region,
               });
@@ -642,6 +660,7 @@ export function Habitat({
   if (snapshot !== null) terrain.set("snapshot", snapshot);
   return (
     <div className="habitat" data-watch={watching}>
+      <Science read={() => scienceRead.current()} />
       <canvas
         key={attempt}
         ref={ref}
@@ -845,6 +864,7 @@ export function Habitat({
                     );
                     diary.record({
                       kind: "swim",
+                      evidence: habitatNote(site, "Free swim"),
                       label: "Free swim",
                       region: site.region,
                     });

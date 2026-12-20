@@ -1,3 +1,5 @@
+import { Science } from "../journey/Science";
+import { temperatureNote } from "../../../../packages/science/evidence";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDownToLine, X, Crosshair } from "lucide-react";
 import { statusLabels, type Pack } from "../../../../packages/contracts";
@@ -142,6 +144,17 @@ export function Descent({
                   {position(p)} · {km(p.metres)} from A
                 </small>
               </div>
+              <Science
+                inline
+                read={() =>
+                  temperatureNote(
+                    water.days[day].day,
+                    d.index < 0 ? undefined : water.depths[d.index],
+                    value,
+                    water.synthetic,
+                  )
+                }
+              />
               <button type="button" onClick={() => ref.current?.close()}>
                 <X />
                 Exit dive

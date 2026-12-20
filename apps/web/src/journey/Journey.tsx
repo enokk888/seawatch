@@ -1,3 +1,8 @@
+import { Science } from "./Science";
+import {
+  surveyNote,
+  illustration,
+} from "../../../../packages/science/evidence";
 import { biomes } from "../../../../packages/science/biomes";
 import { Habitat } from "./Habitat";
 import { Encyclopedia } from "./Encyclopedia";
@@ -89,8 +94,13 @@ function Descent({
   useEffect(() => {
     if (!playing) return;
     if (atCoral) {
-      const hold = setTimeout(() => set(Math.min(survey + 0.01, target)), 2700);
-      return () => clearTimeout(hold);
+      let remaining = 2700;
+      const hold = setInterval(() => {
+        if (document.hidden || document.querySelector("dialog[open]")) return;
+        remaining -= 100;
+        if (remaining <= 0) set(Math.min(survey + 0.01, target));
+      }, 100);
+      return () => clearInterval(hold);
     }
     let last = performance.now();
     const id = setInterval(() => {
@@ -121,6 +131,16 @@ function Descent({
   }, []);
   return (
     <>
+      <Science
+        read={() =>
+          depth === survey
+            ? surveyNote(row, pack, "Cold-water coral")
+            : illustration(
+                "Canyon descent",
+                "The camera travels through illustrated water. The coral depth comes from the survey and the seabed from a terrain grid. Depths along the way are simulated.",
+              )
+        }
+      />
       <Water progress={Math.min(1, depth / survey)} />
       {below && (
         <Seafloor
@@ -468,6 +488,7 @@ function Chapters({ pack }: { pack: Release }) {
           )}
         </div>
         <div className="tools">
+          <div id="scienceDock" />
           <Journal guide={guide} diary={diary} key={`journal${scene}`} />
           <Photography
             chapter={diary.id}
@@ -515,6 +536,7 @@ function Chapters({ pack }: { pack: Release }) {
         )}
         {life && (
           <>
+            <Science read={() => surveyNote(row, pack, "Cold-water coral")} />
             <div className="story">
               <div className="overline">Lacaze-Duthiers Canyon</div>
               <h1 tabIndex={-1}>
