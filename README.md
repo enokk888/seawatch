@@ -115,11 +115,15 @@ Saves use this browser on this exact origin, including the port. Clearing site d
 
 For offline use, open the built preview online once and wait for **Open offline notebook** under **Files & privacy**. Bookmark [the notebook](http://127.0.0.1:4195/?view=notebook) on the same origin. Saved evidence and writing remain available offline. Reopening maps requires the matching release. See [notebook design and checks](docs/decisions/008-notebook.md).
 
+## Life data recovery
+
+The [recovery checks and change decisions](docs/decisions/040-data-reliability.md) cover the NOAA outage and OBIS and habitat differences. With the reviewed cache present, run `python3 -m tools.backup_life data/backups/life-reviewed` once. To rebuild Life without downloads use `pnpm data:life --offline data/backups/life-reviewed`. The backup is private and is not included in the repository. Without a local copy, a NOAA outage can block a first build.
+
 ## Release hardening
 
 The [release review](docs/decisions/014-release-hardening.md) covers retries, offline access, scientific checks and performance. In **Life → Gulf of Lion → Habitat**, expand **Predicted habitats · Key**. Search by terms such as *bathyal reef*, switch to the original legend or press Escape to return to the map key. Search changes only the legend. The colours describe model predictions.
 
-Life imports stage changed image layers before replacing an existing release. Compare Gulf of Lion renderings with `python3 -m tools.review_habitat PATH_TO_PNG` after building the local pilot and Life data. Use the same WMS bounds and size, with FFmpeg on PATH. Only after reviewing a candidate, repeat the import with `pnpm data:life --reviewed MANIFEST_FILENAME` and the exact printed hash filename including `.json`. Keep the old snapshot if the difference is unresolved. The current review keeps the original images.
+Life imports check scientific signatures against the reviewed baseline, including on first build. Use `pnpm data:life --stage-only` to inspect a candidate without moving the pointer. Run `python3 -m tools.review_life PATH_TO_HASHED_CANDIDATE.json` for record-count and habitat differences. Compare Gulf of Lion renderings with `python3 -m tools.review_habitat PATH_TO_PNG` after building the local pilot and Life data. Use the same WMS bounds and size, with FFmpeg on PATH. Only after reviewing a candidate, repeat the import with `pnpm data:life --reviewed MANIFEST_FILENAME` and the exact printed hash filename including `.json`. Keep the old snapshot if the difference is unresolved. The current review keeps the original images.
 
 ## Live source audit
 

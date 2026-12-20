@@ -3,17 +3,18 @@ import argparse
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 import gzip
-import hashlib
 import json
 import os
 from pathlib import Path
-import re
 import subprocess
 import sys
 import tempfile
 from xml.etree import ElementTree
 
 from pipelines.seawatch import dive, life
+from pipelines.seawatch.release import (
+    asset, differences, digest, life_signature, read, region_signature, require,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 CHECKS = {
@@ -29,62 +30,11 @@ MODULES = {"pilot": "seawatch", "life": "seawatch.life",
            "dive": "seawatch.dive", "sound": "seawatch.sound"}
 
 
-def require(condition, reason):
-    if not condition:
-        raise ValueError(reason)
-
-
-def digest(value):
-    return hashlib.sha256(value).hexdigest()
-
-
-def read(path):
-    return json.loads(path.read_bytes())
-
-
-def asset(folder, name, compressed=False):
-    require(re.fullmatch(r"[a-f0-9]{64}\.(bin|json|jpg|png|wav)", name), "Bad filename")
-    data = (folder / name).read_bytes()
-    require(digest(data) == name[:64], f"Corrupt asset {name}")
-    return gzip.decompress(data) if compressed else data
-
-
-def region_signature(region, total):
-    rows, sources, excluded = region["rows"], region["sources"], region["excluded"]
-    require(len(rows) + sum(excluded.values()) == total, "Unreconciled rows")
-    require(all(sources[r["source"]]["credit"].strip() for r in rows), "Missing credit")
-    # Keep upstream citations intact. Ignore only the trailing access date for comparison.
-    cards = [dict(t, citation=re.sub(r" on \d{4}-\d\d-\d\d$", "", t["citation"]))
-             for t in region["taxa"]]
-    return dict(raw=total, accepted=len(rows), excluded=excluded, sources=len(sources),
-                rowsSha=digest(life.encode(rows)), creditsSha=digest(life.encode(sources)),
-                taxaSha=digest(life.encode(cards)))
-
-
-def life_signature(folder):
-    manifest = json.loads(asset(folder, read(folder / "latest.json")["file"]))
-    for name in manifest["images"].values():
-        asset(folder, name)
-    world = manifest["world"]
-    grid = asset(folder, world["grid"], True)
-    places = json.loads(asset(folder, world["places"], True))
-    require(len(grid) == 1440 * 720 * 3 and len(places) == 5358, "Unexpected world size")
-    result = {"images": manifest["images"], "places": digest(life.encode(places)),
-              "grid": digest(grid)}
-    grids = json.loads(asset(folder, manifest["grids"], True))
-    result["observations"] = {key: digest(life.encode(sorted(g["cells"])))
-                              for key, g in grids.items()}
-    for key, total in [("lion", 5502), ("monterey", 80550)]:
-        region = json.loads(asset(folder, manifest["regions"][key], True))
-        result[key] = region_signature(region, total)
-    return result
-
-
 def pack_signature(data, key):
     folder = data / "public"
     if key != "pilot":
         folder /= key
-    head = read(folder / "latest.json")
+    head = read(folder / ("staged.json" if key == "life" else "latest.json"))
     if key == "pilot":
         raw = gzip.decompress((folder / (head["revision"] + ".bin")).read_bytes())
         require(digest(raw) == head["revision"] and not head["synthetic"], "Bad survey")
@@ -94,7 +44,7 @@ def pack_signature(data, key):
         names = {t["scientificname"]: t["valid_AphiaID"] for t in taxa if t}
         require(len(names) == 41 and all(names.get(n) == 1245747 for n in
                 ("Lophelia pertusa", "Madrepora pertusa")), "Check WoRMS synonyms")
-        return life_signature(folder)
+        return life_signature(folder, head["file"])
     if key == "dive":
         payload = json.loads(asset(folder, head + ".json"))
         require(not payload["synthetic"] and len(payload["sources"]) == 62, "Bad water pack")
@@ -149,13 +99,22 @@ def check_catalog(key, path, report):
         raise ValueError("Unknown catalog")
 
 
-def rebuild(work, key):
+def rebuild(work, key, monterey_csv=None):
     interpreter = (ROOT / "data/dive/env/bin/python" if key in ("dive", "sound")
                    else sys.executable)
+    options = []
+    if key == "life":
+        options.append("--stage-only")
+        if monterey_csv:
+            options.extend(["--monterey-csv", str(monterey_csv)])
     with (work / (key + ".log")).open("wb") as log:
-        subprocess.run([interpreter, "-u", "-m", "pipelines." + MODULES[key]],
-                       cwd=work, env=dict(os.environ, PYTHONPATH=str(ROOT)),
-                       stdout=log, stderr=subprocess.STDOUT, check=True, timeout=1800)
+        command = [interpreter, "-u", "-m", "pipelines." + MODULES[key], *options]
+        run = subprocess.run(command, cwd=work, env=dict(os.environ, PYTHONPATH=str(ROOT)),
+                             stdout=log, stderr=subprocess.STDOUT, timeout=1800)
+    if run.returncode:
+        last = (work / (key + ".log")).read_text(errors="replace").strip().splitlines()
+        reason = last[-1][:300] if last else f"exit {run.returncode}"
+        raise ValueError(f"{key}.log: {reason}")
     return pack_signature(work / "data", key)
 
 
@@ -167,19 +126,6 @@ def probe(work, key, url, report):
     return {"url": url, "sha256": digest(path.read_bytes())}
 
 
-def differences(expected, observed, name):
-    if isinstance(expected, dict) and isinstance(observed, dict):
-        fields = []
-        for key in sorted(expected.keys() | observed.keys()):
-            child = f"{name}.{key}"
-            if key not in expected or key not in observed:
-                fields.append(child)
-            else:
-                fields.extend(differences(expected[key], observed[key], child))
-        return fields
-    return [] if expected == observed else [name]
-
-
 def assess(checks, baseline):
     problems = False
     for key in [*MODULES, *CHECKS, "ifremer"]:
@@ -189,26 +135,34 @@ def assess(checks, baseline):
             status = "failed"
         elif key in MODULES:
             changes = differences(baseline[key], result["evidence"], key)
-            status = "review" if changes else "passed"
+            status = "review" if changes or result.get("retained") else "passed"
         else:
             status = result["status"]
         if result:
             result["status"] = status
             result["changes"] = changes
         problems |= status != "passed"
-        print(key, status, *changes, result.get("reason", ""), flush=True)
+        detail = "retained Monterey CSV" if result.get("retained") else ""
+        print(key, status, *changes, detail, result.get("reason", ""), flush=True)
     return int(problems)
 
 
 def run():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--compare", type=Path, help="Compare a saved audit report offline")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--monterey-csv", type=Path,
+                      help="Explicitly reuse the pinned NOAA file. Life stays in review.")
+    mode.add_argument("--compare", type=Path, help="Compare a saved audit report offline")
     args = parser.parse_args()
     baseline = read(ROOT / "docs/source-baseline.json")
     if args.compare:
         audit = read(args.compare)
         print("Saved checks from", audit["started"], "No new downloads.")
         return assess(audit["checks"], baseline)
+    retained = args.monterey_csv.resolve() if args.monterey_csv else None
+    if retained:
+        life.verify_monterey(retained)
+        print("Retained Monterey CSV. Life cannot pass as a fresh import.", flush=True)
     report = json.loads(subprocess.check_output([
         "node", "--experimental-strip-types", "--input-type=module", "-e",
         'import {caladu} from "./packages/contracts/expedition.ts";console.log(JSON.stringify(caladu))'
@@ -223,7 +177,7 @@ def run():
     audit = dict(started=datetime.now(timezone.utc).isoformat(), checks=results,
                  pending=["ONC authenticated API", "Ifremer footage rights and synchronization"])
     with ThreadPoolExecutor(4) as pool:
-        tasks = {k: pool.submit(rebuild, work, k) for k in MODULES}
+        tasks = {k: pool.submit(rebuild, work, k, retained) for k in MODULES}
         tasks.update({k: pool.submit(probe, work, k, url, report)
                       for k, url in dict(CHECKS, ifremer=report["url"]).items()})
         labels = {task: key for key, task in tasks.items()}
@@ -233,6 +187,8 @@ def run():
                 results[key] = dict(status="passed", evidence=task.result())
             except Exception as error:
                 results[key] = dict(status="failed", reason=str(error))
+            if key == "life" and retained:
+                results[key]["retained"] = {"monterey.csv": life.MONTEREY_SHA}
             print("Checked", key, flush=True)
     status = assess(results, baseline)
     audit["finished"] = datetime.now(timezone.utc).isoformat()

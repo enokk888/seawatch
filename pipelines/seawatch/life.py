@@ -8,11 +8,18 @@ import json
 import math
 import re
 import subprocess
+import tempfile
 from collections import Counter
 from pathlib import Path
 from urllib.parse import urlencode
 
+from .release import differences, digest, encode, life_signature, read
+
 CACHE = Path("data/life")
+LOCK = read(Path(__file__).with_name("life-hashes.json"))
+MONTEREY_SHA = LOCK["monterey.csv"]
+OFFLINE = None
+MONTEREY_CSV = None
 OBIS = "https://api.obis.org/v3/"
 WORMS = "https://www.marinespecies.org/rest/"
 WMS = "https://ows.emodnet-seabedhabitats.eu/geoserver/emodnet_view/wms"
@@ -73,31 +80,45 @@ FIELDS = (
 def get(name, url):
     if not re.fullmatch(r"[a-zA-Z0-9_.-]+", name) or name in (".", ".."):
         raise ValueError("Invalid cache key")
+    if OFFLINE is not None:
+        return verified_input(OFFLINE, name)
+    if name == "monterey.csv" and MONTEREY_CSV:
+        return verify_monterey(MONTEREY_CSV)
     path = CACHE / name
-    if not path.exists():
-        tmp = path.with_suffix(".part")
-        # Let curl retry HTTP 429/5xx before checking the final response.
+    if path.exists():
+        return verify_monterey(path) if name == "monterey.csv" else path
+    # Failed downloads and changed NOAA releases must never poison the cache.
+    with tempfile.TemporaryDirectory(dir=CACHE) as scratch:
+        tmp = Path(scratch) / name
         response = subprocess.run(
-            [
-                "curl", "-q",
-                "-gsSL", "--write-out", "%{http_code}",
-                "--retry",
-                "3",
-                "--max-time",
-                "150",
-                url,
-                "-o",
-                str(tmp),
-            ],
+            ["curl", "-q", "-gsSL", "--write-out", "%{http_code}", "--retry", "3",
+             "--max-time", "150", url, "-o", str(tmp)],
             check=True, stdout=subprocess.PIPE,
         )
         if response.stdout != b"200":
-            raise ValueError(f"{name}: unexpected HTTP status {response.stdout!r}")
+            hint = (" Supply a verified --monterey-csv or use --offline with a complete snapshot."
+                    if name == "monterey.csv" else "")
+            raise ValueError(f"{name}: unexpected HTTP status {response.stdout!r}.{hint}")
+        if name == "monterey.csv":
+            verify_monterey(tmp)
         if name.endswith(".json"):
             json.loads(tmp.read_bytes())
         if name.endswith(".png") and not tmp.read_bytes().startswith(b"\x89PNG"):
             raise ValueError(f"{name}: WMS did not return a PNG")
         tmp.replace(path)
+    return path
+
+
+def verify_monterey(path):
+    if digest(path.read_bytes()) != MONTEREY_SHA:
+        raise ValueError("Check NOAA 20260416-1 release and Monterey extract checksum")
+    return path
+
+
+def verified_input(folder, name):
+    path = folder / name
+    if name not in LOCK or not path.is_file() or digest(path.read_bytes()) != LOCK[name]:
+        raise ValueError(f"Offline Life input missing or changed: {name}")
     return path
 
 
@@ -154,11 +175,6 @@ def monterey():
         "&latitude%3E=36.55&latitude%3C=36.85&longitude%3E=-122.3&longitude%3C=-121.85"
     )
     path = get("monterey.csv", NOAA + query)
-    if (
-        hashlib.sha256(path.read_bytes()).hexdigest()
-        != "13ebc657f9d60f266a0ec5fe707684f7e0c39fa4ac508812f435ea8b34605226"
-    ):
-        raise ValueError("Check NOAA release and extract checksum before publishing")
     with path.open(encoding="utf-8", newline="") as stream:
         reader = csv.DictReader(stream)
         next(reader)
@@ -207,7 +223,11 @@ COMMON = {
 def asset(out, content, extension):
     sha = hashlib.sha256(content).hexdigest()
     filename = sha + "." + extension
-    (out / filename).write_bytes(content)
+    # Readers of a retained manifest must never see a partially written asset.
+    with tempfile.TemporaryDirectory(dir=out) as scratch:
+        tmp = Path(scratch) / filename
+        tmp.write_bytes(content)
+        tmp.replace(out / filename)
     return filename
 
 
@@ -408,12 +428,6 @@ def build_region(key, taxa):
     }
 
 
-def encode(data):
-    return json.dumps(
-        data, ensure_ascii=False, allow_nan=False, sort_keys=True, separators=(",", ":")
-    ).encode()
-
-
 def validate(data, kind):
     subprocess.run(
         ["node", "--experimental-strip-types", "tools/validate-life.ts", kind],
@@ -422,9 +436,16 @@ def validate(data, kind):
     )
 
 
-def promote(out, manifest, reviewed=None):
+def promote(out, manifest, reviewed=None, *, baseline=None, stage_only=False):
     """Stage by content hash before moving the local pointer."""
     filename = asset(out, encode(manifest), "json")
+    changes = differences(baseline, life_signature(out, filename), "life") if baseline is not None else []
+    if changes:
+        print("Review required:", *changes)
+    if stage_only:
+        (out / "staged.json").write_bytes(encode({"file": filename}))
+        print("Staged Life snapshot", filename, "Latest unchanged.")
+        return
     latest = out / "latest.json"
     if reviewed is not None and reviewed != filename:
         raise ValueError(f"Candidate differs from reviewed manifest. Staged {filename}")
@@ -435,22 +456,36 @@ def promote(out, manifest, reviewed=None):
         raw = (out / previous).read_bytes()
         if hashlib.sha256(raw).hexdigest() != previous[:-5]:
             raise ValueError("Damaged previous Life manifest")
-        images = json.loads(raw)["images"]
+        prior = json.loads(raw)
+        images = prior["images"]
         changed = sorted(k for k in images.keys() | manifest["images"].keys()
                          if images.get(k) != manifest["images"].get(k))
+        if prior.get("grids") != manifest.get("grids"):
+            changed.append("grids")
         if changed and reviewed is None:
             raise ValueError(f"Changed layers {changed}. Staged {filename}. "
-                             "Latest unchanged. Review images before using --reviewed.")
+                             "Latest unchanged. Review changes before using --reviewed.")
+    if changes and reviewed is None:
+        raise ValueError(f"Unreviewed Life differences: {', '.join(changes)}. "
+                         f"Staged {filename}. Latest unchanged.")
     tmp = out / "latest.tmp"
     tmp.write_bytes(encode({"file": filename}))
     tmp.replace(latest)
     print("Life snapshot", filename)
 
 
-def main(reviewed=None):
-    CACHE.mkdir(exist_ok=True, parents=True)
+def main(reviewed=None, stage_only=False):
+    if OFFLINE is not None:
+        print("Offline Life rebuild from pinned inputs", OFFLINE)
+    else:
+        CACHE.mkdir(exist_ok=True, parents=True)
+        if MONTEREY_CSV:
+            verify_monterey(MONTEREY_CSV)
+            print("Explicit retained NOAA 20260416-1 CSV", MONTEREY_SHA)
     out = Path("data/public/life")
     out.mkdir(exist_ok=True, parents=True)
+    if stage_only:
+        (out / "staged.json").unlink(missing_ok=True)
     taxa = taxonomy()
     manifest = {"version": 1, "images": images(out), "regions": {}}
     for key in ("lion", "monterey"):
@@ -472,10 +507,18 @@ def main(reviewed=None):
     manifest["grids"] = asset(out, gzip.compress(encode(grids), mtime=0), "bin")
     manifest["world"] = world.build(get, lambda raw: asset(out, raw, "bin"), encode, validate)
     validate(manifest, "manifest")
-    promote(out, manifest, reviewed)
+    baseline = read(Path("docs/source-baseline.json"))["life"]
+    promote(out, manifest, reviewed, baseline=baseline, stage_only=stage_only)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--reviewed", help="Exact staged manifest filename after layer review")
-    main(parser.parse_args().reviewed)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--reviewed", help="Exact staged manifest filename after layer review")
+    mode.add_argument("--stage-only", action="store_true", help="Never promote the candidate")
+    inputs = parser.add_mutually_exclusive_group()
+    inputs.add_argument("--offline", type=Path, help="Read only pinned files from this directory")
+    inputs.add_argument("--monterey-csv", type=Path, help="Use this pinned NOAA file explicitly")
+    args = parser.parse_args()
+    OFFLINE, MONTEREY_CSV = args.offline, args.monterey_csv
+    main(args.reviewed, args.stage_only)

@@ -4,6 +4,8 @@ The [16 December 2026 readiness ledger](decisions/013-source-readiness.md) recor
 
 The [scientific reality audit](decisions/039-scientific-reality.md) traces the immersive scenes to their evidence. See the [five destination checks](scientific-field-checks.md) and [candidate source register](scientific-sources.md) before adding a habitat or refreshing a layer.
 
+See [Life recovery](decisions/040-data-reliability.md) for the retained NOAA extract, repeated OBIS and habitat comparisons and the offline rebuild procedure.
+
 ## Common adapter checklist
 
 Implement discover → fetch → validate → normalize → summarize → build assets. Produce a source card with original citation, DOI or landing link, snapshot date, method, licence, modifications, resolution, spatial and temporal scope, limitations and a raw-record locator. Preserve attribution in screenshots, exports and notebooks. Distinguish provider terms from the rights on each underlying dataset or media file. Default unverified rights to metadata and outbound links only. Review derivative and caching permissions before enabling downloads. An adapter with unavailable credentials or unverified rights remains visibly pending.
