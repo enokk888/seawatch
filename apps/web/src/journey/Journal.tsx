@@ -24,6 +24,7 @@ const stamp = (time: number) =>
     timeStyle: "short",
   });
 const labels = {
+  map: "Reef map",
   sample: "Archived sample",
   place: "Stop",
   swim: "Exploration",
@@ -32,6 +33,7 @@ const labels = {
   discovery: "Discovery",
 };
 const icons = {
+  map: MapPin,
   sample: BookOpen,
   place: MapPin,
   swim: Waves,

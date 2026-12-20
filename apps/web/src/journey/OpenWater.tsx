@@ -356,6 +356,11 @@ export function OpenWater({
             <div aria-live="polite">
               <small>
                 {phase} ·{" "}
+                {pose.id === "lagoon" &&
+                  !zone &&
+                  (pose.tide.fixedLight
+                    ? `Fixed ${pose.tide.fixedLight} · `
+                    : "4 min cycle · ")}
                 {zone
                   ? wreck
                     ? `Visit ${visit}`

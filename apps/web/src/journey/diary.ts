@@ -161,6 +161,7 @@ export class Diary {
             !c.entries.every(
               (e: Entry) =>
                 [
+                  "map",
                   "sample",
                   "place",
                   "discovery",

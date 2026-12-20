@@ -1,3 +1,5 @@
+import { ReefMap } from "./ReefMap";
+import type { sunAt } from "../../../../packages/science/reef";
 import { VentLab } from "./VentLab";
 import { Science } from "./Science";
 import {
@@ -68,6 +70,13 @@ export function Habitat({
           lab.current?.showModal();
         }
       : undefined;
+  const openMap =
+    site.id === "lagoon"
+      ? () => {
+          requestSamples(true);
+          lab.current?.showModal();
+        }
+      : undefined;
   const scienceRead = useRef<() => EvidenceNote>(() =>
     habitatNote(site, site.stops[0][0]),
   );
@@ -131,6 +140,30 @@ export function Habitat({
     ref.current?.focus({ preventScroll: true });
   }
   const [free, showFree] = useState(false);
+  function beginSwim() {
+    swim.current = new Roam(
+      site.id,
+      stop,
+      new Tide(
+        crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296,
+        diary.wreckMemory(),
+      ),
+    );
+    diary.record({
+      kind: "swim",
+      evidence: habitatNote(site, "Free swim"),
+      label: "Free swim",
+      region: site.region,
+    });
+    showFree(true);
+  }
+  function applyLight(sun: ReturnType<typeof sunAt>) {
+    lab.current?.close();
+    document.querySelector<HTMLDialogElement>(".scienceSheet[open]")?.close();
+    if (!swim.current) beginSwim();
+    swim.current?.tide.setLight(sun);
+    ref.current?.focus({ preventScroll: true });
+  }
   const [info, report] = useState({
     phase: "Day",
     calm: false,
@@ -345,6 +378,11 @@ export function Habitat({
             )
               pose.migration += dt;
             pose.step(dt, renderer.rocks);
+            if (
+              pose.tide.fixedLight &&
+              (pose.zone || pose.frontier || pose.migration !== undefined)
+            )
+              pose.tide.setLight();
             pose.tide.advance(
               s.paused ? 0 : dt,
               wreckIndex(),
@@ -405,6 +443,7 @@ export function Habitat({
             pose?.frontier,
             pose?.migration,
             pose?.midnight,
+            pose?.tide.fixedLight,
             pose?.tide.time,
             pose?.tide.calm,
             pose?.riding,
@@ -559,6 +598,7 @@ export function Habitat({
                 Math.hypot(pose.x - pose.origin, pose.y - 2.3, pose.z - 6) >
                 0.45;
               const update = [
+                pose.tide.fixedLight,
                 phase,
                 calm,
                 visit,
@@ -626,7 +666,11 @@ export function Habitat({
                         ? `Illustrated passage · ${pose.zone.label}`
                         : `${site.region} · ${site.name}`,
               subject: title,
-              light: [period, beam ? "Dive light on" : "Dive light off"]
+              light: [
+                period,
+                pose?.tide.fixedLight,
+                beam ? "Dive light on" : "Dive light off",
+              ]
                 .filter(Boolean)
                 .join(" · "),
             });
@@ -673,7 +717,27 @@ export function Habitat({
       {openSamples && (
         <VentLab requested={requested} dialog={lab} diary={diary} />
       )}
-      <Science samples={openSamples} read={() => scienceRead.current()} />
+      {openMap && (
+        <ReefMap
+          dialog={lab}
+          requested={requested}
+          diary={diary}
+          light={
+            status === "ready" &&
+            !watching &&
+            !moving &&
+            !anchor.current &&
+            !swim.current?.zone
+              ? applyLight
+              : undefined
+          }
+        />
+      )}
+      <Science
+        map={openMap}
+        samples={openSamples}
+        read={() => scienceRead.current()}
+      />
       <canvas
         key={attempt}
         ref={ref}
@@ -820,7 +884,16 @@ export function Habitat({
             <ChevronRight />
           </a>
           <section className="diveText">
-            {openSamples ? (
+            {openMap ? (
+              <button
+                className="reefLaunch"
+                type="button"
+                aria-haspopup="dialog"
+                onClick={openMap}
+              >
+                Maldives · Reef map ↗
+              </button>
+            ) : openSamples ? (
               <button
                 className="ventLaunch"
                 type="button"
@@ -877,22 +950,7 @@ export function Habitat({
                   className="mint"
                   disabled={moving}
                   onClick={() => {
-                    swim.current = new Roam(
-                      site.id,
-                      stop,
-                      new Tide(
-                        crypto.getRandomValues(new Uint32Array(1))[0] /
-                          4294967296,
-                        diary.wreckMemory(),
-                      ),
-                    );
-                    diary.record({
-                      kind: "swim",
-                      evidence: habitatNote(site, "Free swim"),
-                      label: "Free swim",
-                      region: site.region,
-                    });
-                    showFree(true);
+                    beginSwim();
                   }}
                 >
                   <Waves />

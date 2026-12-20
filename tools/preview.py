@@ -36,6 +36,10 @@ def bundle():
     for path in DIST.glob("*.bin"):
         checked(DIST, path.name, True)
 
+    reef = DIST / "reef"
+    if read(checked(reef, read(reef / "latest.json")))["synthetic"]:
+        raise ValueError("Build the real reef release")
+
     vents = DIST / "vents"
     study = read(checked(vents, read(vents / "latest.json")))
     if study["synthetic"]:

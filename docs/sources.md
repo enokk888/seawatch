@@ -4,6 +4,8 @@ The [16 December 2026 readiness ledger](decisions/013-source-readiness.md) recor
 
 The [scientific reality audit](decisions/039-scientific-reality.md) traces the immersive scenes to their evidence. See the [five destination checks](scientific-field-checks.md) and [candidate source register](scientific-sources.md) before adding a habitat or refreshing a layer.
 
+The [Maldives window](decisions/043-reef-map.md) combines public Allen Coral Atlas habitat and shape classifications with an independent ESA WorldCover land screen. Both are CC BY 4.0.
+
 See [Life recovery](decisions/040-data-reliability.md) for the retained NOAA extract, repeated OBIS and habitat comparisons and the offline rebuild procedure.
 
 ## Common adapter checklist

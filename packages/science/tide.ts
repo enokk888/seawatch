@@ -36,6 +36,12 @@ export function remember(
 }
 // One simulated day lasts four minutes of active free swimming.
 export class Tide {
+  fixedLight?: string;
+  setLight(sun?: { time: number; label: string }) {
+    this.fixedLight = sun?.label;
+    this.time = sun?.time ?? 0;
+    this.calm = 0;
+  }
   time = 0;
   calm = 0;
   private last = -1;
@@ -67,6 +73,7 @@ export class Tide {
     return this.seed * 6.283;
   }
   change(night: boolean) {
+    this.fixedLight = undefined;
     this.time = night ? 100 : 0;
     this.calm = 0;
   }
@@ -77,7 +84,7 @@ export class Tide {
     speed: number,
     stillFrame: boolean,
   ) {
-    this.time = (this.time + dt) % 240;
+    if (!this.fixedLight) this.time = (this.time + dt) % 240;
     if (index !== this.last) {
       this.calm = 0;
       this.last = index;

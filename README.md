@@ -52,6 +52,8 @@ An ocean atlas for investigating what lives somewhere, how we know, and what the
 
 **[Life on a vent sampler](docs/decisions/042-vent-samples.md)** · Open `/#vents` and choose **View samples**. Compare the two giant tubeworm recoveries, switch organisms, inspect zeros and save a dated count to your journal. The surrounding chimneys are illustrated.
 
+**[Maldives reef map](docs/decisions/043-reef-map.md)** · Open `/#lagoon` and select **Maldives · Reef map**. Switch between seabed habitat and reef shape. Zoom around the selection, save it to the journal or preview a fixed Maldives time under **Free swim lighting**.
+
 **Research tools** · Open `/?view=atlas` and choose **Start here** in the canyon map key. Follow a coral detection, compare survey coverage, find a site to revisit or explore predicted habitats. For a usability session see the [walkthrough](docs/pilot-walkthrough.md) and [developer results](docs/decisions/015-first-visit.md).
 
 ## Run locally
@@ -78,6 +80,18 @@ pnpm data:vents
 ```
 
 For another local copy use `pnpm data:vents --archive data/reality/vent.zip`. Only the reviewed v1.1 bytes are accepted. Keep the ZIP and generated JSON out of git. See [the reconciliation and limitations](docs/decisions/042-vent-samples.md).
+
+## Add the Maldives map
+
+Use Python 3.13 for this optional study and the complete preview. The first run uses two small public Allen Coral Atlas map requests and one ESA WorldCover tile. Subsequent runs reuse the checked files in `data/reef/raw`.
+
+```sh
+python3.13 -m venv data/reef/env
+data/reef/env/bin/python -m pip install -r pipelines/requirements-reef.txt
+pnpm data:reef
+```
+
+Use `pnpm data:reef --offline` to require cached inputs. Keep the cache local. The [map decision](docs/decisions/043-reef-map.md) records the source licences, exclusions, dates and checks.
 
 ## Add the Dive view
 
@@ -168,7 +182,7 @@ node tools/check-preview.mjs
 
 Extract `output/seawatch-preview.zip` and serve the extracted directory with `python3 -m http.server 4195 --bind 127.0.0.1`. Open [the local atlas](http://127.0.0.1:4195/). Keep the ZIP local. The [pilot review](docs/decisions/006-pilot.md) covers the rollback exercise and limits of automated accessibility checks.
 
-Browser tests create their own synthetic pack in data/test. Run all five real data imports, including the vent study, before building a complete preview. See [field guide provenance](docs/decisions/003-field-guides.md) for the selection rules, dates and limitations. Serve apps/web/dist from the root of a localhost or HTTPS origin for Web Crypto. Keep previous snapshot files when preserving older links. [Implementation notes](docs/decisions/001-regional-preview.md) describe scope and open pilot gates.
+Browser tests create their own synthetic pack in data/test. Run all six real data imports, including the vent study and Maldives map, before building a complete preview. See [field guide provenance](docs/decisions/003-field-guides.md) for the selection rules, dates and limitations. Serve apps/web/dist from the root of a localhost or HTTPS origin for Web Crypto. Keep previous snapshot files when preserving older links. [Implementation notes](docs/decisions/001-regional-preview.md) describe scope and open pilot gates.
 
 ## First expedition
 

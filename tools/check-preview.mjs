@@ -119,6 +119,20 @@ try {
   ]) {
     await page.locator(".passList button").filter({ hasText: region }).tap();
     await page.getByRole("link", { name: "Dive in · " + region }).tap();
+    if (region === "Maldives") {
+      const map = page.getByRole("dialog", { name: "Reef map" });
+      await page.getByRole("button", { name: /Maldives · Reef map/ }).tap();
+      await expect(map.locator("h3")).toHaveText("Coral/Algae");
+      await map.getByRole("button", { name: "Reef shape" }).tap();
+      await expect(map.locator("h3")).toHaveText("Outer Reef Flat");
+      await map.getByText("What can we say about the animals?").tap();
+      await expect(map.getByText(/31 km of position uncertainty/)).toBeVisible();
+      await expect(map.getByText(/Neither group supplied depths/)).toBeVisible();
+      await map.getByRole("button", { name: "Shoreline conflict" }).tap();
+      await expect(map.locator("h3")).toHaveText("Shoreline conflict");
+      await map.getByRole("button", { name: "Close reef map" }).tap();
+      console.log("Verified mapped Maldives reef, shoreline conflict and animal limits");
+    }
     if (region === "East Pacific Rise") {
       await page.getByRole("button", { name: /View samples/ }).tap();
       const lab = page.locator(".ventLab");

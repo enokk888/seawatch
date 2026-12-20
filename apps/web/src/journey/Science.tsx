@@ -81,10 +81,12 @@ export function SavedNote({
 export function Science({
   read,
   inline = false,
+  map,
   samples,
 }: {
   read: () => EvidenceNote;
   inline?: boolean;
+  map?: () => void;
   samples?: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -191,6 +193,11 @@ export function Science({
                     </div>
                   )}
                 </div>
+                {map && (
+                  <button className="reefLaunch" type="button" onClick={map}>
+                    Explore reef map ↗
+                  </button>
+                )}
                 {samples && (
                   <button
                     type="button"
