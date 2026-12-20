@@ -155,11 +155,19 @@ export function Habitat({
     });
     showFree(true);
   }
+  // The chosen clock and its phase must update together even between frames.
+  function syncLight(tide: Tide) {
+    const phase = tide.phase;
+    report((previous) => ({ ...previous, phase, calm: false }));
+  }
   function applyLight(sun: ReturnType<typeof sunAt>) {
     lab.current?.close();
     document.querySelector<HTMLDialogElement>(".scienceSheet[open]")?.close();
     if (!swim.current) beginSwim();
-    swim.current?.tide.setLight(sun);
+    const tide = swim.current?.tide;
+    if (!tide) return;
+    tide.setLight(sun);
+    syncLight(tide);
     ref.current?.focus({ preventScroll: true });
   }
   const [info, report] = useState({
@@ -818,6 +826,7 @@ export function Habitat({
             if (!p) return;
             if (index !== undefined) p.revisit(index);
             else p.tide.change(night);
+            syncLight(p.tide);
             state.current.lit = !night;
             light(!night);
           }}

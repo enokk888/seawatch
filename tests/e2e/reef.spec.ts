@@ -53,9 +53,13 @@ test("reef light can use a fixed date or resume an accelerated swim after a miss
   await page.getByText("Free swim lighting", { exact: true }).click();
   await page.getByLabel("Maldives date").fill("2024-03-20");
   await page.locator(".reefAtlas input[type=range]").press("Home");
-  await button("Swim at this time").click();
+  // The label must agree with the selected time before WebGL draws again.
+  await page.clock.install({ time: new Date("2025-01-01T00:00:00Z") });
+  await page.clock.pauseAt(new Date("2025-01-01T00:00:01Z"));
+  await button("Swim at this time").press("Enter");
   const info = page.locator(".swimInfo");
   await expect(info).toContainText("Night · Fixed 2024-03-20 00:00 UTC+5");
+  await page.clock.resume();
   await page.keyboard.press("p");
   await expect(page.locator(".photoNotes")).toContainText(
     "2024-03-20 00:00 UTC+5",
