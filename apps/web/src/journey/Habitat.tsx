@@ -155,11 +155,8 @@ export function Habitat({
     });
     showFree(true);
   }
-  // The chosen clock and its phase must update together even between frames.
-  function syncLight(tide: Tide) {
-    const phase = tide.phase;
-    report((previous) => ({ ...previous, phase, calm: false }));
-  }
+  // Lighting, the HUD and the camera must agree even before the next animation frame.
+  const redrawLight = useRef<(() => void) | null>(null);
   function applyLight(sun: ReturnType<typeof sunAt>) {
     lab.current?.close();
     document.querySelector<HTMLDialogElement>(".scienceSheet[open]")?.close();
@@ -167,7 +164,7 @@ export function Habitat({
     const tide = swim.current?.tide;
     if (!tide) return;
     tide.setLight(sun);
-    syncLight(tide);
+    redrawLight.current?.();
     ref.current?.focus({ preventScroll: true });
   }
   const [info, report] = useState({
@@ -332,6 +329,7 @@ export function Habitat({
     function cleanup() {
       cancelAnimationFrame(raf);
       shutter.current = null;
+      redrawLight.current = null;
       renderer?.dispose();
       renderer = undefined;
     }
@@ -364,11 +362,11 @@ export function Habitat({
           progress = 1,
           arrived = -1,
           previous = "";
-        function draw(now: number) {
+        function draw(now: number, immediate = false) {
           if (!active || !renderer || !el) return;
           const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
           last = now;
-          raf = requestAnimationFrame(draw);
+          if (!immediate) raf = requestAnimationFrame(draw);
           const pose = swim.current;
           if (document.hidden || document.querySelector("dialog[open]")) {
             pose?.stop();
@@ -696,6 +694,7 @@ export function Habitat({
             lost();
           }
         }
+        redrawLight.current = () => draw(last, true);
         raf = requestAnimationFrame(draw);
       })
       .catch(lost);
@@ -826,9 +825,9 @@ export function Habitat({
             if (!p) return;
             if (index !== undefined) p.revisit(index);
             else p.tide.change(night);
-            syncLight(p.tide);
             state.current.lit = !night;
             light(!night);
+            redrawLight.current?.();
           }}
           paused={paused}
           pause={toggle}
