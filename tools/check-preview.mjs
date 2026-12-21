@@ -126,7 +126,11 @@ try {
   await expect(atlasPanel).toContainText("12:23:45.738 UTC");
   await atlasPanel.getByText("On bottom").tap();
   await expect(atlasPanel).toContainText("13:29:37.738 UTC");
-  await expect(atlasPanel.locator("img")).toHaveCount(1);
+  await expect(atlasPanel.locator("img")).toHaveCount(3);
+  await atlasPanel.getByText("The mound",{exact:true}).tap();
+  await expect(atlasPanel).toContainText("15:17:06.738 UTC");
+  await atlasPanel.getByText("Golden branches",{exact:true}).tap();
+  await expect(atlasPanel).toContainText("15:31:45.738 UTC");
   await atlasPanel.getByText("A forest of spines", { exact: true }).tap();
   await expect(atlasPanel).toContainText("15:38:56.738 UTC");
   await atlasPanel.getByRole("slider").press("ArrowRight");
@@ -257,6 +261,21 @@ try {
   const mesaLaunch = page.getByRole("button", { name: /Watch Atlantic footage/ });
   await mesaLaunch.tap();
   await expect(windowFilm).toContainText("Stetson Mesa South");
+  await expect(windowFilm.locator("video")).toHaveJSProperty("duration",60);
+  await windowFilm.getByText("Pale branches").tap();
+  await expect(windowFilm.getByRole("slider")).toHaveValue("55");
+  await expect(windowFilm.locator(".rovPanel")).toContainText("15:18:01 UTC");
+  await windowFilm.getByRole("button",{name:/Play all/}).tap();
+  for (const [title,gap] of [["Golden branches","13:39"],["A forest of spines","06:41"]]){
+    const player=windowFilm.locator("video");
+    await expect(player).toHaveJSProperty("paused",false);
+    await player.evaluate(v=>{v.currentTime=v.duration-0.25});
+    await expect(windowFilm.locator("h3")).toHaveText(title);
+    await expect(windowFilm.locator(".rovSeries")).toContainText(gap+" omitted");
+  }
+  await expect(windowFilm.locator("video")).toHaveJSProperty("paused",false);
+  await windowFilm.getByText("Stop sequence").tap();
+  await expect(windowFilm.locator("video")).toHaveJSProperty("paused",true);
   await expect(windowFilm).toContainText("729.3 m");
   await expect(windowFilm.locator(".rovSlate")).toBeHidden();
   const mesaVideo = windowFilm.locator("video");
@@ -282,12 +301,16 @@ try {
   const mesaEntry = page.locator(".logItem").filter({ hasText: "A forest of spines" }).first();
   await mesaEntry.locator("summary").first().tap();
   const route = await mesaEntry.getByRole("link", { name: /Open pinned data/ }).getAttribute("href");
-  expect(route).toContain("cut=0&second=29#deep");
+  expect(route).toContain("cut=2&second=29#deep");
   await page.goto(base + route);
   await expect(windowFilm).toContainText("15:39:25 UTC");
   await expect(windowFilm.locator("video")).toHaveJSProperty("duration", 30);
   await windowFilm.getByLabel("Close expedition archive").tap();
-  console.log("Verified Stetson Mesa film, selected second, journal and return to illustration");
+  await page.goto(base+"?study=rov&film=18d01eebe971e2e2824f390a2004a3c81181f6d001a9b20d6110a8512deb69ea&cut=0&second=29#deep");
+  await expect(windowFilm.locator("h3")).toHaveText("A forest of spines");
+  await expect(windowFilm).toContainText("15:39:25 UTC");
+  await windowFilm.getByLabel("Close expedition archive").tap();
+  console.log("Verified Stetson Mesa sequence, time gaps, stills, journal and legacy link");
   await page.goto(base + "#deep");
   await expect(page.locator(".deepStory h1")).toHaveText("White branches");
   await page.getByRole("button", { name: "Take photo" }).tap();

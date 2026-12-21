@@ -104,9 +104,7 @@ def verify_rights(data, cruise=b"EX1605L1"):
 def extract(data, name, pin, folder=DIVE + "/Compressed"):
     magic, _, _, method, _, _, crc, length, size, n, m = struct.unpack_from("<4s5H3I2H", data)
     require(
-        magic == b"PK\x03\x04"
-        and method == 8
-        and data[30 : 30 + n].decode() == f"{folder}/{name}",
+        magic == b"PK\x03\x04" and method == 8 and data[30 : 30 + n].decode() == f"{folder}/{name}",
         "Wrong archive member",
     )
     raw = zlib.decompress(data[30 + n + m : 30 + n + m + length], -15)
@@ -163,12 +161,12 @@ def probe(path):
     )
 
 
-def encode(src, offset, start, dest, check=clock_check):
+def encode(src, offset, start, dest, check=clock_check, duration=30):
     v = probe(src)["streams"][0]
     require(
         (v["codec_name"], v["width"], v["height"], v["avg_frame_rate"])
         == ("h264", 640, 360, "30000/1001")
-        and float(v["duration"]) >= offset + 30,
+        and float(v["duration"]) >= offset + duration,
         "Unexpected original",
     )
     check(v["tags"].get("timecode"), start)
@@ -183,7 +181,7 @@ def encode(src, offset, start, dest, check=clock_check):
             "-i",
             src,
             "-t",
-            "30",
+            str(duration),
             "-map",
             "0:v:0",
             "-an",
@@ -216,7 +214,7 @@ def encode(src, offset, start, dest, check=clock_check):
     (stream,) = p["streams"]
     require(
         stream["codec_name"] == "vp9"
-        and float(p["format"]["duration"]) == 30
+        and float(p["format"]["duration"]) == duration
         and stream["avg_frame_rate"] == "30/1",
         "Invalid excerpt",
     )

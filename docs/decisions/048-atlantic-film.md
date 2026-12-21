@@ -24,4 +24,4 @@ The [dive report](https://oer.hpc.msstate.edu/okeanos/ex1806/EX1806_DIVE05_20180
 
 Run `pnpm check && pnpm build && python3 tools/preview.py && node tools/check-preview.mjs` after all real imports. The isolated preview checks both entry points, playback, stills, journal replay, UTC, Escape and the return to the canyon. Run `pnpm test:e2e` for fixture regressions.
 
-Next, review a wider mound transect with its own image anchors to give the close-up habitat context. Keep that candidate outside the release until the same checks pass.
+The [three-chapter documentary](049-stetson-sequence.md) adds two earlier excerpts. The pinned release described here remains available to journal readers.

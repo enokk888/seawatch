@@ -101,7 +101,7 @@ def build(offline, out):
             i == offset and i >= 0 and pacific["samples"][i : i + 30] == clip["samples"],
             "Clip mismatch",
         )
-    atlantic["clips"].append(stetson.build(BASE, CACHE, out.parent / "footage", offline, atlantic))
+    atlantic["clips"].extend(stetson.build(BASE, CACHE, out.parent / "footage", offline, atlantic))
     return dict(synthetic=False, dives=[pacific, atlantic])
 
 
@@ -127,11 +127,27 @@ def main():
         if args.fixture
         else build(args.offline, out)
     )
-    raw = json.dumps(data, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+
+    def serialize(payload):
+        return json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+
+    if not args.fixture:
+        # Keep the original one-clip release addressable for pinned journal entries.
+        pacific, atlantic = data["dives"]
+        legacy = serialize(
+            dict(synthetic=False, dives=[pacific, dict(atlantic, clips=atlantic["clips"][-1:])])
+        )
+        old = sha256(legacy).hexdigest() + ".json"
+        film.require(
+            old == "18d01eebe971e2e2824f390a2004a3c81181f6d001a9b20d6110a8512deb69ea.json",
+            "Changed legacy film",
+        )
+        (out / old).write_bytes(legacy)
+    raw = serialize(data)
     file = sha256(raw).hexdigest() + ".json"
     if not args.fixture:
         film.require(
-            file == "18d01eebe971e2e2824f390a2004a3c81181f6d001a9b20d6110a8512deb69ea.json",
+            file == "fe0ef40860900a46dfd8ad9138a9eac213602fd0dd0c30bc8ffec2e5051a9d24.json",
             "Review profile or film changes before release",
         )
     (out / file).write_bytes(raw)

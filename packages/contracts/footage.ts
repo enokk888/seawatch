@@ -1,4 +1,4 @@
-import { profiles, stetson } from "./voyages";
+import { profiles, stetson, firstStetson, type Profile } from "./voyages";
 import { z } from "zod";
 import { download, verifiedBytes } from "./download";
 
@@ -24,7 +24,9 @@ const clip = z.strictObject({
     )
     .length(30),
 });
-export type Cut = z.infer<typeof clip>;
+export type Cut = z.infer<typeof clip> & {
+  references?: Profile["clips"][number]["references"];
+};
 export const footageSchema = z
   .strictObject({
     synthetic: z.boolean(),
@@ -49,36 +51,50 @@ export const footageSchema = z
           );
         }),
   );
+export const takes = [
+  { clock: "15:15:00", offset: 126, length: 60, photos: [6, 55] },
+  { clock: "15:30:00", offset: 105, length: 30, photos: [2, 22] },
+  { clock: "15:35:00", offset: 236, length: 30, photos: [5, 24] },
+];
+export function atlanticClips(profile: Profile, legacy = false) {
+  const expected = legacy ? takes.slice(-1) : takes;
+  if (profile.clips.length !== expected.length)
+    throw Error("Incomplete Atlantic sequence");
+  return expected.map(({ clock, offset, length, photos }, index) => {
+    const { i, file, preview, references } = profile.clips[index];
+    const start = Date.parse(`2018-06-19T${clock}Z`) + offset * 1000;
+    if (
+      !file ||
+      !references ||
+      references.some((r, k) => r.second !== photos[k]) ||
+      Date.parse(profile.start) + i * 1000 !== start + 738
+    )
+      throw Error("Unreviewed Atlantic excerpt");
+    const item = clip
+      .extend({ samples: clip.shape.samples.element.array().length(length) })
+      .parse({
+        name: `EX1806_VID_20180619T${clock.replaceAll(":", "")}Z_ROVHD_Low.mp4`,
+        file,
+        preview,
+        start: new Date(start).toISOString().replace(".000", ""),
+        offset,
+        samples: profile.samples.slice(i, i + length),
+      });
+    return { ...item, references };
+  });
+}
 export async function fetchArchive(synthetic: boolean, signal: AbortSignal) {
   const revision = synthetic ? practice : voyage;
   const params = new URLSearchParams(location.search);
   const requested = params.get("film");
-  if (!synthetic && requested === stetson) {
-    const [, profile] = await profiles(false, signal);
-    const [entry] = profile.clips;
-    if (
-      !entry?.file ||
-      entry.references?.[0].second !== 5 ||
-      entry.references[1].second !== 24 ||
-      profile.clips.length !== 1 ||
-      Date.parse(profile.start) + entry.i * 1000 !==
-        Date.parse("2018-06-19T15:38:56.738Z")
-    )
-      throw Error("Unreviewed Atlantic excerpt");
-    const item = clip.parse({
-      name: "EX1806_VID_20180619T153500Z_ROVHD_Low.mp4",
-      file: entry.file,
-      preview: entry.preview,
-      start: "2018-06-19T15:38:56Z",
-      offset: 236,
-      samples: profile.samples.slice(entry.i, entry.i + 30),
-    });
+  if (!synthetic && (requested === stetson || requested === firstStetson)) {
+    const legacy = requested === firstStetson;
+    const [, profile] = await profiles(false, signal, legacy);
     return {
       synthetic: false,
       license: "CC0-1.0" as const,
-      items: [item],
-      references: entry.references,
-      revision: stetson,
+      items: atlanticClips(profile, legacy),
+      revision: requested,
     };
   }
   if (requested !== null && requested !== revision)
@@ -92,4 +108,7 @@ export async function fetchArchive(synthetic: boolean, signal: AbortSignal) {
   if (data.synthetic !== synthetic) throw Error("Mode mismatch");
   return { ...data, revision };
 }
-export type Archive = Awaited<ReturnType<typeof fetchArchive>>;
+export type Archive = Omit<
+  Awaited<ReturnType<typeof fetchArchive>>,
+  "items"
+> & { items: Cut[] };

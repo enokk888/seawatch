@@ -226,7 +226,7 @@ function Dive({
     .replace("T", " ")
     .replace(/(\.000)?Z$/, " UTC");
   const clip = stops.find(
-    (s) => s.cut !== undefined && i >= s.i && i < s.i + 30,
+    (s) => s.cut !== undefined && i >= s.i && i < s.i + (s.length ?? 0),
   );
   function jump(n: number) {
     play(false);

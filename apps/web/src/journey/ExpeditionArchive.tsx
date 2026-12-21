@@ -15,7 +15,10 @@ import {
 import { verifiedBytes } from "../../../../packages/contracts/download";
 import {
   atlantic,
-  chapters,
+  filmCaptions,
+  filmChapter,
+  isAtlantic,
+  skippedSeconds,
   credit,
   cruise,
   filmNote,
@@ -38,7 +41,7 @@ export function ExpeditionArchive({
   const [failed, fail] = useState(false);
   const practice = props.diary.synthetic;
   const mesa =
-    !practice && new URLSearchParams(location.search).get("film") === stetson;
+    !practice && isAtlantic(new URLSearchParams(location.search).get("film"));
   const source = mesa ? atlantic : { cruise, policy, report, credit };
   useEffect(() => {
     const d = ref.current;
@@ -116,8 +119,8 @@ export function ExpeditionArchive({
             <summary>Sources, timing and reuse</summary>
             {mesa ? (
               <p>
-                The MP4 has no embedded timecode. Two separately archived NOAA
-                images from 15:39:01 and 15:39:20 UTC matched frames within a
+                The source MP4 files have no embedded timecode. For each
+                excerpt, two archived NOAA photographs matched frames within a
                 second of the filename clock. {atlantic.limits}
               </p>
             ) : (
@@ -147,8 +150,8 @@ export function ExpeditionArchive({
               </a>
             </div>
             <p>
-              ROVHD · 640 × 360 · Each 30-second excerpt was transcoded to VP9
-              at 30 fps. Audio removed. Preview stills come from second 16.
+              ROVHD · 640 × 360 · Each excerpt was transcoded to VP9 at 30 fps.
+              Audio removed. Preview stills come from second 16.
             </p>
           </details>
         )}
@@ -193,14 +196,21 @@ export function Thumb({ file }: { file: string | null }) {
   return src ? <img src={src} alt="" /> : <Clapperboard />;
 }
 
+function clock(seconds: number) {
+  return [Math.floor(seconds / 60), seconds % 60]
+    .map((v) => String(v).padStart(2, "0"))
+    .join(":");
+}
 function Reference({
+  label,
+  time,
   image,
-  second,
   active,
   open,
 }: {
   image: string;
-  second: number;
+  label: string;
+  time: string;
   active?: string;
   open: (src: string) => void;
 }) {
@@ -214,8 +224,8 @@ function Reference({
     >
       {src && <img src={src} alt="" />}
       <span>
-        {failed ? "Photo unavailable" : second === 5 ? "Wide view" : "Close-up"}
-        <small>15:39:{second === 5 ? "01" : "20"} UTC</small>
+        {failed ? "Photo unavailable" : label}
+        <small>{time} UTC</small>
       </span>
     </button>
   );
@@ -228,7 +238,10 @@ function Photo({ src, back }: { src: string; back: () => void }) {
       onClick={back}
       aria-label="Return to film"
     >
-      <img src={src} alt="NOAA ROVHD still of the urchin" />
+      <img
+        src={src}
+        alt="NOAA Deep Discoverer photograph from the selected second"
+      />
       <span>NOAA photograph · Return to film</span>
     </button>
   );
@@ -244,12 +257,22 @@ function Screen({ data, ...props }: Props & { data: Archive }) {
       !data.items[index] ||
       !Number.isInteger(second) ||
       second < 0 ||
-      second >= 30
+      second >= data.items[index].samples.length
     )
       return null;
     return { index, second };
   });
   const [choice, choose] = useState(target);
+  const [playingAll, playAll] = useState(false);
+  const [run, restart] = useState(0);
+  const series = data.revision === stetson;
+  useEffect(() => {
+    const stop = () => {
+      if (document.hidden) playAll(false);
+    };
+    document.addEventListener("visibilitychange", stop);
+    return () => document.removeEventListener("visibilitychange", stop);
+  }, []);
   const [saved, mark] = useState<string[]>([]);
   if (!choice)
     return (
@@ -262,6 +285,31 @@ function Screen({ data, ...props }: Props & { data: Archive }) {
     );
   return (
     <>
+      {series && (
+        <div className="rovSeries">
+          <button
+            type="button"
+            aria-pressed={playingAll}
+            onClick={() => {
+              if (playingAll) {
+                playAll(false);
+                return;
+              }
+              choose({ index: 0, second: 0 });
+              restart(run + 1);
+              playAll(true);
+            }}
+          >
+            {playingAll ? "Stop sequence" : "Play all · 02:00"}
+          </button>
+          <span role="status">
+            Chapter {choice.index + 1} of 3 ·{" "}
+            {choice.index === 0
+              ? "Three excerpts from one dive"
+              : `${clock(skippedSeconds(data.items[choice.index - 1], data.items[choice.index]))} omitted since the previous chapter`}
+          </span>
+        </div>
+      )}
       {data.items.length > 1 && (
         <div className="rovChoices">
           {data.items.map((c, i) => (
@@ -270,12 +318,15 @@ function Screen({ data, ...props }: Props & { data: Archive }) {
               aria-pressed={i === choice.index}
               key={c.name}
               onClick={() => {
-                if (i !== choice.index) choose({ index: i, second: 0 });
+                if (i !== choice.index) {
+                  playAll(false);
+                  choose({ index: i, second: 0 });
+                }
               }}
             >
               <Thumb file={c.preview} />
               <span>
-                {data.synthetic ? c.name : chapters[i].title}
+                {data.synthetic ? c.name : filmChapter(data.revision, i).title}
                 <small>{c.start.slice(11, 19)} UTC</small>
               </span>
             </button>
@@ -287,7 +338,17 @@ function Screen({ data, ...props }: Props & { data: Archive }) {
         mark={(key) => mark([...saved, key])}
         {...props}
         data={data}
-        key={choice.index}
+        key={`${run}-${choice.index}`}
+        playingAll={playingAll}
+        advance={() => {
+          if (!playingAll) return;
+          if (choice.index + 1 === data.items.length) {
+            playAll(false);
+            return;
+          }
+          choose({ index: choice.index + 1, second: 0 });
+        }}
+        cancel={() => playAll(false)}
         index={choice.index}
         start={choice.second}
       />
@@ -296,6 +357,9 @@ function Screen({ data, ...props }: Props & { data: Archive }) {
 }
 
 function Excerpt({
+  playingAll,
+  advance,
+  cancel,
   data,
   diary,
   release,
@@ -304,15 +368,29 @@ function Excerpt({
   saved,
   mark,
 }: Props & {
+  playingAll: boolean;
+  advance: () => void;
+  cancel: () => void;
   data: Archive;
   index: number;
   start: number;
   saved: string[];
   mark: (key: string) => void;
 }) {
-  const mesa = data.revision === stetson;
+  const mesa = isAtlantic(data.revision);
   const cut = data.items[index],
-    chapter = mesa ? atlantic : chapters[index];
+    chapter = filmChapter(data.revision, index);
+  const duration = cut.samples.length,
+    last = duration - 1;
+  const references = cut.references;
+  const labels =
+    mesa && data.items.length > 1
+      ? [
+          ["Mound crest", "Pale branches"],
+          ["Golden tips", "Branch detail"],
+          ["Wide view", "Close-up"],
+        ][index]
+      : ["Wide view", "Close-up"];
   const [attempt, retry] = useState(0);
   const { src, failed } = useAsset(cut.file, attempt);
   const ref = useRef<HTMLVideoElement>(null);
@@ -322,8 +400,24 @@ function Excerpt({
   const [photo, showPhoto] = useState<string>();
 
   const [depth, alt] = cut.samples[second];
+  useEffect(() => {
+    if (failed || broken) cancel();
+  }, [failed, broken]);
+  useEffect(() => {
+    const video = ref.current;
+    if (!playingAll || !decoded || !video || broken) return;
+    let active = true;
+    video.play().catch(() => {
+      if (active) cancel();
+    });
+    return () => {
+      active = false;
+      video.pause();
+    };
+  }, [playingAll, decoded, broken]);
   const available = data.synthetic || (decoded && !broken && !failed);
   const seek = (i: number) => {
+    cancel();
     showPhoto(undefined);
     const el = ref.current;
     if (el) {
@@ -344,9 +438,10 @@ function Excerpt({
     };
   }, [src]);
   function save() {
+    cancel();
     const el = ref.current;
     el?.pause();
-    const at = el ? Math.min(29, Math.floor(el.currentTime)) : second;
+    const at = el ? Math.min(last, Math.floor(el.currentTime)) : second;
     const evidence = filmNote(data, index, at, release);
     diary.record({
       kind: "footage",
@@ -397,7 +492,7 @@ function Excerpt({
                 onLoadedMetadata={(e) => {
                   const v = e.currentTarget;
                   if (
-                    v.duration !== 30 ||
+                    v.duration !== duration ||
                     v.videoWidth !== 640 ||
                     v.videoHeight !== 360
                   ) {
@@ -408,8 +503,11 @@ function Excerpt({
                   if (start) v.currentTime = start;
                 }}
                 onLoadedData={() => ready(true)}
+                onEnded={advance}
                 onTimeUpdate={(e) =>
-                  select(Math.min(29, Math.floor(e.currentTarget.currentTime)))
+                  select(
+                    Math.min(last, Math.floor(e.currentTarget.currentTime)),
+                  )
                 }
                 onError={() => {
                   ready(false);
@@ -420,11 +518,19 @@ function Excerpt({
                   kind="captions"
                   label="Visual description"
                   srcLang="en"
-                  src={`data:text/vtt;charset=utf-8,${encodeURIComponent(`WEBVTT\n\n00:00.000 --> 00:30.000\n${chapter.observe}`)}`}
+                  src={`data:text/vtt;charset=utf-8,${encodeURIComponent(filmCaptions(data.revision, index, duration))}`}
                 />
               </video>
             ) : (
               <span role="status">Verifying footage…</span>
+            )}
+            {playingAll && available && second < 4 && !photo && (
+              <span className="rovGap">
+                {index > 0
+                  ? `${clock(skippedSeconds(data.items[index - 1], cut))} omitted · `
+                  : ""}
+                {chapter.title}
+              </span>
             )}
             {photo && (
               <Photo
@@ -448,7 +554,7 @@ function Excerpt({
               <input
                 type="range"
                 min="0"
-                max="29"
+                max={last}
                 aria-label="Inspect second"
                 value={second}
                 disabled={!available}
@@ -457,23 +563,25 @@ function Excerpt({
             </label>
             <button
               type="button"
-              disabled={!available || second === 29}
+              disabled={!available || second === last}
               aria-label="Next second"
               onClick={() => seek(second + 1)}
             >
               <ChevronRight />
             </button>
           </div>
-          {"references" in data && data.references && (
+          {references && (
             <div className="rovPhotos">
               <small>
                 Compare NOAA photographs · Select a still to pause at its
                 recorded second.
               </small>
-              {data.references.map((r) => (
+              {references.map((r, k) => (
                 <Reference
                   key={r.image}
-                  {...r}
+                  image={r.image}
+                  label={labels[k]}
+                  time={timestamp(cut, r.second).slice(11)}
                   active={photo}
                   open={(url) => {
                     seek(r.second);

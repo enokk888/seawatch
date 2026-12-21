@@ -1,7 +1,7 @@
-import { stetson } from "../contracts/voyages";
+import { firstStetson, stetson } from "../contracts/voyages";
 import { it, expect } from "vitest";
-import { footageSchema } from "../contracts/footage";
-import { filmNote } from "./footage";
+import { atlanticClips, footageSchema } from "../contracts/footage";
+import { filmCaptions, skippedSeconds, filmNote } from "./footage";
 import { evidenceSchema } from "./evidence";
 
 const cut = {
@@ -42,7 +42,7 @@ it("pins the selected second and reports vehicle depth separately from unknown a
   expect(note.route).toContain("cut=1&second=17#vents");
 });
 it("keeps the Atlantic camera clock and evidence separate from vent footage", () => {
-  const data = { ...footageSchema.parse(pack), revision: stetson };
+  const data = { ...footageSchema.parse(pack), revision: firstStetson };
   data.items[0].start = "2018-06-19T15:38:56Z";
   const note = evidenceSchema.parse(filmNote(data, 0, 29, "d".repeat(64)));
   expect(note.date).toBe("2018-06-19 15:39:25 UTC");
@@ -50,4 +50,48 @@ it("keeps the Atlantic camera clock and evidence separate from vent footage", ()
   expect(note.url).toContain("ex1806");
   expect(note.limit).toContain("0.738");
   expect(note.route).toContain("cut=0&second=29#deep");
+});
+it("preserves source clocks and omitted time across three Atlantic chapters", () => {
+  const profile = {
+    start: "2018-06-19T15:17:06.738Z",
+    samples: Array<[number, number | null]>(1340).fill([710, null]),
+    clips: [
+      [0, 6, 55],
+      [879, 2, 22],
+      [1310, 5, 24],
+    ].map(([i, a, b]) => ({
+      i,
+      file: cut.file,
+      preview: cut.preview,
+      references: [a, b].map((second) => ({ second, image: cut.preview })),
+    })),
+  };
+  const items = atlanticClips(profile);
+  expect(items.map((c) => c.samples.length)).toEqual([60, 30, 30]);
+  expect(skippedSeconds(items[0], items[1])).toBe(819);
+  expect(skippedSeconds(items[1], items[2])).toBe(401);
+  const note = filmNote(
+    { items, synthetic: false, license: "CC0-1.0", revision: stetson },
+    0,
+    59,
+    "a".repeat(64),
+  );
+  expect(note.date).toBe("2018-06-19 15:18:05 UTC");
+  expect(note.title).toBe("The mound");
+  expect(note.record).toContain("+185 s");
+  expect(() =>
+    atlanticClips({ ...profile, samples: profile.samples.slice(1) }),
+  ).toThrow();
+  expect(() =>
+    atlanticClips({ ...profile, clips: profile.clips.slice().reverse() }),
+  ).toThrow();
+  profile.clips[0].references[1].second = 1;
+  expect(() => atlanticClips(profile)).toThrow();
+});
+
+it("times the final caption to the end of each recording", () => {
+  expect(filmCaptions(stetson, 0, 60)).toContain(
+    "00:00:50.000 --> 00:01:00.000",
+  );
+  expect(filmCaptions(firstStetson, 0, 30)).toBe(filmCaptions(stetson, 2, 30));
 });

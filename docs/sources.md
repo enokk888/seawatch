@@ -66,4 +66,4 @@ For each integration save a tiny synthetic success and failure fixture, one live
 
 ### Atlantic documentary · Stetson Mesa South
 
-[NOAA EX1806 Dive 05](https://www.ncei.noaa.gov/waf/okeanos-rov-cruises/ex1806/) · 19 June 2018. One ROVHD excerpt and two original JPEGs. [NOAA collection metadata](https://data.noaa.gov/waf/NOAA/NESDIS/ncei/oer/iso/xml/EX1806_COLLECTION.xml) specifies CC0 1.0. Credit NOAA Office of Ocean Exploration and Research. The MP4 has no embedded timecode. [Decision 048](decisions/048-atlantic-film.md) documents the image comparisons, approximate vehicle timing and limits of identification.
+[NOAA EX1806 Dive 05](https://www.ncei.noaa.gov/waf/okeanos-rov-cruises/ex1806/) · 19 June 2018. Three ROVHD excerpts and six original JPEGs. [NOAA collection metadata](https://data.noaa.gov/waf/NOAA/NESDIS/ncei/oer/iso/xml/EX1806_COLLECTION.xml) specifies CC0 1.0. Credit NOAA Office of Ocean Exploration and Research. The MP4 files have no embedded timecode. [Decision 049](decisions/049-stetson-sequence.md) documents the image comparisons, approximate vehicle timing and limits of identification.

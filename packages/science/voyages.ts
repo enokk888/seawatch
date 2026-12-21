@@ -1,5 +1,13 @@
+import { takes } from "../contracts/footage";
 import type { Profile } from "../contracts/voyages";
-import { atlantic, chapters, cruise, report, policy } from "./footage";
+import {
+  sequence,
+  atlantic,
+  chapters,
+  cruise,
+  report,
+  policy,
+} from "./footage";
 
 export const missions = [
   {
@@ -29,7 +37,7 @@ export const missions = [
     ascent: "2018-06-19T20:05:13.201Z",
   },
 ] as const;
-export type Stop = { i: number; label: string; cut?: number };
+export type Stop = { i: number; label: string; cut?: number; length?: number };
 export function timeline(p: Profile, site: number, synthetic: boolean) {
   const m = missions[site];
   const index = (utc: string) =>
@@ -45,7 +53,8 @@ export function timeline(p: Profile, site: number, synthetic: boolean) {
           .map(({ i }, cut) => ({
             i,
             cut,
-            label: site === 1 ? atlantic.title : chapters[cut].title,
+            label: site === 1 ? sequence[cut].title : chapters[cut].title,
+            length: site === 1 ? takes[cut].length : 30,
           }))
           .sort((a, b) => a.i - b.i),
         { i: index(m.ascent), label: "Ascent" },

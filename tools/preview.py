@@ -42,11 +42,15 @@ def bundle():
         raise ValueError("Check NOAA profiles")
 
     footage = DIST / "footage"
-    (atlantic,) = profiles["dives"][1]["clips"]
-    checked(footage, atlantic["file"])
-    checked(footage, atlantic["preview"])
-    for reference in atlantic["references"]:
-        checked(footage, reference["image"])
+    checked(voyages, "18d01eebe971e2e2824f390a2004a3c81181f6d001a9b20d6110a8512deb69ea.json")
+    clips = profiles["dives"][1]["clips"]
+    if len(clips) != 3:
+        raise ValueError("Incomplete Atlantic sequence")
+    for atlantic in clips:
+        checked(footage, atlantic["file"])
+        checked(footage, atlantic["preview"])
+        for reference in atlantic["references"]:
+            checked(footage, reference["image"])
     films = read(checked(footage, read(footage / "latest.json")))
     if films["synthetic"] or films["license"] != "CC0-1.0":
         raise ValueError("Check NOAA footage and rights")
