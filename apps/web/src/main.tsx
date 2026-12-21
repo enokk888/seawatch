@@ -317,9 +317,16 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
   function focusPanel(selector = "h2") {
     const origin = document.activeElement;
     requestAnimationFrame(() => {
-      // A new control may already have received focus since the panel opened.
+      // Default heading focus yields to a newly focused control. Explicit
+      // record restoration on Escape still wins over a pending heading.
       const current = document.activeElement;
-      if (current && current !== document.body && current !== origin) return;
+      if (
+        selector === "h2" &&
+        current &&
+        current !== document.body &&
+        current !== origin
+      )
+        return;
       const aside = panelRef.current;
       const target = aside?.querySelector<HTMLElement>(selector);
       if (!target || !aside) return;
