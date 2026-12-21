@@ -14,7 +14,7 @@ import zipfile
 import zlib
 
 BASE = "https://oer.hpc.msstate.edu/okeanos/ex1605l1/"
-META = "https://data.noaa.gov/metaview/page?xml=NOAA/NESDIS/ncei/oer/iso/xml/EX1605L1_COLLECTION.xml&view=xml2text/xml-to-text-ISO"
+META = "https://data.noaa.gov/waf/NOAA/NESDIS/ncei/oer/iso/xml/EX1605L1_COLLECTION.xml"
 DIVE = "EX1605L1_DIVE11_20160501"
 CACHE = Path("data/rov")
 # ZIP byte offsets from the NOAA central directory. The digests cover the local
@@ -101,18 +101,18 @@ def verify_rights(data, cruise=b"EX1605L1"):
     )
 
 
-def extract(data, name, pin):
+def extract(data, name, pin, folder=DIVE + "/Compressed"):
     magic, _, _, method, _, _, crc, length, size, n, m = struct.unpack_from("<4s5H3I2H", data)
     require(
         magic == b"PK\x03\x04"
         and method == 8
-        and data[30 : 30 + n].decode() == f"{DIVE}/Compressed/{name}",
+        and data[30 : 30 + n].decode() == f"{folder}/{name}",
         "Wrong archive member",
     )
     raw = zlib.decompress(data[30 + n + m : 30 + n + m + length], -15)
     require(
         len(raw) == size and zlib.crc32(raw) == crc and sha256(raw).hexdigest() == pin,
-        "Corrupt MOV",
+        "Corrupt archive member",
     )
     return raw
 
@@ -163,7 +163,7 @@ def probe(path):
     )
 
 
-def encode(src, offset, start, dest):
+def encode(src, offset, start, dest, check=clock_check):
     v = probe(src)["streams"][0]
     require(
         (v["codec_name"], v["width"], v["height"], v["avg_frame_rate"])
@@ -171,7 +171,7 @@ def encode(src, offset, start, dest):
         and float(v["duration"]) >= offset + 30,
         "Unexpected original",
     )
-    clock_check(v["tags"]["timecode"], start)
+    check(v["tags"].get("timecode"), start)
     subprocess.run(
         [
             "ffmpeg",

@@ -50,7 +50,7 @@ type Props = {
   expeditions: boolean;
   voyages: boolean;
   blocked: boolean;
-  showFilm: (cut: number, second: number) => void;
+  showFilm: (cut: number, second: number, mesa: boolean) => void;
   pack: Release;
   row: Row;
   camera: Camera;

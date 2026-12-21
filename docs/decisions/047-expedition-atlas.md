@@ -4,7 +4,7 @@ Open `/#voyages` from the globe or Journey menu. The selector stays usable if th
 
 ## Evidence and reconciliation
 
-NOAA Office of Ocean Exploration and Research. 2016 and 2018. Okeanos Explorer, ROV and mapping, Deep Discoverer one-second tracks. NOAA National Centers for Environmental Information. Accessed 21 December 2026. [Mariana rights](https://data.noaa.gov/metaview/page?xml=NOAA/NESDIS/ncei/oer/iso/xml/EX1605L1_COLLECTION.xml&view=xml2text/xml-to-text-ISO) and [Atlantic rights](https://data.noaa.gov/metaview/page?xml=NOAA/NESDIS/ncei/oer/iso/xml/EX1806_COLLECTION.xml&view=xml2text/xml-to-text-ISO) specify CC0 1.0.
+NOAA Office of Ocean Exploration and Research. 2016 and 2018. Okeanos Explorer, ROV and mapping, Deep Discoverer one-second tracks. NOAA National Centers for Environmental Information. Accessed 21 December 2026. [Mariana rights](https://data.noaa.gov/waf/NOAA/NESDIS/ncei/oer/iso/xml/EX1605L1_COLLECTION.xml) and [Atlantic rights](https://data.noaa.gov/waf/NOAA/NESDIS/ncei/oer/iso/xml/EX1806_COLLECTION.xml) specify CC0 1.0.
 
 | Cruise and report | Source rows | Retained | Missing altitude | Deepest vehicle reading |
 | --- | ---: | ---: | ---: | ---: |
@@ -21,4 +21,4 @@ The adapter compares UTC and epoch fields and rejects gaps, duplicate times, inv
 
 After the README imports, run `pnpm data:voyages --offline && pnpm check && pnpm build && python3 tools/preview.py && node tools/check-preview.mjs`. Run `pnpm test:e2e tests/e2e/voyages.spec.ts` for the labelled practice profiles, keyboard navigation, touch and rejection of an unknown release. Real media stay outside git.
 
-Next, review a Stetson Mesa camera excerpt against its original timecode, track and reuse terms. Keep it unlinked until those checks pass. The separate CALADU media review stays open.
+The [Stetson Mesa film review](048-atlantic-film.md) documents the two photographic time checks used for the MP4, which lacks an embedded timecode. The separate CALADU media review stays open.

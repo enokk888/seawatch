@@ -1,11 +1,26 @@
 import { z } from "zod";
 import { download, verifiedBytes } from "./download";
 
+export const stetson =
+  "18d01eebe971e2e2824f390a2004a3c81181f6d001a9b20d6110a8512deb69ea";
 const profile = z.strictObject({
   clips: z
     .array(
       z.strictObject({
         i: z.int().nonnegative(),
+        file: z
+          .string()
+          .regex(/^[a-f0-9]{64}\.webm$/)
+          .optional(),
+        references: z
+          .array(
+            z.strictObject({
+              image: z.string().regex(/^[a-f0-9]{64}\.jpg$/),
+              second: z.int().min(0).max(29),
+            }),
+          )
+          .length(2)
+          .optional(),
         preview: z.string().regex(/^[a-f0-9]{64}\.jpg$/),
       }),
     )
@@ -28,7 +43,7 @@ export type Profile = z.infer<typeof profile>;
 export async function profiles(synthetic: boolean, signal: AbortSignal) {
   const revision = synthetic
     ? "e5fdb3a0e6fcc216c1c35df3a81dd6093a7dd9250d893a464a46b8d8bce56f95"
-    : "0c728ea37a78948fb4804ff8c6ef46bec393061531365eddea598e1d7cf44b39";
+    : stetson;
   const file = await (
     await download("/voyages/latest.json", { pointer: true, signal })
   ).json();

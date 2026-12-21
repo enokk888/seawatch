@@ -63,3 +63,7 @@ For each integration save a tiny synthetic success and failure fixture, one live
 ### Expedition atlas · NOAA ROV tracks and CALADU
 
 [EX1806 Dive 05](https://www.ncei.noaa.gov/waf/okeanos-rov-cruises/ex1806/) and [EX1605L1 Dive 11](https://www.ncei.noaa.gov/waf/okeanos-rov-cruises/ex1605l1/) provide one-second Deep Discoverer profiles. Cite NOAA Office of Ocean Exploration and Research, NCEI, CC0 1.0. Validate both clocks and preserve nullable altitude. The cruises use opposite depth signs. The [CALADU cruise record](https://doi.org/10.17600/18001575) identifies Thalassa. Use only the [survey release](https://doi.org/10.17882/105454) for event counts. See [047](decisions/047-expedition-atlas.md) for exclusions, time alignment and attribution.
+
+### Atlantic documentary · Stetson Mesa South
+
+[NOAA EX1806 Dive 05](https://www.ncei.noaa.gov/waf/okeanos-rov-cruises/ex1806/) · 19 June 2018. One ROVHD excerpt and two original JPEGs. [NOAA collection metadata](https://data.noaa.gov/waf/NOAA/NESDIS/ncei/oer/iso/xml/EX1806_COLLECTION.xml) specifies CC0 1.0. Credit NOAA Office of Ocean Exploration and Research. The MP4 has no embedded timecode. [Decision 048](decisions/048-atlantic-film.md) documents the image comparisons, approximate vehicle timing and limits of identification.

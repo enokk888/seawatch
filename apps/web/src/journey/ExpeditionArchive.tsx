@@ -1,3 +1,4 @@
+import { stetson } from "../../../../packages/contracts/voyages";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -13,6 +14,7 @@ import {
 } from "../../../../packages/contracts/footage";
 import { verifiedBytes } from "../../../../packages/contracts/download";
 import {
+  atlantic,
   chapters,
   credit,
   cruise,
@@ -35,6 +37,9 @@ export function ExpeditionArchive({
   const [attempt, retry] = useState(0);
   const [failed, fail] = useState(false);
   const practice = props.diary.synthetic;
+  const mesa =
+    !practice && new URLSearchParams(location.search).get("film") === stetson;
+  const source = mesa ? atlantic : { cruise, policy, report, credit };
   useEffect(() => {
     const d = ref.current;
     d?.showModal();
@@ -55,10 +60,18 @@ export function ExpeditionArchive({
   return createPortal(
     <dialog
       className="rov"
+      data-documentary={!practice}
       ref={ref}
       aria-label="Expedition archive"
       onClose={close}
     >
+      {!practice && (
+        <div className="rovSlate" aria-hidden="true">
+          <span>NOAA · Expedition film</span>
+          <strong>{mesa ? "Blake Plateau" : "Southern Marianas"}</strong>
+          <span>Deep Discoverer · {mesa ? "19 June 2018" : "2 May 2016"}</span>
+        </div>
+      )}
       <div className="rovBar">
         <span>
           <Clapperboard /> Expedition archive
@@ -73,12 +86,18 @@ export function ExpeditionArchive({
       </div>
       <div className="rovInner">
         <h2>
-          {practice ? "Synthetic exercise" : "Vents of the Southern Marianas"}
+          {practice
+            ? "Synthetic exercise"
+            : mesa
+              ? "Stetson Mesa South"
+              : "Vents of the Southern Marianas"}
         </h2>
         <p>
           {practice
             ? "Practice timeline · No archive footage"
-            : "NOAA · ROV Deep Discoverer · Dive 11 · 2 May 2016 UTC · Silent"}
+            : mesa
+              ? "NOAA · Atlantic Ocean · ROV Deep Discoverer · Dive 05 · 19 June 2018 UTC · Silent"
+              : "NOAA · ROV Deep Discoverer · Dive 11 · 2 May 2016 UTC · Silent"}
         </p>
         {data ? (
           <Screen {...props} data={data} />
@@ -95,25 +114,35 @@ export function ExpeditionArchive({
         {!practice && (
           <details>
             <summary>Sources, timing and reuse</summary>
-            <p>
-              The team explored New Hydrothermal Vent Field 2 on the Mariana
-              back-arc. Dive 11 began on 1 May UTC and continued into 2 May. The
-              three excerpts are separate moments, shown by topic.
-            </p>
-            <p>
-              {limits} We matched the timestamp in each original filename to the
-              1 Hz vehicle track and checked the camera timecode to within one
-              second. On-screen measurements are approximate.
-            </p>
-            <p>{credit}</p>
+            {mesa ? (
+              <p>
+                The MP4 has no embedded timecode. Two separately archived NOAA
+                images from 15:39:01 and 15:39:20 UTC matched frames within a
+                second of the filename clock. {atlantic.limits}
+              </p>
+            ) : (
+              <>
+                <p>
+                  The team explored New Hydrothermal Vent Field 2 on the Mariana
+                  back-arc. Dive 11 began on 1 May UTC and continued into 2 May.
+                  The three excerpts are separate moments, shown by topic.
+                </p>
+                <p>
+                  {limits} We matched the timestamp in each original filename to
+                  the 1 Hz vehicle track and checked the camera timecode to
+                  within one second. On-screen measurements are approximate.
+                </p>
+              </>
+            )}
+            <p>{source.credit}</p>
             <div className="rovLinks">
-              <a href={cruise} target="_blank" rel="noreferrer">
+              <a href={source.cruise} target="_blank" rel="noreferrer">
                 Cruise data ↗
               </a>
-              <a href={report} target="_blank" rel="noreferrer">
+              <a href={source.report} target="_blank" rel="noreferrer">
                 Dive report (PDF) ↗
               </a>
-              <a href={policy} target="_blank" rel="noreferrer">
+              <a href={source.policy} target="_blank" rel="noreferrer">
                 Reuse terms ↗
               </a>
             </div>
@@ -164,6 +193,47 @@ export function Thumb({ file }: { file: string | null }) {
   return src ? <img src={src} alt="" /> : <Clapperboard />;
 }
 
+function Reference({
+  image,
+  second,
+  active,
+  open,
+}: {
+  image: string;
+  second: number;
+  active?: string;
+  open: (src: string) => void;
+}) {
+  const { src, failed } = useAsset(image);
+  return (
+    <button
+      type="button"
+      disabled={!src}
+      aria-pressed={!!src && active === src}
+      onClick={() => src && open(src)}
+    >
+      {src && <img src={src} alt="" />}
+      <span>
+        {failed ? "Photo unavailable" : second === 5 ? "Wide view" : "Close-up"}
+        <small>15:39:{second === 5 ? "01" : "20"} UTC</small>
+      </span>
+    </button>
+  );
+}
+function Photo({ src, back }: { src: string; back: () => void }) {
+  return (
+    <button
+      className="rovStill"
+      type="button"
+      onClick={back}
+      aria-label="Return to film"
+    >
+      <img src={src} alt="NOAA ROVHD still of the urchin" />
+      <span>NOAA photograph · Return to film</span>
+    </button>
+  );
+}
+
 function Screen({ data, ...props }: Props & { data: Archive }) {
   const [target] = useState(() => {
     const params = new URLSearchParams(location.search);
@@ -192,24 +262,26 @@ function Screen({ data, ...props }: Props & { data: Archive }) {
     );
   return (
     <>
-      <div className="rovChoices">
-        {data.items.map((c, i) => (
-          <button
-            type="button"
-            aria-pressed={i === choice.index}
-            key={c.name}
-            onClick={() => {
-              if (i !== choice.index) choose({ index: i, second: 0 });
-            }}
-          >
-            <Thumb file={c.preview} />
-            <span>
-              {data.synthetic ? c.name : chapters[i].title}
-              <small>{c.start.slice(11, 19)} UTC</small>
-            </span>
-          </button>
-        ))}
-      </div>
+      {data.items.length > 1 && (
+        <div className="rovChoices">
+          {data.items.map((c, i) => (
+            <button
+              type="button"
+              aria-pressed={i === choice.index}
+              key={c.name}
+              onClick={() => {
+                if (i !== choice.index) choose({ index: i, second: 0 });
+              }}
+            >
+              <Thumb file={c.preview} />
+              <span>
+                {data.synthetic ? c.name : chapters[i].title}
+                <small>{c.start.slice(11, 19)} UTC</small>
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
       <Excerpt
         saved={saved}
         mark={(key) => mark([...saved, key])}
@@ -238,18 +310,21 @@ function Excerpt({
   saved: string[];
   mark: (key: string) => void;
 }) {
+  const mesa = data.revision === stetson;
   const cut = data.items[index],
-    chapter = chapters[index];
+    chapter = mesa ? atlantic : chapters[index];
   const [attempt, retry] = useState(0);
   const { src, failed } = useAsset(cut.file, attempt);
   const ref = useRef<HTMLVideoElement>(null);
   const [decoded, ready] = useState(false);
   const [broken, block] = useState(false);
   const [second, select] = useState(start);
+  const [photo, showPhoto] = useState<string>();
 
   const [depth, alt] = cut.samples[second];
   const available = data.synthetic || (decoded && !broken && !failed);
   const seek = (i: number) => {
+    showPhoto(undefined);
     const el = ref.current;
     if (el) {
       el.pause();
@@ -276,7 +351,11 @@ function Excerpt({
     diary.record({
       kind: "footage",
       label: `${evidence.title} · ${evidence.date}`,
-      region: data.synthetic ? "Practice" : "Southern Marianas",
+      region: data.synthetic
+        ? "Practice"
+        : mesa
+          ? "Blake Plateau"
+          : "Southern Marianas",
       evidence,
     });
     if (!diary.warning) mark(`${index}-${at}`);
@@ -307,6 +386,7 @@ function Excerpt({
             ) : src ? (
               <video
                 ref={ref}
+                inert={!!photo}
                 key={src}
                 aria-label={chapter.title}
                 muted
@@ -346,6 +426,13 @@ function Excerpt({
             ) : (
               <span role="status">Verifying footage…</span>
             )}
+            {photo && (
+              <Photo
+                key={photo}
+                src={photo}
+                back={() => showPhoto(undefined)}
+              />
+            )}
           </div>
           <div className="rovSteps">
             <button
@@ -377,6 +464,25 @@ function Excerpt({
               <ChevronRight />
             </button>
           </div>
+          {"references" in data && data.references && (
+            <div className="rovPhotos">
+              <small>
+                Compare NOAA photographs · Select a still to pause at its
+                recorded second.
+              </small>
+              {data.references.map((r) => (
+                <Reference
+                  key={r.image}
+                  {...r}
+                  active={photo}
+                  open={(url) => {
+                    seek(r.second);
+                    showPhoto(photo === url ? undefined : url);
+                  }}
+                />
+              ))}
+            </div>
+          )}
         </div>
         <div className="rovPanel">
           <h3>{data.synthetic ? cut.name : chapter.title}</h3>
@@ -390,7 +496,9 @@ function Excerpt({
           </div>
           <small>{timestamp(cut, second)} UTC</small>
           <p>
-            Approximate vehicle readings. Altitude is height above the bottom.
+            {mesa
+              ? atlantic.limits
+              : "Approximate vehicle readings. Altitude is height above the bottom."}
           </p>
           <button
             type="button"
@@ -419,9 +527,15 @@ function Excerpt({
             </div>
           </div>
           <p className="rovLimit">
-            This Mariana footage comes from a different site than the
-            illustrated East Pacific Rise. The dive report describes the wider
-            site. It cannot identify every object in the video.
+            {mesa ? (
+              atlantic.art
+            ) : (
+              <>
+                This Mariana footage comes from a different site than the
+                illustrated East Pacific Rise. The dive report describes the
+                wider site. It cannot identify every object in the video.
+              </>
+            )}
           </p>
           <details>
             <summary>Camera file and offset</summary>

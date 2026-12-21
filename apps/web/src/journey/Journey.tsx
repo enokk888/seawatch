@@ -1,3 +1,4 @@
+import { stetson } from "../../../../packages/contracts/voyages";
 import { ExpeditionArchive } from "./ExpeditionArchive";
 import { OpenTracks, WhaleStudy } from "./WhaleStudy";
 import { Science } from "./Science";
@@ -464,6 +465,16 @@ function Chapters({ pack }: { pack: Release }) {
   const [archive, openArchive] = useState(
     () => new URLSearchParams(location.search).get("study") === "rov",
   );
+  function showFilm(cut: number, second: number, mesa: boolean) {
+    const url = new URL(location.href);
+    url.searchParams.set("cut", String(cut));
+    url.searchParams.set("second", String(second));
+    url.searchParams.set("study", "rov");
+    if (mesa) url.searchParams.set("film", stetson);
+    else url.searchParams.delete("film");
+    history.replaceState(history.state, "", url);
+    openArchive(true);
+  }
   const [station, openStation] = useState(
     () => new URLSearchParams(location.search).get("study") === "fin",
   );
@@ -641,7 +652,13 @@ function Chapters({ pack }: { pack: Release }) {
           />
         )}
         {scene === "deep" && (
-          <Deep diary={diary} pack={pack} row={row} shutter={shutter} />
+          <Deep
+            film={() => showFilm(0, 0, true)}
+            diary={diary}
+            pack={pack}
+            row={row}
+            shutter={shutter}
+          />
         )}
         {scene === "reef" && (
           <Reef
@@ -666,14 +683,7 @@ function Chapters({ pack }: { pack: Release }) {
           <Planet
             voyages={scene === "voyages"}
             blocked={archive || station || !!panel}
-            showFilm={(cut, second) => {
-              const url = new URL(location.href);
-              url.searchParams.set("cut", String(cut));
-              url.searchParams.set("second", String(second));
-              url.searchParams.set("study", "rov");
-              history.replaceState(history.state, "", url);
-              openArchive(true);
-            }}
+            showFilm={showFilm}
             expeditions={scene === "ecosystems"}
             pack={pack}
             row={row}

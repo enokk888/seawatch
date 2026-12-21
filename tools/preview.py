@@ -37,10 +37,16 @@ def bundle():
         checked(DIST, path.name, True)
 
     voyages = DIST / "voyages"
-    if read(checked(voyages, read(voyages / "latest.json")))["synthetic"]:
+    profiles = read(checked(voyages, read(voyages / "latest.json")))
+    if profiles["synthetic"]:
         raise ValueError("Check NOAA profiles")
 
     footage = DIST / "footage"
+    (atlantic,) = profiles["dives"][1]["clips"]
+    checked(footage, atlantic["file"])
+    checked(footage, atlantic["preview"])
+    for reference in atlantic["references"]:
+        checked(footage, reference["image"])
     films = read(checked(footage, read(footage / "latest.json")))
     if films["synthetic"] or films["license"] != "CC0-1.0":
         raise ValueError("Check NOAA footage and rights")

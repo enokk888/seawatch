@@ -1,3 +1,4 @@
+import { stetson } from "../contracts/voyages";
 import type { Archive, Cut } from "../contracts/footage";
 import type { EvidenceNote } from "./evidence";
 
@@ -6,9 +7,25 @@ export const cruise =
 export const report =
   "https://oer.hpc.msstate.edu/okeanos/ex1605l1/EX1605l1_Dive11_Summary_20160501_FINAL.pdf";
 export const policy =
-  "https://data.noaa.gov/metaview/page?xml=NOAA/NESDIS/ncei/oer/iso/xml/EX1605L1_COLLECTION.xml&view=xml2text/xml-to-text-ISO";
+  "https://data.noaa.gov/waf/NOAA/NESDIS/ncei/oer/iso/xml/EX1605L1_COLLECTION.xml";
 export const credit =
   "NOAA Office of Ocean Exploration and Research (2016). Okeanos Explorer (EX1605L1) · CAPSTONE CNMI & Mariana Trench MNM (ROV & Mapping). Dive 11, ROVHD excerpts and ROV track. NOAA National Centers for Environmental Information. Accessed 21 December 2026 · CC0 1.0.";
+export const atlantic = {
+  title: "A forest of spines",
+  observe:
+    "Follow the thin spines as the camera moves closer. Near the end, look for the rows of pale dots between them.",
+  context:
+    "The team reported pancake urchins and coral rubble at Stetson Mesa South. The film alone cannot establish the species.",
+  credit:
+    "NOAA Office of Ocean Exploration and Research (2018). Okeanos Explorer EX1806 · Mid and Southeast US · Dive 05. ROVHD video, stills and track. NOAA NCEI · CC0 1.0.",
+  limits:
+    "Camera times are approximate. Each vehicle sample falls 0.738 s into the displayed UTC second. A zero altitude reading cannot establish seabed contact.",
+  art: "The illustrated Mediterranean canyon and this Atlantic site are separate places.",
+  cruise: "https://www.ncei.noaa.gov/waf/okeanos-rov-cruises/ex1806/",
+  report:
+    "https://oer.hpc.msstate.edu/okeanos/ex1806/EX1806_DIVE05_20180619_ROVDiveSummary_Final.pdf",
+  policy: policy.replace("EX1605L1", "EX1806"),
+};
 export const chapters = [
   {
     title: "Black plume",
@@ -49,21 +66,29 @@ export function filmNote(
   const c = data.items[index];
   const [depth, alt] = c.samples[i];
   const practice = data.synthetic;
+  const mesa = data.revision === stetson;
   return {
     origin: practice ? "Practice" : "ROV footage",
-    title: practice ? c.name : chapters[index].title,
+    title: practice ? c.name : mesa ? atlantic.title : chapters[index].title,
     fact: practice
       ? "Synthetic vehicle telemetry. No archive footage."
-      : `Deep Discoverer · Mariana back-arc · Dive 11. ${chapters[index].observe}`,
+      : mesa
+        ? `Deep Discoverer · Stetson Mesa South · Dive 05. ${atlantic.observe}`
+        : `Deep Discoverer · Mariana back-arc · Dive 11. ${chapters[index].observe}`,
     date: `${timestamp(c, i)} UTC`,
     depth: `${depth.toFixed(1)} m`,
     method: `Vehicle altitude · ${alt === null ? "unknown" : `${alt.toFixed(1)} m`}`,
-    limit: limits,
-    art: "The East Pacific Rise illustration depicts a different site.",
+    limit: mesa ? atlantic.limits : limits,
+    art: mesa
+      ? atlantic.art
+      : "The East Pacific Rise illustration depicts a different site.",
     source: practice ? "Practice record" : "NOAA expedition archive",
     record: `${c.name} · source +${c.offset + i} s`,
     revision: data.revision,
-    ...(!practice && { credit, url: cruise }),
-    route: `?release=${release}&view=journey&study=rov&film=${data.revision}&cut=${index}&second=${i}#vents`,
+    ...(!practice && {
+      credit: mesa ? atlantic.credit : credit,
+      url: mesa ? atlantic.cruise : cruise,
+    }),
+    route: `?release=${release}&view=journey&study=rov&film=${data.revision}&cut=${index}&second=${i}#${mesa ? "deep" : "vents"}`,
   };
 }

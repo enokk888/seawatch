@@ -1,3 +1,4 @@
+import { stetson } from "../contracts/voyages";
 import { it, expect } from "vitest";
 import { footageSchema } from "../contracts/footage";
 import { filmNote } from "./footage";
@@ -39,4 +40,14 @@ it("pins the selected second and reports vehicle depth separately from unknown a
   expect(note.depth).toBe("3217.0 m");
   expect(note.method).toContain("unknown");
   expect(note.route).toContain("cut=1&second=17#vents");
+});
+it("keeps the Atlantic camera clock and evidence separate from vent footage", () => {
+  const data = { ...footageSchema.parse(pack), revision: stetson };
+  data.items[0].start = "2018-06-19T15:38:56Z";
+  const note = evidenceSchema.parse(filmNote(data, 0, 29, "d".repeat(64)));
+  expect(note.date).toBe("2018-06-19 15:39:25 UTC");
+  expect(note.fact).toContain("Stetson Mesa South");
+  expect(note.url).toContain("ex1806");
+  expect(note.limit).toContain("0.738");
+  expect(note.route).toContain("cut=0&second=29#deep");
 });

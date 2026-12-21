@@ -11,6 +11,7 @@ import {
   Pause,
   Play,
   Scan,
+  Clapperboard,
 } from "lucide-react";
 import type { Row } from "../../../../packages/contracts";
 import { deepRoute } from "../../../../packages/science/deep";
@@ -20,11 +21,13 @@ import { useMix } from "./Sound";
 import "./deep.css";
 
 export function Deep({
+  film,
   pack,
   row,
   diary,
   shutter,
 }: {
+  film: () => void;
   pack: Release;
   row: Row;
   diary: Diary;
@@ -312,6 +315,16 @@ export function Deep({
           <ArrowLeft />
           Encounters
         </a>
+        {!pack.synthetic && (
+          <button
+            type="button"
+            className="mesaEntry"
+            aria-label="Watch Atlantic footage from Stetson Mesa South"
+            onClick={film}
+          >
+            <Clapperboard /> <span>Atlantic film</span>
+          </button>
+        )}
         {status === "ready" && (
           <div>
             <button

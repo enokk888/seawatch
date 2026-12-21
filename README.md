@@ -58,7 +58,9 @@ An ocean atlas for investigating what lives somewhere, how we know, and what the
 
 **[Whale field station](docs/decisions/045-whale-station.md)** · Open `/?study=fin` or choose **Menu → Whale field station**. Follow four historical fin whale tags, inspect pauses between selected fixes and save a reading. Choose **Hydrophone → Listen with sound** for an independent recording off Vancouver Island.
 
-**[Expedition atlas](docs/decisions/047-expedition-atlas.md)** · Open `/#voyages` or select **Expedition atlas** on the globe. Choose a vessel and site. Play a recorded NOAA dive at 600× or move the slider by one second with the arrow keys. Select a Mariana frame and choose **Watch** to open the corresponding clip. Thalassa opens eight dated CALADU surveys.
+**[Atlantic documentary](docs/decisions/048-atlantic-film.md)** · Open `/#deep` and choose **Atlantic film**. The Mediterranean illustration pauses for a separate Atlantic expedition. Play the 30-second NOAA excerpt, select either photograph to compare its recorded second, then choose **Return to film**. Save a moment to the journal or press Escape to resume exploring.
+
+**[Expedition atlas](docs/decisions/047-expedition-atlas.md)** · Open `/#voyages` or select **Expedition atlas** on the globe. Choose a vessel and site. Play a recorded NOAA dive at 600× or move the slider by one second with the arrow keys. Select a Mariana or Stetson Mesa frame and choose **Watch** to open the corresponding clip. Thalassa opens eight dated CALADU surveys.
 
 **[Expedition archive](docs/decisions/046-expedition-archive.md)** · Open `/?study=rov#vents` or choose **Mariana footage** in the vents dive. Explore three NOAA Deep Discoverer clips, step through the vehicle readings and save a second to your journal. The Mariana site is independent of the illustrated East Pacific Rise.
 
@@ -137,7 +139,7 @@ Run `pnpm data:tracks` for the reviewed fin whale CSV and guide. Use `pnpm data:
 
 Run `pnpm data:footage` with curl, FFmpeg with libvpx-vp9 and ffprobe. This downloads about 156 MB of reviewed inputs, including three byte ranges from the NOAA dive video archive. Run `pnpm data:footage --offline` to use cached inputs. See [the encoder versions, source, permissions and timing checks](docs/decisions/046-expedition-archive.md).
 
-Then run `pnpm data:voyages` for NOAA vehicle profiles. This reuses the Mariana archive, checks the clip readings and fetches about 8 MB from NOAA for Stetson Mesa South. Use `pnpm data:voyages --offline` after the first import. The CALADU survey link uses the pilot release.
+Then run `pnpm data:voyages` for NOAA vehicle profiles. This reuses the Mariana archive, checks the clip readings and fetches about 72 MB from NOAA for Stetson Mesa South, including two ROV photographs and one compressed video file. It uses the same FFmpeg tools as the footage import. Use `pnpm data:voyages --offline` after the first import. The CALADU survey link uses the pilot release.
 
 ## Explore
 

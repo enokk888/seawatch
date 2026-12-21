@@ -12,7 +12,7 @@ import "./voyages.css";
 
 type Viewer = {
   blocked: boolean;
-  showFilm: (cut: number, second: number) => void;
+  showFilm: (cut: number, second: number, mesa: boolean) => void;
 };
 type Props = Viewer & {
   pack: Release;
@@ -325,7 +325,7 @@ function Dive({
             onClick={() => {
               if (clip === s && s.cut !== undefined) {
                 play(false);
-                showFilm(s.cut, i - s.i);
+                showFilm(s.cut, i - s.i, site === 1);
               } else jump(s.i);
             }}
           >

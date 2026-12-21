@@ -308,3 +308,178 @@
     padding-inline: 10px;
   }
 }
+.journey .deepTop .mesaEntry {
+  background: #042132ef;
+  color: #ffdaaa;
+  pointer-events: auto;
+  border: 1px solid #ffc88780;
+  border-radius: 32px;
+  padding: 0 16px;
+}
+@media (max-width: 425px) {
+  .deepTop .mesaEntry svg {
+    display: none;
+  }
+  .journey .deepTop .mesaEntry {
+    font-size: 11px;
+    padding: 0 8px;
+  }
+  .deepTop div,
+  .deepTop a {
+    padding: 0 4px;
+  }
+}
+@media (max-width: 355px) {
+  .deepTop .mesaEntry span {
+    display: none;
+  }
+  .deepTop .mesaEntry svg {
+    display: block;
+  }
+}
+.rovSlate {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rov[data-documentary="true"][open]::backdrop {
+    animation: rovWater 1.6s ease both;
+  }
+  .rov[data-documentary="true"][open] .rovInner {
+    animation: rovReveal 1.65s ease both;
+  }
+  .rov[open] .rovSlate {
+    display: flex;
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 14px;
+    min-height: 180px;
+    background: radial-gradient(ellipse at 50% 0%, #104158, #011321 75%);
+    animation: rovTitle 1.6s ease both;
+    z-index: 1;
+  }
+  .rovSlate strong {
+    font:
+      normal clamp(27px, 5vw, 58px) Georgia,
+      serif;
+  }
+  .rovSlate span {
+    font:
+      12px "IBM Plex Mono",
+      monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: #9be7dc;
+  }
+}
+@keyframes rovTitle {
+  0% {
+    opacity: 0;
+  }
+  18%,
+  68% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@keyframes rovReveal {
+  0%,
+  55% {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes rovWater {
+  0% {
+    background: #000d1900;
+    backdrop-filter: blur(0);
+  }
+  50% {
+    background: #010a15f7;
+    backdrop-filter: blur(15px);
+  }
+  100% {
+    background: #000d19a8;
+    backdrop-filter: blur(8px);
+  }
+}
+.rovPlayer {
+  position: relative;
+}
+.rov .rovStill {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  background: #00111e;
+  border: 0;
+}
+.rovStill img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.rovStill span {
+  position: absolute;
+  bottom: 8px;
+  font-size: 12px;
+  background: #011928e6;
+  padding: 6px 12px;
+  border-radius: 20px;
+}
+.rovPhotos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  margin: 10px 0;
+}
+.rovPhotos > small {
+  grid-column: 1/-1;
+  color: #c3dfec;
+}
+.rov .rovPhotos button {
+  justify-content: flex-start;
+  padding: 5px;
+  font-size: 13px;
+  text-align: left;
+}
+.rovPhotos button[aria-pressed="true"] {
+  border-color: #ffca98;
+  color: #ffca98;
+}
+.rovPhotos img {
+  width: 38%;
+  aspect-ratio: 16/9;
+  object-fit: cover;
+  border-radius: 8px;
+}
+.rovPhotos small {
+  display: block;
+}
+@media (max-width: 500px) {
+  .rov .rovPhotos button {
+    flex-direction: column;
+    gap: 3px;
+    text-align: center;
+  }
+  .rovPhotos img {
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:has(.rov[open]) .journey .chapter {
+    opacity: 0.3;
+  }
+  .journey .chapter {
+    transition: opacity 0.55s;
+  }
+}

@@ -1,5 +1,5 @@
 import type { Profile } from "../contracts/voyages";
-import { chapters, cruise, report, policy } from "./footage";
+import { atlantic, chapters, cruise, report, policy } from "./footage";
 
 export const missions = [
   {
@@ -20,12 +20,11 @@ export const missions = [
     lat: 29.4,
     lon: -79.7,
     code: "EX1806 · Dive 05",
-    cruise: "https://www.ncei.noaa.gov/waf/okeanos-rov-cruises/ex1806/",
-    report:
-      "https://oer.hpc.msstate.edu/okeanos/ex1806/EX1806_DIVE05_20180619_ROVDiveSummary_Final.pdf",
-    policy: policy.replace("EX1605L1", "EX1806"),
+    cruise: atlantic.cruise,
+    report: atlantic.report,
+    policy: atlantic.policy,
     story:
-      "On the Blake Plateau, the team found mounds of dead coral rubble supporting living corals and sponges. No footage is linked here.",
+      "On the Blake Plateau, the team found mounds of dead coral rubble supporting living corals and sponges.",
     bottom: "2018-06-19T13:29:37.267Z",
     ascent: "2018-06-19T20:05:13.201Z",
   },
@@ -42,15 +41,13 @@ export function timeline(p: Profile, site: number, synthetic: boolean) {
       ]
     : [
         { i: index(m.bottom), label: "On bottom" },
-        ...(site === 0
-          ? p.clips
-              .map(({ i }, cut) => ({
-                i,
-                cut,
-                label: chapters[cut].title,
-              }))
-              .sort((a, b) => a.i - b.i)
-          : []),
+        ...p.clips
+          .map(({ i }, cut) => ({
+            i,
+            cut,
+            label: site === 1 ? atlantic.title : chapters[cut].title,
+          }))
+          .sort((a, b) => a.i - b.i),
         { i: index(m.ascent), label: "Ascent" },
       ];
   const end = p.samples.length - 1;

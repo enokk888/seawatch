@@ -8,7 +8,7 @@ import io
 import json
 from pathlib import Path
 import zipfile
-from . import footage as film
+from . import footage as film, stetson
 
 CACHE = Path("data/voyages")
 BASE = "https://oer.hpc.msstate.edu/okeanos/ex1806/"
@@ -46,7 +46,7 @@ def profile(rows, atlantic):
     )
 
 
-def build(offline):
+def build(offline, out):
     CACHE.mkdir(parents=True, exist_ok=True)
     film.verify_rights(
         film.fetch("meta", film.META.replace("EX1605L1", "EX1806"), offline, cache=CACHE), b"EX1806"
@@ -101,6 +101,7 @@ def build(offline):
             i == offset and i >= 0 and pacific["samples"][i : i + 30] == clip["samples"],
             "Clip mismatch",
         )
+    atlantic["clips"].append(stetson.build(BASE, CACHE, out.parent / "footage", offline, atlantic))
     return dict(synthetic=False, dives=[pacific, atlantic])
 
 
@@ -124,10 +125,15 @@ def main():
             ],
         )
         if args.fixture
-        else build(args.offline)
+        else build(args.offline, out)
     )
     raw = json.dumps(data, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
     file = sha256(raw).hexdigest() + ".json"
+    if not args.fixture:
+        film.require(
+            file == "18d01eebe971e2e2824f390a2004a3c81181f6d001a9b20d6110a8512deb69ea.json",
+            "Review profile or film changes before release",
+        )
     (out / file).write_bytes(raw)
     tmp = out / "latest.tmp"
     tmp.write_text(json.dumps(file))

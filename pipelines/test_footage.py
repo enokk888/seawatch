@@ -30,3 +30,14 @@ class DiveFootage(unittest.TestCase):
         for missing in [b"CC0-1.0", b"EX1605L1", b"NOAA"]:
             with self.assertRaisesRegex(ValueError, "rights"):
                 verify_rights(ok.replace(missing, b""))
+
+    def test_reference_frames_require_unique_timing(self):
+        from pipelines.seawatch.stetson import match
+
+        photo = bytes([123]) * (64 * 36)
+        other = bytes(len(photo))
+        frames = other * 150 + photo + other * 749
+        self.assertAlmostEqual(match(frames, photo, 5), 5.005)
+        for invalid, second in [(frames, 10), (photo * 900, 5), (frames[:-1], 5)]:
+            with self.assertRaises(ValueError):
+                match(invalid, photo, second)
