@@ -48,6 +48,7 @@ test("archive refuses changed snapshots and supports keyboard recovery", async (
   await expect(lab).toContainText("3129.0 m");
   await page.keyboard.press("Escape");
   await expect(lab).not.toBeVisible();
+  expect(new URL(page.url()).searchParams.has("study")).toBe(false);
   await page.getByRole("button", { name: "Menu" }).press("Enter");
   await page.getByRole("button", { name: /Expedition archive/ }).press("Enter");
   await expect(lab).toContainText("3100.0 m");

@@ -40,6 +40,12 @@ export function ExpeditionArchive({
   const [data, set] = useState<Archive>();
   const [attempt, retry] = useState(0);
   const [failed, fail] = useState(false);
+  // The native close event is queued. Clear the route and React state in
+  // the same interaction so a fast reopen cannot lose the next dialog.
+  function dismiss() {
+    ref.current?.close();
+    close();
+  }
   const practice = props.diary.synthetic;
   const mesa =
     !practice && isAtlantic(new URLSearchParams(location.search).get("film"));
@@ -73,7 +79,10 @@ export function ExpeditionArchive({
       data-documentary={!practice}
       ref={ref}
       aria-label="Expedition archive"
-      onClose={close}
+      onCancel={(event) => {
+        event.preventDefault();
+        dismiss();
+      }}
     >
       {!practice && (
         <div className="rovSlate" aria-hidden="true">
@@ -93,7 +102,7 @@ export function ExpeditionArchive({
         </span>
         <button
           type="button"
-          onClick={() => ref.current?.close()}
+          onClick={dismiss}
           aria-label="Close expedition archive"
         >
           <X />
