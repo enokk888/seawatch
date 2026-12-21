@@ -382,7 +382,7 @@ function Directory({
       {showStation && (
         <button
           type="button"
-          className="ecoEntry"
+          className="stationEntry"
           onClick={() => {
             ref.current?.close();
             station();
