@@ -2,6 +2,7 @@ import { SavedNote } from "./Science";
 import { useRef, useState } from "react";
 import {
   BookOpen,
+  Clapperboard,
   ChevronLeft,
   ChevronRight,
   Download,
@@ -24,6 +25,7 @@ const stamp = (time: number) =>
     timeStyle: "short",
   });
 const labels = {
+  footage: "Expedition archive",
   regional: "Regional evidence",
   map: "Reef map",
   sample: "Archived sample",
@@ -34,6 +36,7 @@ const labels = {
   discovery: "Discovery",
 };
 const icons = {
+  footage: Clapperboard,
   regional: BookOpen,
   map: MapPin,
   sample: BookOpen,

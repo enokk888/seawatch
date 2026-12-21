@@ -1,3 +1,4 @@
+import { ExpeditionArchive } from "./ExpeditionArchive";
 import { OpenTracks, WhaleStudy } from "./WhaleStudy";
 import { Science } from "./Science";
 import {
@@ -15,6 +16,7 @@ import { Sound, SoundContext, SoundTrack, useMix } from "./Sound";
 import { flushSync } from "react-dom";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  Clapperboard,
   Box,
   ArrowDown,
   ArrowUpRight,
@@ -260,6 +262,7 @@ function Descent({
 }
 
 function Directory({
+  archive,
   station,
   guide,
   pack,
@@ -270,6 +273,7 @@ function Directory({
   pack: Release;
   row: Row;
   guide: (kind: string) => void;
+  archive: () => void;
   station: () => void;
   search: boolean;
   close: () => void;
@@ -328,6 +332,10 @@ function Directory({
     ["Ocean sounds", "Listen to recordings", "?view=sound", Headphones],
     ["Notebook", "Private investigations", "?view=notebook", NotebookPen],
   ] as const;
+  const showArchive =
+    "expedition archive mariana vents video rov footage black smoker submarine".includes(
+      query.trim().toLowerCase(),
+    );
   const showStation =
     "fin whale field station migration tracks hydrophone recording".includes(
       query.trim().toLowerCase(),
@@ -396,7 +404,23 @@ function Directory({
           <ChevronRight />
         </button>
       )}
-      {!results.length && !showGuide && !showStation && (
+      {showArchive && (
+        <button
+          type="button"
+          className="archiveEntry"
+          onClick={() => {
+            ref.current?.close();
+            archive();
+          }}
+        >
+          <Clapperboard />
+          <span>
+            Expedition archive<small>Mariana vents · ROV footage</small>
+          </span>
+          <ChevronRight />
+        </button>
+      )}
+      {!results.length && !showGuide && !showStation && !showArchive && (
         <p>No destinations found. Try “coral” or “atlas”.</p>
       )}
       {results.map(([title, desc, url, Icon]) => (
@@ -430,6 +454,9 @@ function Chapters({ pack }: { pack: Release }) {
     [scene, pack.revision, pack.synthetic],
   );
   const [profile, guide] = useState<string>();
+  const [archive, openArchive] = useState(
+    () => new URLSearchParams(location.search).get("study") === "rov",
+  );
   const [station, openStation] = useState(
     () => new URLSearchParams(location.search).get("study") === "fin",
   );
@@ -525,7 +552,7 @@ function Chapters({ pack }: { pack: Release }) {
             synthetic={pack.synthetic}
             revision={pack.revision}
           />
-          <Sound scene={scene} quiet={station} />
+          <Sound scene={scene} quiet={station || archive} />
           <button
             type="button"
             aria-label="Search destinations"
@@ -620,7 +647,12 @@ function Chapters({ pack }: { pack: Release }) {
         )}
         {site && (
           <OpenTracks.Provider value={() => openStation(true)}>
-            <Habitat site={site} diary={diary} shutter={shutter} />
+            <Habitat
+              archive={() => openArchive(true)}
+              site={site}
+              diary={diary}
+              shutter={shutter}
+            />
           </OpenTracks.Provider>
         )}
         {world && (
@@ -670,6 +702,19 @@ function Chapters({ pack }: { pack: Release }) {
           close={() => guide(undefined)}
         />
       )}
+      {archive && (
+        <ExpeditionArchive
+          diary={diary}
+          release={pack.revision}
+          close={() => {
+            openArchive(false);
+            const url = new URL(location.href);
+            for (const key of ["study", "film", "cut", "second"])
+              url.searchParams.delete(key);
+            history.replaceState(history.state, "", url);
+          }}
+        />
+      )}
       {station && (
         <WhaleStudy
           diary={diary}
@@ -683,6 +728,7 @@ function Chapters({ pack }: { pack: Release }) {
       )}
       {panel && (
         <Directory
+          archive={() => openArchive(true)}
           station={() => openStation(true)}
           guide={guide}
           pack={pack}

@@ -55,3 +55,7 @@ For each integration save a tiny synthetic success and failure fixture, one live
 ### Whale field station
 
 [Herr et al., fin whale tracks](https://doi.org/10.5061/dryad.4qrfj6qcg) · Historical Argos location estimates, CC0. The independent [Folger Deep recording](https://doi.org/10.34943/8aa1dc24-2e86-45ad-a46b-6ed1c9a3e0df) reuses the credited DORI-ONC excerpt above. [Decision 045](decisions/045-whale-station.md) documents the source files, filtering and separate playback.
+
+### Expedition archive · Southern Marianas
+
+[NOAA EX1605L1 Dive 11](https://www.ncei.noaa.gov/waf/okeanos-rov-cruises/ex1605l1/) · Deep Discoverer ROVHD footage and 1 Hz vehicle navigation on 2 May 2016 UTC. [Decision 046](decisions/046-expedition-archive.md) records the CC0 source, offsets, clock checks, row reconciliation and transformations. Keep the comparison separate from East Pacific Rise samples and CALADU.

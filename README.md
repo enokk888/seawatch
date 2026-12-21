@@ -58,6 +58,8 @@ An ocean atlas for investigating what lives somewhere, how we know, and what the
 
 **[Whale field station](docs/decisions/045-whale-station.md)** · Open `/?study=fin` or choose **Menu → Whale field station**. Follow four historical fin whale tags, inspect pauses between selected fixes and save a reading. Choose **Hydrophone → Listen with sound** for an independent recording off Vancouver Island.
 
+**[Expedition archive](docs/decisions/046-expedition-archive.md)** · Open `/?study=rov#vents` or choose **Mariana footage** in the vents dive. Explore three NOAA Deep Discoverer clips, step through the vehicle readings and save a second to your journal. The Mariana site is independent of the illustrated East Pacific Rise.
+
 **Research tools** · Open `/?view=atlas` and choose **Start here** in the canyon map key. Follow a coral detection, compare survey coverage, find a site to revisit or explore predicted habitats. For a usability session see the [walkthrough](docs/pilot-walkthrough.md) and [developer results](docs/decisions/015-first-visit.md).
 
 ## Run locally
@@ -129,6 +131,10 @@ Open `/?view=sound` or follow **Ocean sound map** from the canyon or World. Sele
 
 Run `pnpm data:tracks` for the reviewed fin whale CSV and guide. Use `pnpm data:tracks --offline` to rebuild from the local cache. The station also uses the Life terrain grid and Ocean sound map imports above. [Source and selection notes](docs/decisions/045-whale-station.md) cover uncertainty and audio rights.
 
+## Add the expedition archive
+
+Run `pnpm data:footage` with curl, FFmpeg with libvpx-vp9 and ffprobe. This downloads about 156 MB of reviewed inputs, including three byte ranges from the NOAA dive video archive. Run `pnpm data:footage --offline` to use cached inputs. See [the encoder versions, source, permissions and timing checks](docs/decisions/046-expedition-archive.md).
+
 ## Explore
 
 - **[CALADU expedition log](docs/decisions/007-expedition-log.md)** opens from the canyon filters or `/?view=expedition`. Choose a July 2021 date, zoom to its survey points and follow the atlas link for individual records. On 15 July, the two sequence cards link to Ifremer report pages. Film rights and exact synchronization remain unverified.
@@ -192,7 +198,7 @@ node tools/check-preview.mjs
 
 Extract `output/seawatch-preview.zip` and serve the extracted directory with `python3 -m http.server 4195 --bind 127.0.0.1`. Open [the local atlas](http://127.0.0.1:4195/). Keep the ZIP local. The [pilot review](docs/decisions/006-pilot.md) covers the rollback exercise and limits of automated accessibility checks.
 
-Browser tests create their own synthetic pack in data/test. Run all eight real data imports, including the vent study, Maldives map and regional studies, before building a complete preview. See [field guide provenance](docs/decisions/003-field-guides.md) for the selection rules, dates and limitations. Serve apps/web/dist from the root of a localhost or HTTPS origin for Web Crypto. Keep previous snapshot files when preserving older links. [Implementation notes](docs/decisions/001-regional-preview.md) describe scope and open pilot gates.
+Browser tests create their own synthetic pack in data/test. Run all nine real data imports, including the vent study, Maldives map and regional studies, before building a complete preview. See [field guide provenance](docs/decisions/003-field-guides.md) for the selection rules, dates and limitations. Serve apps/web/dist from the root of a localhost or HTTPS origin for Web Crypto. Keep previous snapshot files when preserving older links. [Implementation notes](docs/decisions/001-regional-preview.md) describe scope and open pilot gates.
 
 ## First expedition
 

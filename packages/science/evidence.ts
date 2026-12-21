@@ -9,6 +9,7 @@ import type { Roam } from "./roam";
 export const evidenceSchema = z.object({
   origin: z.enum([
     "Satellite estimate",
+    "ROV footage",
     "Grid estimate",
     "Map classification",
     "Survey coverage",

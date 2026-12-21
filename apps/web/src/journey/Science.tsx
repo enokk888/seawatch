@@ -84,12 +84,14 @@ export function Science({
   map,
   region,
   samples,
+  archive,
 }: {
   read: () => EvidenceNote;
   inline?: boolean;
   map?: () => void;
   region?: { label: string; open: () => void };
   samples?: () => void;
+  archive?: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [dock, mount] = useState<HTMLElement | null>(null);
@@ -216,6 +218,15 @@ export function Science({
                     onClick={samples}
                   >
                     Explore vent samples ↗
+                  </button>
+                )}
+                {archive && (
+                  <button
+                    type="button"
+                    className="ventLaunch"
+                    onClick={archive}
+                  >
+                    Watch Mariana footage ↗
                   </button>
                 )}
                 <div className="proofFacts">

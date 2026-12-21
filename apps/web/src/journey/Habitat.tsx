@@ -55,11 +55,13 @@ import { OpenWater } from "./OpenWater";
 const clamp = (v: number, limit: number) =>
   Math.max(-limit, Math.min(limit, v));
 export function Habitat({
+  archive,
   site,
   diary,
   shutter,
 }: {
   site: Biome;
+  archive: () => void;
   diary: Diary;
   shutter: Shutter;
 }) {
@@ -752,6 +754,7 @@ export function Habitat({
         }
         map={openMap}
         samples={openSamples}
+        archive={openSamples ? archive : undefined}
         read={() => scienceRead.current()}
       />
       <canvas
@@ -911,14 +914,24 @@ export function Habitat({
                 Maldives · Reef map ↗
               </button>
             ) : openSamples ? (
-              <button
-                className="ventLaunch"
-                type="button"
-                onClick={openSamples}
-                aria-haspopup="dialog"
-              >
-                East Pacific Rise · View samples ↗
-              </button>
+              <div className="rovLaunches">
+                <button
+                  className="ventLaunch"
+                  type="button"
+                  onClick={openSamples}
+                  aria-haspopup="dialog"
+                >
+                  East Pacific Rise · View samples ↗
+                </button>
+                <button
+                  type="button"
+                  className="ventLaunch"
+                  aria-haspopup="dialog"
+                  onClick={archive}
+                >
+                  ▶ Mariana footage
+                </button>
+              </div>
             ) : (
               <button
                 className="reefLaunch"

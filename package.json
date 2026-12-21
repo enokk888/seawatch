@@ -11,6 +11,7 @@
     "audit:sources": "python3 -m tools.audit_sources",
     "data:regions": "data/dive/env/bin/python -m pipelines.seawatch.regions",
     "data:tracks": "python3 -m pipelines.seawatch.tracks",
+    "data:footage": "python3 -m pipelines.seawatch.footage",
     "data:reef": "data/reef/env/bin/python -m pipelines.seawatch.reef",
     "data:vents": "python3 -m pipelines.seawatch.vents",
     "data:pilot": "python3 -m pipelines.seawatch",

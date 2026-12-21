@@ -156,6 +156,35 @@ try {
       console.log("Verified mapped Maldives reef, shoreline conflict and animal limits");
     }
     if (region === "East Pacific Rise") {
+      const archive = page.getByRole("dialog", { name: "Expedition archive" });
+      await page.getByRole("button", { name: /Mariana footage/ }).tap();
+      const film = archive.locator("video");
+      await expect(film).toHaveJSProperty("duration", 30);
+      await expect(film).toHaveJSProperty("paused", true);
+      await expect(film).toHaveJSProperty("muted", true);
+      await expect(archive).toContainText("3284.4 m");
+      await film.evaluate((v) => v.play());
+      await expect.poll(() => film.evaluate((v) => v.currentTime)).toBeGreaterThan(0.5);
+      await archive.getByRole("slider").press("End");
+      await expect(film).toHaveJSProperty("paused", true);
+      await expect(archive).toContainText("01:46:18 UTC");
+      await expect(archive).toContainText("3285.6 m");
+      await archive.getByText("Save this moment").tap();
+      await expect(archive.getByText("Saved in journal")).toBeVisible();
+      await page.route("**/footage/*.webm", (r) => r.fulfill({ status: 410 }));
+      await archive.getByRole("button", { name: /Chimney wall/ }).tap();
+      await expect(archive.getByRole("alert")).toBeVisible();
+      await expect(film).toHaveCount(0);
+      await expect(archive.getByText("Save this moment")).toBeDisabled();
+      await page.unroute("**/footage/*.webm");
+      await archive.getByText("Retry footage").tap();
+      await expect(film).toHaveJSProperty("duration", 30);
+      await expect(archive).toContainText("3284.9 m");
+      await archive.getByRole("button", { name: /Slender spires/ }).tap();
+      await expect(film).toHaveJSProperty("duration", 30);
+      await expect(archive).toContainText("3293.6 m");
+      await archive.getByRole("button", { name: "Close expedition archive" }).tap();
+      console.log("Verified NOAA ROVHD playback, UTC, vehicle readings, withdrawal and retry");
       await page.getByRole("button", { name: /View samples/ }).tap();
       const lab = page.locator(".ventLab");
       await expect(lab.locator(".ventMatrix button")).toHaveCount(52);

@@ -18,7 +18,7 @@ def bundle():
         return json.loads(path.read_bytes())
 
     def checked(folder, name, compressed=False):
-        if not re.fullmatch(r"[a-f0-9]{64}\.(bin|json|jpg|png|wav)", name):
+        if not re.fullmatch(r"[a-f0-9]{64}\.(bin|json|jpg|png|wav|webm)", name):
             raise ValueError(f"Unexpected asset name {name}")
         path = folder / name
         payload = path.read_bytes()
@@ -35,6 +35,14 @@ def bundle():
     checked(DIST, latest["revision"] + ".bin", True)
     for path in DIST.glob("*.bin"):
         checked(DIST, path.name, True)
+
+    footage = DIST / "footage"
+    films = read(checked(footage, read(footage / "latest.json")))
+    if films["synthetic"] or films["license"] != "CC0-1.0":
+        raise ValueError("Check NOAA footage and rights")
+    for item in films["items"]:
+        checked(footage, item["file"])
+        checked(footage, item["preview"])
 
     tracks = DIST / "tracks"
     if read(checked(tracks, read(tracks / "latest.json")))["synthetic"]:

@@ -1,4 +1,4 @@
-.journey .directory :is(.ecoEntry, .stationEntry) {
+.journey .directory :is(.ecoEntry, .stationEntry, .archiveEntry) {
   display: flex;
   width: 100%;
   text-align: left;
@@ -7,7 +7,7 @@
   border-bottom: var(--rim);
   gap: 1em;
 }
-.directory :is(.ecoEntry, .stationEntry) svg:last-child {
+.directory :is(.ecoEntry, .stationEntry, .archiveEntry) svg:last-child {
   margin-left: auto;
 }
 .journey .reefCopy .ecoLink {
