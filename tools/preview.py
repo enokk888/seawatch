@@ -36,6 +36,10 @@ def bundle():
     for path in DIST.glob("*.bin"):
         checked(DIST, path.name, True)
 
+    voyages = DIST / "voyages"
+    if read(checked(voyages, read(voyages / "latest.json")))["synthetic"]:
+        raise ValueError("Check NOAA profiles")
+
     footage = DIST / "footage"
     films = read(checked(footage, read(footage / "latest.json")))
     if films["synthetic"] or films["license"] != "CC0-1.0":

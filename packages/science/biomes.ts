@@ -130,7 +130,11 @@ export const biomes = [
   },
 ] as const;
 export type Biome = (typeof biomes)[number];
-export function crossing(start: Camera, site: Biome, fraction: number): Camera {
+export function crossing(
+  start: Camera,
+  site: { lat: number; lon: number },
+  fraction: number,
+): Camera {
   const t = ease(fraction);
   return {
     lon: wrap(start.lon + wrap(site.lon - start.lon) * t),

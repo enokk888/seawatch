@@ -159,7 +159,7 @@ function useAsset(file: string | null, attempt = 0) {
   return { src, failed };
 }
 
-function Thumb({ file }: { file: string | null }) {
+export function Thumb({ file }: { file: string | null }) {
   const { src } = useAsset(file);
   return src ? <img src={src} alt="" /> : <Clapperboard />;
 }

@@ -59,3 +59,7 @@ For each integration save a tiny synthetic success and failure fixture, one live
 ### Expedition archive · Southern Marianas
 
 [NOAA EX1605L1 Dive 11](https://www.ncei.noaa.gov/waf/okeanos-rov-cruises/ex1605l1/) · Deep Discoverer ROVHD footage and 1 Hz vehicle navigation on 2 May 2016 UTC. [Decision 046](decisions/046-expedition-archive.md) records the CC0 source, offsets, clock checks, row reconciliation and transformations. Keep the comparison separate from East Pacific Rise samples and CALADU.
+
+### Expedition atlas · NOAA ROV tracks and CALADU
+
+[EX1806 Dive 05](https://www.ncei.noaa.gov/waf/okeanos-rov-cruises/ex1806/) and [EX1605L1 Dive 11](https://www.ncei.noaa.gov/waf/okeanos-rov-cruises/ex1605l1/) provide one-second Deep Discoverer profiles. Cite NOAA Office of Ocean Exploration and Research, NCEI, CC0 1.0. Validate both clocks and preserve nullable altitude. The cruises use opposite depth signs. The [CALADU cruise record](https://doi.org/10.17600/18001575) identifies Thalassa. Use only the [survey release](https://doi.org/10.17882/105454) for event counts. See [047](decisions/047-expedition-atlas.md) for exclusions, time alignment and attribution.

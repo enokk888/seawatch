@@ -109,6 +109,30 @@ try {
   );
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(base + "#voyages");
+  const atlasPanel = page.locator(".voyCard");
+  await expect(atlasPanel.locator("img")).toHaveCount(3);
+  await atlasPanel.getByText("Black plume", { exact: true }).tap();
+  await expect(atlasPanel).toContainText("3284.4 m");
+  await atlasPanel.getByRole("slider").press("ArrowRight");
+  await atlasPanel.getByText("Watch Black plume").tap();
+  const windowFilm = page.getByRole("dialog", { name: "Expedition archive" });
+  await expect(windowFilm.locator("video")).toHaveJSProperty("duration", 30);
+  await expect(windowFilm).toContainText("01:45:50 UTC");
+  await windowFilm.getByLabel("Close expedition archive").tap();
+  await expect(atlasPanel).toContainText("01:45:50 UTC");
+  const vessel = atlasPanel.getByLabel("Ship and destination");
+  await vessel.selectOption("1");
+  await expect(atlasPanel).toContainText("12:23:45.738 UTC");
+  await atlasPanel.getByText("On bottom").tap();
+  await expect(atlasPanel).toContainText("13:29:37.738 UTC");
+  await expect(atlasPanel.locator("img")).toHaveCount(0);
+  await vessel.selectOption("2");
+  await expect(atlasPanel).toContainText("562 survey records");
+  await expect(atlasPanel.getByLabel("Survey dive").locator("option")).toHaveCount(8);
+  await atlasPanel.getByText("Explore survey log").tap();
+  await expect(page.locator("button[aria-pressed=true]").filter({hasText:"PL190-05"})).toBeVisible();
+  console.log("Verified NOAA profiles, synchronized film and CALADU survey handoff");
   await page.goto(base + "#ecosystems");
   for (const [region, stop] of [
     ["Maldives", "Channel of gold"],

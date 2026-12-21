@@ -44,9 +44,13 @@ import { Globe } from "../life/Globe";
 import { renderer } from "./planetGL";
 import { bedDepth } from "./Seafloor";
 import "./planet.css";
+import { Voyages } from "./Voyages";
 
 type Props = {
   expeditions: boolean;
+  voyages: boolean;
+  blocked: boolean;
+  showFilm: (cut: number, second: number) => void;
   pack: Release;
   row: Row;
   camera: Camera;
@@ -61,7 +65,16 @@ type Trip = {
 type Point = { x: number; y: number };
 const separation = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 const duration = 6800;
-export function Planet({ expeditions, pack, row, camera, move }: Props) {
+export function Planet({
+  voyages,
+  blocked,
+  showFilm,
+  expeditions,
+  pack,
+  row,
+  camera,
+  move,
+}: Props) {
   const [picked, pick] = useState(() =>
     biomes.reduce((a, b) =>
       Math.hypot(a.lat - camera.lat, wrap(a.lon - camera.lon)) <
@@ -376,222 +389,244 @@ export function Planet({ expeditions, pack, row, camera, move }: Props) {
           )}
         </div>
       )}
-      {!expeditions &&
-        ready &&
-        point &&
-        point.left > 0 &&
-        point.top > 0 &&
-        point.left < w &&
-        point.top < h && (
-          <div className="destination" style={point}>
-            {trip ? (
-              <span className="arrival">
-                {local ? `Coral · ${row.depth} m` : "Gulf of Lion"}
-              </span>
-            ) : (
-              <button type="button" onClick={() => start("#life")}>
-                Gulf of Lion
-              </button>
+      {voyages ? (
+        <Voyages
+          pack={pack}
+          camera={camera}
+          move={move}
+          size={size}
+          ready={ready}
+          blocked={blocked}
+          showFilm={showFilm}
+        />
+      ) : (
+        <>
+          {!expeditions &&
+            ready &&
+            point &&
+            point.left > 0 &&
+            point.top > 0 &&
+            point.left < w &&
+            point.top < h && (
+              <div className="destination" style={point}>
+                {trip ? (
+                  <span className="arrival">
+                    {local ? `Coral · ${row.depth} m` : "Gulf of Lion"}
+                  </span>
+                ) : (
+                  <button type="button" onClick={() => start("#life")}>
+                    Gulf of Lion
+                  </button>
+                )}
+              </div>
             )}
-          </div>
-        )}
-      {!expeditions &&
-        ready &&
-        !trip &&
-        monterey &&
-        monterey.left > 62 &&
-        monterey.left < w - 62 &&
-        monterey.top > 110 &&
-        monterey.top < h - 85 && (
-          <div className="destination" style={monterey}>
-            <a href={`?explore=monterey&snapshot=${meta?.revision}`}>
-              Monterey Bay
-            </a>
-          </div>
-        )}
-      {!expeditions && ready && !trip && (
-        <>
-          <div className="orbitTools">
-            <button
-              type="button"
-              aria-label="Zoom in"
-              disabled={view.zoom >= zoomLimit(view)}
-              onClick={() =>
-                move(boundedCamera({ ...camera, zoom: camera.zoom + 1 }))
-              }
-            >
-              <Plus />
-            </button>
-            <button
-              type="button"
-              aria-label="Zoom out"
-              disabled={!view.zoom}
-              onClick={() =>
-                move(boundedCamera({ ...camera, zoom: camera.zoom - 1 }))
-              }
-            >
-              <Minus />
-            </button>
-            <button type="button" aria-label="Reset globe" onClick={reset}>
-              <RotateCcw />
-            </button>
-          </div>
-          {selected && (
-            <span className="aimPoint" style={{ left: f.x, top: f.y }}>
-              +
-            </span>
+          {!expeditions &&
+            ready &&
+            !trip &&
+            monterey &&
+            monterey.left > 62 &&
+            monterey.left < w - 62 &&
+            monterey.top > 110 &&
+            monterey.top < h - 85 && (
+              <div className="destination" style={monterey}>
+                <a href={`?explore=monterey&snapshot=${meta?.revision}`}>
+                  Monterey Bay
+                </a>
+              </div>
+            )}
+          {!expeditions && ready && !trip && (
+            <>
+              <div className="orbitTools">
+                <button
+                  type="button"
+                  aria-label="Zoom in"
+                  disabled={view.zoom >= zoomLimit(view)}
+                  onClick={() =>
+                    move(boundedCamera({ ...camera, zoom: camera.zoom + 1 }))
+                  }
+                >
+                  <Plus />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Zoom out"
+                  disabled={!view.zoom}
+                  onClick={() =>
+                    move(boundedCamera({ ...camera, zoom: camera.zoom - 1 }))
+                  }
+                >
+                  <Minus />
+                </button>
+                <button type="button" aria-label="Reset globe" onClick={reset}>
+                  <RotateCcw />
+                </button>
+              </div>
+              {selected && (
+                <span className="aimPoint" style={{ left: f.x, top: f.y }}>
+                  +
+                </span>
+              )}
+              <div className="orbitFoot">
+                <span>{formatPoint(camera)} · GEBCO</span>
+                <a
+                  href={`?explore=world&snapshot=${meta?.revision}&layer=Terrain&at=${camera.lat.toFixed(6)},${camera.lon.toFixed(6)}`}
+                >
+                  <LocateFixed />
+                  Inspect terrain
+                </a>
+              </div>
+            </>
           )}
-          <div className="orbitFoot">
-            <span>{formatPoint(camera)} · GEBCO</span>
-            <a
-              href={`?explore=world&snapshot=${meta?.revision}&layer=Terrain&at=${camera.lat.toFixed(6)},${camera.lon.toFixed(6)}`}
-            >
-              <LocateFixed />
-              Inspect terrain
-            </a>
-          </div>
-        </>
-      )}
-      {expeditions ? (
-        <>
-          {ready && !flying && (
-            <div className="destination ecoPin" style={{ left: f.x, top: f.y }}>
-              <a href={`#${picked.id}`}>
-                {picked.region} <ArrowDown />
-              </a>
-            </div>
-          )}
-          <div className="passport">
-            <a href="#world">
-              <Globe2 />
-              Back to globe
-            </a>
-            <h1 tabIndex={-1}>Ocean ecosystems</h1>
-            <div className="passList">
-              {biomes.map((b, i) => {
-                const Icon = [Fish, TreePine, Snowflake, Flame, Sparkles][i];
-                return (
+          {expeditions ? (
+            <>
+              {ready && !flying && (
+                <div
+                  className="destination ecoPin"
+                  style={{ left: f.x, top: f.y }}
+                >
+                  <a href={`#${picked.id}`}>
+                    {picked.region} <ArrowDown />
+                  </a>
+                </div>
+              )}
+              <div className="passport">
+                <a href="#world">
+                  <Globe2 />
+                  Back to globe
+                </a>
+                <h1 tabIndex={-1}>Ocean ecosystems</h1>
+                <div className="passList">
+                  {biomes.map((b, i) => {
+                    const Icon = [Fish, TreePine, Snowflake, Flame, Sparkles][
+                      i
+                    ];
+                    return (
+                      <button
+                        type="button"
+                        key={b.id}
+                        aria-pressed={picked === b}
+                        onClick={() => pick(b)}
+                      >
+                        <Icon style={{ color: b.accent }} />
+                        <span>
+                          {b.name}
+                          <small>{b.region}</small>
+                        </span>
+                        <ChevronRight />
+                      </button>
+                    );
+                  })}
+                </div>
+                <a href={`#${picked.id}`} className="mint">
+                  Dive in · {picked.region} <ArrowDown />
+                </a>
+                <small>{formatPoint(picked)} · Illustrated habitats</small>
+              </div>
+            </>
+          ) : trip ? (
+            <div className="routePanel">
+              <h1 className="sr">Flight to Lacaze-Duthiers Canyon</h1>
+              <div className="overline" aria-live="polite">
+                GEBCO · {stage}
+              </div>
+              <div className="playRow">
+                <button
+                  type="button"
+                  aria-label={trip.playing ? "Pause flight" : "Resume flight"}
+                  onClick={playPause}
+                >
+                  {trip.playing ? <Pause /> : <Play />}
+                </button>
+                <input
+                  aria-label="Flight progress"
+                  type="range"
+                  min="0"
+                  max="1000"
+                  value={Math.round(trip.progress * 1000)}
+                  onChange={(e) =>
+                    travel({
+                      ...trip,
+                      playing: false,
+                      progress: +e.target.value / 1000,
+                    })
+                  }
+                />
+                <a href={trip.end} aria-label="Skip flight">
+                  <SkipForward />
+                </a>
+              </div>
+              <div className="routeStops">
+                {[
+                  ["Earth", 0],
+                  ["Sea", 0.45],
+                  ["Gulf", 0.62],
+                  ["Canyon", 1],
+                ].map(([label, t]) => (
                   <button
                     type="button"
-                    key={b.id}
-                    aria-pressed={picked === b}
-                    onClick={() => pick(b)}
+                    key={label}
+                    onClick={() =>
+                      travel({
+                        ...trip,
+                        start: orbit,
+                        playing: false,
+                        progress: Number(t),
+                      })
+                    }
                   >
-                    <Icon style={{ color: b.accent }} />
-                    <span>
-                      {b.name}
-                      <small>{b.region}</small>
-                    </span>
-                    <ChevronRight />
+                    {label}
                   </button>
-                );
-              })}
-            </div>
-            <a href={`#${picked.id}`} className="mint">
-              Dive in · {picked.region} <ArrowDown />
-            </a>
-            <small>{formatPoint(picked)} · Illustrated habitats</small>
-          </div>
-        </>
-      ) : trip ? (
-        <div className="routePanel">
-          <h1 className="sr">Flight to Lacaze-Duthiers Canyon</h1>
-          <div className="overline" aria-live="polite">
-            GEBCO · {stage}
-          </div>
-          <div className="playRow">
-            <button
-              type="button"
-              aria-label={trip.playing ? "Pause flight" : "Resume flight"}
-              onClick={playPause}
-            >
-              {trip.playing ? <Pause /> : <Play />}
-            </button>
-            <input
-              aria-label="Flight progress"
-              type="range"
-              min="0"
-              max="1000"
-              value={Math.round(trip.progress * 1000)}
-              onChange={(e) =>
-                travel({
-                  ...trip,
-                  playing: false,
-                  progress: +e.target.value / 1000,
-                })
-              }
-            />
-            <a href={trip.end} aria-label="Skip flight">
-              <SkipForward />
-            </a>
-          </div>
-          <div className="routeStops">
-            {[
-              ["Earth", 0],
-              ["Sea", 0.45],
-              ["Gulf", 0.62],
-              ["Canyon", 1],
-            ].map(([label, t]) => (
-              <button
-                type="button"
-                key={label}
-                onClick={() =>
-                  travel({
-                    ...trip,
-                    start: orbit,
-                    playing: false,
-                    progress: Number(t),
-                  })
-                }
-              >
-                {label}
+                ))}
+              </div>
+              <button type="button" onClick={stop}>
+                Cancel flight
               </button>
-            ))}
-          </div>
-          <button type="button" onClick={stop}>
-            Cancel flight
-          </button>
-          <a href={trip.end === "#floor" ? "#floor" : "#depth"}>
-            {trip.end === "#floor" ? "Descend" : "Dive here"} <ArrowDown />
-          </a>
-        </div>
-      ) : (
-        <div className="story">
-          <a className="allSeas" href="#ecosystems">
-            <Globe2 />
-            Ocean ecosystems <ChevronRight />
-          </a>
-          <h1 tabIndex={-1}>Gulf of Lion</h1>
-          <p>
-            {bed && row.depth && bed > row.depth
-              ? `Visit a coral sighting at ${row.depth} m, then follow the terrain down to the mapped seabed at ${bed} m.`
-              : `Follow a coral survey from space to ${row.depth} metres below the surface.`}
-          </p>
-          {ready ? (
-            <>
-              <button
-                className="mint"
-                type="button"
-                onClick={() => start("#life")}
-              >
-                Fly to canyon <ArrowUpRight />
-              </button>
-              <button
-                type="button"
-                className="fullTrip"
-                onClick={() => start("#floor")}
-              >
-                Full descent <ArrowDown />
-              </button>
-            </>
-          ) : (
-            status !== "loading" && (
-              <a className="mint" href="#life">
-                Fly to canyon <ArrowUpRight />
+              <a href={trip.end === "#floor" ? "#floor" : "#depth"}>
+                {trip.end === "#floor" ? "Descend" : "Dive here"} <ArrowDown />
               </a>
-            )
+            </div>
+          ) : (
+            <div className="story">
+              <a className="allSeas" href="#ecosystems">
+                <Globe2 />
+                Ocean ecosystems <ChevronRight />
+              </a>
+              <a className="allSeas atlasEntry" href="#voyages">
+                Expedition atlas <ChevronRight />
+              </a>
+              <h1 tabIndex={-1}>Gulf of Lion</h1>
+              <p>
+                {bed && row.depth && bed > row.depth
+                  ? `Visit a coral sighting at ${row.depth} m, then follow the terrain down to the mapped seabed at ${bed} m.`
+                  : `Follow a coral survey from space to ${row.depth} metres below the surface.`}
+              </p>
+              {ready ? (
+                <>
+                  <button
+                    className="mint"
+                    type="button"
+                    onClick={() => start("#life")}
+                  >
+                    Fly to canyon <ArrowUpRight />
+                  </button>
+                  <button
+                    type="button"
+                    className="fullTrip"
+                    onClick={() => start("#floor")}
+                  >
+                    Full descent <ArrowDown />
+                  </button>
+                </>
+              ) : (
+                status !== "loading" && (
+                  <a className="mint" href="#life">
+                    Fly to canyon <ArrowUpRight />
+                  </a>
+                )
+              )}
+            </div>
           )}
-        </div>
+        </>
       )}
     </div>
   );

@@ -58,12 +58,12 @@ def require(ok, why):
         raise ValueError(why)
 
 
-def fetch(name, url, offline, pin=None, span=None):
-    path = CACHE / name
+def fetch(name, url, offline, pin=None, span=None, cache=CACHE):
+    path = cache / name
     if offline:
         data = path.read_bytes()
     else:
-        size = span[1] - span[0] + 1 if span else 5000000
+        size = span[1] - span[0] + 1 if span else 6000000
         args = ["-r", f"{span[0]}-{span[1]}"] if span else []
         data = subprocess.check_output(
             [
@@ -86,12 +86,12 @@ def fetch(name, url, offline, pin=None, span=None):
     return data
 
 
-def verify_rights(data):
+def verify_rights(data, cruise=b"EX1605L1"):
     require(
         all(
             x in data
             for x in [
-                b"EX1605L1",
+                cruise,
                 b"NOAA Office of Ocean Exploration and Research",
                 b"CC0-1.0",
                 b"creativecommons.org/publicdomain/zero/1.0",

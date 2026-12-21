@@ -52,6 +52,7 @@ import dive from "./cinematic.webp";
 import "./journey.css";
 
 const scenes = [
+  "voyages",
   "ecosystems",
   ...biomes.map((s) => s.id),
   "life",
@@ -287,6 +288,12 @@ function Directory({
   const atlas = `?release=${pack.revision}`;
   const links = [
     [
+      "Expedition atlas",
+      "Research ships, ROV profiles and footage",
+      "#voyages",
+      Globe2,
+    ],
+    [
       "Ocean ecosystems",
       "Five illustrated dives around Earth",
       "#ecosystems",
@@ -511,7 +518,7 @@ function Chapters({ pack }: { pack: Release }) {
   });
   const site = biomes.find((b) => b.id === scene);
   const life = scene === "life",
-    world = scene === "world" || scene === "ecosystems",
+    world = scene === "voyages" || scene === "world" || scene === "ecosystems",
     depth = scene === "depth" || scene === "floor";
   return (
     <main
@@ -657,6 +664,16 @@ function Chapters({ pack }: { pack: Release }) {
         )}
         {world && (
           <Planet
+            voyages={scene === "voyages"}
+            blocked={archive || station || !!panel}
+            showFilm={(cut, second) => {
+              const url = new URL(location.href);
+              url.searchParams.set("cut", String(cut));
+              url.searchParams.set("second", String(second));
+              url.searchParams.set("study", "rov");
+              history.replaceState(history.state, "", url);
+              openArchive(true);
+            }}
             expeditions={scene === "ecosystems"}
             pack={pack}
             row={row}
@@ -668,6 +685,7 @@ function Chapters({ pack }: { pack: Release }) {
         {scene === "unknown" && <Gaps pack={pack} anchor={row} />}
       </div>
       {!site &&
+        scene !== "voyages" &&
         scene !== "ecosystems" &&
         scene !== "reef" &&
         scene !== "deep" && (
