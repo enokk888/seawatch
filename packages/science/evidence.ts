@@ -195,6 +195,40 @@ export function storyNote(
       "This encounter provides no evidence of a real sighting, location or expedition.",
   };
 }
+const midnightReading = new Map([
+  [
+    "Anglerfish",
+    {
+      fact: "In a black seadevil filmed by MBARI, the bright tip of the stalk above its mouth is a lure. Look for the stalk as the model turns.",
+      source: "MBARI · Black seadevil",
+      url: "https://www.mbari.org/news/amazing-black-sea-devil-anglerfish-observed-in-monterey-bay/",
+    },
+  ],
+  [
+    "Comb jelly",
+    {
+      fact: "Light passing across a comb jelly’s rows of beating cilia can split into rainbow colours by diffraction. The rainbow alone tells us nothing about whether the animal produces light.",
+      source: "MBARI · Comb rows and light",
+      url: "https://www.mbari.org/news/biodiversity-and-biooptics-2020-expedition-log-1/",
+    },
+  ],
+  [
+    "Vampire squid",
+    {
+      fact: "Vampire squid gather sinking particles called marine snow with two sticky filaments. These feeding threads are separate from the web between the arms.",
+      source: "MBARI · Vampire squid",
+      url: "https://www.mbari.org/animal/vampire-squid/",
+    },
+  ],
+  [
+    "Giant siphonophore",
+    {
+      fact: "A siphonophore is a colony. In many species, swimming bells propel it while other parts feed, defend the colony or reproduce.",
+      source: "MBARI · Siphonophore colonies",
+      url: "https://www.mbari.org/animal/red-siphonophore/",
+    },
+  ],
+]);
 const background = {
   lagoon:
     "Researchers in the Maldives match photographs of belly spots to identify individual reef mantas. Each manta keeps its pattern for life.",
@@ -219,23 +253,48 @@ export function habitatNote(
   if (pose?.midnight) {
     if (title === "Unidentified silhouette" || title === "Something stirs")
       return storyNote(title, "shadow");
-    return illustration(
+    const note = illustration(
       title,
       "These deep-sea animals are models. Their order, the light cues and the sound are scripted. The final shadow is fiction.",
     );
+    const context = midnightReading.get(title);
+    return context
+      ? {
+          ...note,
+          ...context,
+          limit:
+            "This is a biological comparison. The animation cannot establish a sighting, depth or location.",
+        }
+      : note;
   }
-  if (pose?.migration !== undefined)
+  if (pose?.migration !== undefined) {
+    const note = illustration(
+      title,
+      "The animals, their group sizes and the calls are staged. No satellite track or field recording drives this crossing.",
+    );
+    if (title === "Dolphin pod" || title === "Barrel roll")
+      return {
+        ...note,
+        fact: "Common bottlenose dolphins can listen for prey or use echoes from their own clicks. The pod in this scene has no confirmed species.",
+        source: "NOAA Fisheries · Bottlenose dolphins",
+        url: "https://www.fisheries.noaa.gov/species/common-bottlenose-dolphin/science",
+      };
+    if (title === "Silver vortex")
+      return {
+        ...note,
+        fact: "Pacific sardines swim together in schools, which can help protect them from predators. The fish in this animation are unidentified.",
+        source: "Monterey Bay Aquarium · Pacific sardine",
+        url: "https://www.montereybayaquarium.org/animals-the-ocean/animals-a-to-z/pacific-sardine",
+      };
     return {
-      ...illustration(
-        title,
-        "The animals, their group sizes and the calls are staged. No satellite track or field recording drives this crossing.",
-      ),
+      ...note,
       fact: "Researchers track individual whales using satellite tags. The linked South Pacific study is background reading only.",
       source: "Humpback tracking study",
       url: "https://doi.org/10.1098/rsos.150489",
     };
+  }
   if (pose?.zone || pose?.wreck) return storyNote(title, "passage");
-  return {
+  const note: EvidenceNote = {
     title,
     origin: "Illustrated",
     fact: background[site.id],
@@ -245,6 +304,21 @@ export function habitatNote(
     source: `${site.source} · Regional reading`,
     url: site.url,
   };
+  if (site.id === "kelp" && title === "Forest passage")
+    return {
+      ...note,
+      fact: "California sea lions have a small flap over each ear. Look for those flaps when comparing a sea lion with a true seal.",
+      source: "Monterey Bay Aquarium · California sea lion",
+      url: "https://www.montereybayaquarium.org/animals-the-ocean/animals-a-to-z/california-sea-lion",
+    };
+  if (site.id === "vents" && title === "Crimson garden")
+    return {
+      ...note,
+      fact: "Giant tubeworms rely on bacteria inside their bodies for food. The bacteria draw energy from sulfur compounds in vent fluid.",
+      source: "MBARI · Giant tubeworm",
+      url: "https://www.mbari.org/animal/giant-tubeworm/",
+    };
+  return note;
 }
 export function temperatureNote(
   day: string,

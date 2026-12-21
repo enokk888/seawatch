@@ -79,3 +79,7 @@ For each integration save a tiny synthetic success and failure fixture, one live
 ### Ocean evidence globe
 
 [Decision 052](decisions/052-ocean-evidence.md) combines the seven [reviewed OBIS queries](decisions/028-encyclopedia.md) with the [numeric overview](decisions/010-world.md). Use the [GEBCO 2026 definitions](https://www.gebco.net/data-products-gridded-bathymetry-data/gebco2026-grid) for the corresponding TID codes, particularly code 44. Each layer retains its own scale and meaning.
+
+### Natural history in illustrated scenes
+
+[Decision 053](decisions/053-animal-evidence.md) lists the MBARI, NOAA Fisheries and Monterey Bay Aquarium comparisons and separates them from geographic observations. The links supply biological context only.

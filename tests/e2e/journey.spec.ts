@@ -693,6 +693,18 @@ test("midnight photographs preserve the mystery and return to the original lamp 
   ]) {
     await button("Next encounter").tap();
     await expect(page.locator(".migrationInfo strong")).toHaveText(name);
+    if (name === "Comb jelly") {
+      await button("Pause motion").tap();
+      await button("Science behind this scene").tap();
+      const science = page.locator(".scienceSheet[open]");
+      await expect(science.locator(".proofTag")).toHaveText("Illustrated");
+      await expect(science).toContainText("diffraction");
+      await expect(
+        science.getByRole("link", { name: /MBARI/ }),
+      ).toHaveAttribute("href", /biooptics/);
+      await button("Back to my view").tap();
+      await button("Resume motion").tap();
+    }
   }
   await button("Pause motion").tap();
   await button("Dive light").tap();

@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import type { Row } from "../contracts";
 import type { Region } from "../contracts/life";
+import { Roam } from "./roam";
 import { biomes } from "./biomes";
 import { encounters } from "./encounters";
 import {
@@ -132,4 +133,38 @@ it("restores dated and undated notes without converting reading links to observa
     expect(evidenceSchema.safeParse({ ...notes[0], ...bad }).success).toBe(
       false,
     );
+});
+
+it("keeps background biology separate from sighting evidence and fictional shadows", () => {
+  const pose = new Roam("lagoon", 0);
+  pose.migration = 10;
+  pose.midnight = true;
+  const note = (title: string) => habitatNote(biomes[0], title, pose);
+  const animals = [
+    "Anglerfish",
+    "Comb jelly",
+    "Vampire squid",
+    "Giant siphonophore",
+  ].map(note);
+  expect(new Set(animals.map((n) => n.url)).size).toBe(4);
+  expect(animals[1].fact).toContain("diffraction");
+  expect(note("Unidentified silhouette").origin).toBe("Fiction");
+  expect(note("Something stirs").url).toBeUndefined();
+  pose.midnight = false;
+  const pod = note("Dolphin pod");
+  expect(pod.url).toEqual(note("Barrel roll").url);
+  expect(pod.url).not.toEqual(note("Whale family").url);
+  for (const entry of [
+    ...animals,
+    pod,
+    note("Silver vortex"),
+    habitatNote(biomes[1], "Forest passage"),
+    habitatNote(biomes[3], "Crimson garden"),
+  ]) {
+    expect(evidenceSchema.parse(entry).origin).toBe("Illustrated");
+    expect(entry.url).toMatch(/^https:/);
+    expect(entry.record).toBeUndefined();
+    expect(entry.depth).toBeUndefined();
+    expect(entry.date).toBeUndefined();
+  }
 });
