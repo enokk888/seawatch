@@ -119,3 +119,25 @@ test("an empty cell has no release records and a separate terrain source", async
     "Seabed at centre · TID 17",
   );
 });
+
+test("opening a panel preserves a record focused before the next paint", async ({
+  page,
+}) => {
+  await page.goto("/?view=atlas");
+  const opener = page.getByRole("button", { name: "View observations" });
+  await opener.evaluate(
+    (button) =>
+      new Promise<void>((resolve) => {
+        const observer = new MutationObserver(() => {
+          const record = document.querySelector<HTMLElement>(".record");
+          if (!record) return;
+          observer.disconnect();
+          record.focus();
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        });
+        observer.observe(document.body, { subtree: true, childList: true });
+        (button as HTMLButtonElement).click();
+      }),
+  );
+  await expect(page.locator(".record").first()).toBeFocused({ timeout: 1000 });
+});

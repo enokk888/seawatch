@@ -315,7 +315,11 @@ function App({ pack }: { pack: Awaited<ReturnType<typeof load>> }) {
     return () => media.removeEventListener("change", update);
   }, []);
   function focusPanel(selector = "h2") {
+    const origin = document.activeElement;
     requestAnimationFrame(() => {
+      // A new control may already have received focus since the panel opened.
+      const current = document.activeElement;
+      if (current && current !== document.body && current !== origin) return;
       const aside = panelRef.current;
       const target = aside?.querySelector<HTMLElement>(selector);
       if (!target || !aside) return;
