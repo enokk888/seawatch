@@ -51,3 +51,7 @@ For each integration save a tiny synthetic success and failure fixture, one live
 ### Regional studies · Three illustrated dives
 
 [MLPA kelp monitoring v9](https://doi.org/10.25494/P6/MLPA_kelpforest.9), [NOAA/NSIDC G02202 v6](https://doi.org/10.7265/b18j-z797) and [GEBCO 2026](https://doi.org/10.5285/4f68d5c7-45eb-f999-e063-7086abc036fa) support selected transects, one monthly ice series and a paired terrain and source grid. [Decision 044](decisions/044-regional-evidence.md) records the queries, attribution, rejected matches and fixed search bounds. Keep live OBIS and NOAA footprint responses in the local ingestion cache.
+
+### Whale field station
+
+[Herr et al., fin whale tracks](https://doi.org/10.5061/dryad.4qrfj6qcg) · Historical Argos location estimates, CC0. The independent [Folger Deep recording](https://doi.org/10.34943/8aa1dc24-2e86-45ad-a46b-6ed1c9a3e0df) reuses the credited DORI-ONC excerpt above. [Decision 045](decisions/045-whale-station.md) documents the source files, filtering and separate playback.

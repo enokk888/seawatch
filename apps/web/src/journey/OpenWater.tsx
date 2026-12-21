@@ -1,8 +1,9 @@
+import { OpenTracks } from "./WhaleStudy";
 import { Lost } from "./Lost";
 import type { Diary } from "./diary";
 import { echo, region } from "../../../../packages/science/abyssal";
 import { descent } from "../../../../packages/science/midnight";
-import { useEffect, useRef } from "react";
+import { useContext, useEffect, useRef } from "react";
 import {
   Fish,
   Radio,
@@ -81,6 +82,7 @@ export function OpenWater({
   far: boolean;
   stroke: (k: Stroke) => void;
 }) {
+  const openTracks = useContext(OpenTracks);
   const actions = useRef({ leave, stroke });
   actions.current = { leave, stroke };
   useEffect(() => {
@@ -248,6 +250,11 @@ export function OpenWater({
                         : "Swim alongside · Drag to look · Home to centre"}
             </div>
           </div>
+          {!stop && (
+            <button className="tagLaunch" type="button" onClick={openTracks}>
+              Whale field station ↗
+            </button>
+          )}
           <div className="swimActions">
             {intro ? (
               <>

@@ -78,7 +78,8 @@ Use the [existing provider contracts](sources.md) and [earlier source ledger](de
 
 | Source | Check | Supported use | Limits and next step |
 | --- | --- | --- | --- |
-| [Garrigue et al. South Pacific](https://doi.org/10.5061/dryad.hh205) | Metadata · Hold | CC0 humpback dataset. [Study](https://doi.org/10.1098/rsos.150489). | File requests failed. Verify raw versus fitted positions, error class, timestamp and track identity. No family relationships inferred. |
+| [Fin whale tracks Elephant Island](https://doi.org/10.5061/dryad.4qrfj6qcg) | In use | Four Argos tags, 1,324 transmissions and 96 selected estimates. CC0. | [Selection and limits](decisions/045-whale-station.md). Source time zone unspecified. Independent Folger Deep hydrophone audio. |
+| [Garrigue et al. South Pacific](https://doi.org/10.5061/dryad.hh205) | Metadata · Hold | CC0 humpback dataset. [Study](https://doi.org/10.1098/rsos.150489). | The [mirror](https://zenodo.org/records/5024511) supplied the CSV, which lacks timestamps. Exclude from timed playback. No family relationships inferred. |
 | [Australian Antarctic Data Centre](https://data.aad.gov.au/metadata/records/AAS_2941_humpback_whale_satellite_tracks_AWE_2010) | Metadata | Antarctic humpback tag study, 2009–10. | CC BY 4.0 with specified citation. Validate actual files, fix filtering and sensitive location policy. Separate migration map from cinematic pod. |
 | [Movebank](https://www.movebank.org/cms/movebank-content/data-repository) | Reference | Published study releases for track exploration. | Review individual study permissions and embargoes. Public map visibility does not grant data access. |
 | [IMOS acoustic telemetry](https://imos.org.au/acoustic-telemetry-data) | Reference | Tagged animal detections at receivers. | Verify project terms, citation, deployment window, false detections and receiver effort. Do not interpolate a continuous track or play detections as whale calls. |

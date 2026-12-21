@@ -520,6 +520,30 @@ try {
   console.log(
     "Verified gazetteer, GEBCO signed sample and source type, reload and flat contours",
   );
+  await page.goto(base + "?study=fin#arctic");
+  const station = page.getByRole("dialog", { name: "Whale field station" });
+  await expect(station.locator(".tagChoices button")).toHaveCount(4);
+  await expect(station).toContainText("Fix 1 of 61");
+  await station.getByText("Last fix", { exact: true }).click();
+  await expect(station).toContainText("47.9° S · 81.3° W");
+  await station.getByText("Hydrophone", { exact: true }).click();
+  const recording = station.locator("audio");
+  await expect(recording).toHaveJSProperty("duration", 15);
+  await expect(recording).toHaveJSProperty("paused", true);
+  await expect(recording).toHaveJSProperty("muted", true);
+  await recording.evaluate((audio) => audio.play());
+  await expect.poll(() => recording.evaluate((a) => a.currentTime)).toBeGreaterThan(0.1);
+  await station.getByText("Tag tracks", { exact: true }).click();
+  await expect(recording).toHaveCount(0);
+  await expect(station).toContainText("Fix 61 of 61");
+  await page.route("**/sound/*.wav", (route) => route.fulfill({ status: 410 }));
+  await station.getByText("Hydrophone", { exact: true }).click();
+  await expect(station.getByRole("alert")).toContainText("Recording unavailable");
+  await expect(recording).toHaveCount(0);
+  await page.unroute("**/sound/*.wav");
+  await station.getByText("Retry recording").click();
+  await expect(recording).toHaveJSProperty("duration", 15);
+  console.log("Verified fin whale positions, independent Folger Deep audio and withdrawal");
   await page.goto(base + "?view=sound");
   for (const name of [
     "Folger Deep",

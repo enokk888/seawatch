@@ -36,6 +36,10 @@ def bundle():
     for path in DIST.glob("*.bin"):
         checked(DIST, path.name, True)
 
+    tracks = DIST / "tracks"
+    if read(checked(tracks, read(tracks / "latest.json")))["synthetic"]:
+        raise ValueError("Build the real tag release")
+
     regions = DIST / "regions"
     if read(checked(regions, read(regions / "latest.json")))["synthetic"]:
         raise ValueError("Build the real regional release")

@@ -62,7 +62,7 @@ const routes = {
 };
 const view = params.get("view");
 const key =
-  !params.size || view === "journey"
+  !params.size || view === "journey" || (!view && params.get("study") === "fin")
     ? "journey"
     : view === "sound" ||
         view === "notebook" ||

@@ -1,3 +1,4 @@
+import { OpenTracks, WhaleStudy } from "./WhaleStudy";
 import { Science } from "./Science";
 import {
   surveyNote,
@@ -259,6 +260,7 @@ function Descent({
 }
 
 function Directory({
+  station,
   guide,
   pack,
   row,
@@ -268,6 +270,7 @@ function Directory({
   pack: Release;
   row: Row;
   guide: (kind: string) => void;
+  station: () => void;
   search: boolean;
   close: () => void;
 }) {
@@ -325,6 +328,10 @@ function Directory({
     ["Ocean sounds", "Listen to recordings", "?view=sound", Headphones],
     ["Notebook", "Private investigations", "?view=notebook", NotebookPen],
   ] as const;
+  const showStation =
+    "fin whale field station migration tracks hydrophone recording".includes(
+      query.trim().toLowerCase(),
+    );
   const showGuide = "ocean encyclopedia field guide creatures".includes(
     query.trim().toLowerCase(),
   );
@@ -372,7 +379,24 @@ function Directory({
           <ChevronRight />
         </button>
       )}
-      {!results.length && !showGuide && (
+      {showStation && (
+        <button
+          type="button"
+          className="ecoEntry"
+          onClick={() => {
+            ref.current?.close();
+            station();
+          }}
+        >
+          <Headphones />
+          <span>
+            Whale field station
+            <small>Fin whale tracks and a hydrophone recording</small>
+          </span>
+          <ChevronRight />
+        </button>
+      )}
+      {!results.length && !showGuide && !showStation && (
         <p>No destinations found. Try “coral” or “atlas”.</p>
       )}
       {results.map(([title, desc, url, Icon]) => (
@@ -406,6 +430,9 @@ function Chapters({ pack }: { pack: Release }) {
     [scene, pack.revision, pack.synthetic],
   );
   const [profile, guide] = useState<string>();
+  const [station, openStation] = useState(
+    () => new URLSearchParams(location.search).get("study") === "fin",
+  );
   const [panel, show] = useState<"search" | "menu">();
   const [artError, fail] = useState(false);
   const root = useRef<HTMLElement>(null);
@@ -498,7 +525,7 @@ function Chapters({ pack }: { pack: Release }) {
             synthetic={pack.synthetic}
             revision={pack.revision}
           />
-          <Sound scene={scene} />
+          <Sound scene={scene} quiet={station} />
           <button
             type="button"
             aria-label="Search destinations"
@@ -591,7 +618,11 @@ function Chapters({ pack }: { pack: Release }) {
             shutter={shutter}
           />
         )}
-        {site && <Habitat site={site} diary={diary} shutter={shutter} />}
+        {site && (
+          <OpenTracks.Provider value={() => openStation(true)}>
+            <Habitat site={site} diary={diary} shutter={shutter} />
+          </OpenTracks.Provider>
+        )}
         {world && (
           <Planet
             expeditions={scene === "ecosystems"}
@@ -639,8 +670,20 @@ function Chapters({ pack }: { pack: Release }) {
           close={() => guide(undefined)}
         />
       )}
+      {station && (
+        <WhaleStudy
+          diary={diary}
+          close={() => {
+            openStation(false);
+            const url = new URL(location.href);
+            url.searchParams.delete("study");
+            history.replaceState(history.state, "", url);
+          }}
+        />
+      )}
       {panel && (
         <Directory
+          station={() => openStation(true)}
           guide={guide}
           pack={pack}
           row={row}

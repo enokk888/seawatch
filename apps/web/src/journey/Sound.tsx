@@ -27,7 +27,7 @@ export function useMix(read: () => Partial<WaterMix>) {
   return track;
 }
 
-export function Sound({ scene }: { scene: string }) {
+export function Sound({ scene, quiet }: { scene: string; quiet: boolean }) {
   const track = useContext(SoundContext);
   const [status, set] = useState<"off" | "starting" | "on" | "failed">("off");
   const [volume, adjust] = useState(55);
@@ -49,6 +49,9 @@ export function Sound({ scene }: { scene: string }) {
     window.setTimeout(() => void ctx.close(), 60);
     set("off");
   }
+  useEffect(() => {
+    if (quiet) stop();
+  }, [quiet]);
   useEffect(() => {
     const hide = () => {
       if (document.hidden) stop();
