@@ -1,3 +1,4 @@
+import { vega, vegaProfile } from "./voyages";
 import { profiles, stetson, firstStetson, type Profile } from "./voyages";
 import { z } from "zod";
 import { download, verifiedBytes } from "./download";
@@ -56,24 +57,35 @@ export const takes = [
   { clock: "15:30:00", offset: 105, length: 30, photos: [2, 22] },
   { clock: "15:35:00", offset: 236, length: 30, photos: [5, 24] },
 ];
-export function atlanticClips(profile: Profile, legacy = false) {
-  const expected = legacy ? takes.slice(-1) : takes;
+export const vegaTakes = [
+  { clock: "14:40:00", offset: 220, length: 30, photos: [3, 27] },
+  { clock: "16:45:00", offset: 150, length: 30, photos: [4, 28] },
+  { clock: "18:00:00", offset: 40, length: 30, photos: [4, 29] },
+];
+export function atlanticClips(profile: Profile, revision = stetson) {
+  const scarp = revision === vega;
+  const date = scarp ? "2018-11-11" : "2018-06-19";
+  const expected = scarp
+    ? vegaTakes
+    : revision === firstStetson
+      ? takes.slice(-1)
+      : takes;
   if (profile.clips.length !== expected.length)
     throw Error("Incomplete Atlantic sequence");
   return expected.map(({ clock, offset, length, photos }, index) => {
     const { i, file, preview, references } = profile.clips[index];
-    const start = Date.parse(`2018-06-19T${clock}Z`) + offset * 1000;
+    const start = Date.parse(`${date}T${clock}Z`) + offset * 1000;
     if (
       !file ||
       !references ||
       references.some((r, k) => r.second !== photos[k]) ||
-      Date.parse(profile.start) + i * 1000 !== start + 738
+      Date.parse(profile.start) + i * 1000 !== start + (scarp ? 292 : 738)
     )
       throw Error("Unreviewed Atlantic excerpt");
     const item = clip
       .extend({ samples: clip.shape.samples.element.array().length(length) })
       .parse({
-        name: `EX1806_VID_20180619T${clock.replaceAll(":", "")}Z_ROVHD_Low.mp4`,
+        name: `${scarp ? "EX1811" : "EX1806"}_VID_${date.replaceAll("-", "")}T${clock.replaceAll(":", "")}Z_ROVHD_Low.mp4`,
         file,
         preview,
         start: new Date(start).toISOString().replace(".000", ""),
@@ -87,13 +99,19 @@ export async function fetchArchive(synthetic: boolean, signal: AbortSignal) {
   const revision = synthetic ? practice : voyage;
   const params = new URLSearchParams(location.search);
   const requested = params.get("film");
-  if (!synthetic && (requested === stetson || requested === firstStetson)) {
+  if (
+    !synthetic &&
+    (requested === stetson || requested === firstStetson || requested === vega)
+  ) {
     const legacy = requested === firstStetson;
-    const [, profile] = await profiles(false, signal, legacy);
+    const profile =
+      requested === vega
+        ? await vegaProfile(signal)
+        : (await profiles(false, signal, legacy))[1];
     return {
       synthetic: false,
       license: "CC0-1.0" as const,
-      items: atlanticClips(profile, legacy),
+      items: atlanticClips(profile, requested),
       revision: requested,
     };
   }

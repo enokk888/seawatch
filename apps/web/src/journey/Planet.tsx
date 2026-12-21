@@ -49,8 +49,9 @@ import { Voyages } from "./Voyages";
 type Props = {
   expeditions: boolean;
   voyages: boolean;
+  cinema: boolean;
   blocked: boolean;
-  showFilm: (cut: number, second: number, mesa: boolean) => void;
+  showFilm: (cut: number, second: number, site: number) => void;
   pack: Release;
   row: Row;
   camera: Camera;
@@ -67,6 +68,7 @@ const separation = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 const duration = 6800;
 export function Planet({
   voyages,
+  cinema,
   blocked,
   showFilm,
   expeditions,
@@ -391,6 +393,7 @@ export function Planet({
       )}
       {voyages ? (
         <Voyages
+          cinema={cinema}
           pack={pack}
           camera={camera}
           move={move}

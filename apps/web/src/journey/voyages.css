@@ -234,3 +234,138 @@
     height: 50px;
   }
 }
+.journey .voyCard .cinemaLink {
+  color: var(--sea);
+  font-size: 13px;
+  margin-top: -10px;
+}
+.voyCard.cinemaCard {
+  width: min(43vw, 480px);
+}
+.cinIntro {
+  margin: -6px 0 12px;
+}
+.cinSite {
+  padding: 0 12px 12px;
+  margin: 10px 0;
+  border-radius: 16px;
+  border: var(--rim);
+  background: #031321a6;
+  --tint: #ffcb98;
+}
+.cinSite + .cinSite {
+  --tint: #8beada;
+}
+.cinSite[data-current="true"] {
+  border-color: var(--tint);
+}
+.journey .cinPlace,
+.cinRead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  font-size: 16px;
+}
+.cinPlace small,
+.cinRead time {
+  font:
+    12px "IBM Plex Mono",
+    monospace;
+}
+.cinFrames {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.journey .cinFrames button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0;
+  min-width: 0;
+  background: #112c3c;
+  border-radius: 9px;
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid transparent;
+}
+.cinFrames img {
+  width: 100%;
+  aspect-ratio: 16/9;
+  object-fit: cover;
+}
+.cinFrames span {
+  padding: 6px 1px;
+  font-size: 12px;
+}
+.journey .cinFrames button[aria-pressed="true"] {
+  color: var(--tint);
+  border-color: var(--tint);
+}
+.cinRead {
+  margin: 6px 0;
+}
+.cinRead b {
+  margin-right: 12px;
+  color: var(--tint);
+}
+.journey .cinWatch {
+  background: var(--tint);
+  color: #082133;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 30px;
+  font-size: 14px;
+}
+.journey .cinWatch:hover {
+  background: white;
+  color: #082133;
+}
+.cinScale {
+  height: 4px;
+  background: #1a3b4e;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.cinScale div {
+  height: 100%;
+  background: var(--tint);
+}
+.cinDiff b {
+  color: var(--sea);
+}
+@media (max-width: 950px) {
+  .cinRead time {
+    display: block;
+    font-size: 11px;
+  }
+  .cinSite {
+    padding: 0 7px 8px;
+  }
+  .cinFrames span {
+    font-size: 11px;
+    line-height: 1.2;
+  }
+  .cinPlace small {
+    font-size: 10px;
+  }
+  .journey .cinPlace {
+    font-size: 14px;
+  }
+}
+@media (max-width: 690px) and (min-height: 501px) {
+  .voyCard.cinemaCard {
+    width: 100%;
+    top: 40%;
+  }
+  .cinemaCard .cinFrames img {
+    max-height: 70px;
+  }
+}
+@media (max-height: 500px) {
+  .voyCard.cinemaCard {
+    width: 54vw;
+  }
+}

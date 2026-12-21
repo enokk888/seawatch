@@ -43,10 +43,13 @@ def bundle():
 
     footage = DIST / "footage"
     checked(voyages, "18d01eebe971e2e2824f390a2004a3c81181f6d001a9b20d6110a8512deb69ea.json")
+    baja = read(checked(voyages, "1d30935c9395346e88ddad0501cd1906eeba8e834d92cbd4d8e6f8b24c97e147.json"))
+    if len(baja["clips"]) != 3:
+        raise ValueError("Incomplete Vega Baja sequence")
     clips = profiles["dives"][1]["clips"]
     if len(clips) != 3:
         raise ValueError("Incomplete Atlantic sequence")
-    for atlantic in clips:
+    for atlantic in clips + baja["clips"]:
         checked(footage, atlantic["file"])
         checked(footage, atlantic["preview"])
         for reference in atlantic["references"]:

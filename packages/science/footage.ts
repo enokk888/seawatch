@@ -1,3 +1,4 @@
+import { vega } from "../contracts/voyages";
 import { stetson, firstStetson } from "../contracts/voyages";
 import type { Archive, Cut } from "../contracts/footage";
 import type { EvidenceNote } from "./evidence";
@@ -43,10 +44,62 @@ export const sequence = [
   },
   atlantic,
 ];
+export const scarp = {
+  credit:
+    "NOAA Office of Ocean Exploration and Research (2018). Okeanos Explorer EX1811 · Puerto Rico and U.S. Virgin Islands · Dive 11. ROVHD footage, stills and track. NOAA NCEI · CC0 1.0.",
+  limits:
+    "Camera times are approximate. Vehicle readings fall 0.292 s into each displayed UTC second. They do not measure the animal’s depth.",
+  art: "These images were recorded north of Puerto Rico. Each chapter shows a separate moment along the scarp.",
+  cruise: "https://www.ncei.noaa.gov/waf/okeanos-rov-cruises/ex1811/",
+  report:
+    "https://oer.hpc.msstate.edu/okeanos/ex1811/EX1811_DIVE11_20181111_ROVDiveSummary_Final.pdf",
+  policy: policy.replace("EX1605L1", "EX1811"),
+};
+export const scarpChapters = [
+  {
+    title: "A pale fin",
+    observe:
+      "Two white shapes stand out against a translucent fin. As the view widens, follow the outline of the fish against the sediment.",
+    context:
+      "The team observed white amphipods on fish fins. These images alone cannot identify the white shapes or establish whether they are parasites.",
+  },
+  {
+    title: "Under the ledge",
+    observe:
+      "Look for the thin arms fanning out from a small centre. The camera pulls back to reveal the dark recess below a ledge.",
+    context:
+      "The team described steep rock steps partly covered in sediment. They reported several kinds of echinoderms during the dive. The species here is uncertain.",
+  },
+  {
+    title: "A star on stone",
+    observe:
+      "Keep your eyes on the pale five-armed sea star as the camera draws back. Notice how small it becomes against the wall.",
+    context:
+      "The dive report describes several sea stars, including a six-armed specimen. The five-armed animal shown here cannot be equated with that specimen.",
+  },
+];
+const scarpDescriptions: [number, string][][] = [
+  [
+    [0, "Two small white shapes rest on a pale fin."],
+    [8, "The camera draws back over the head and fin."],
+    [17, "A long pale fish lies over fine sediment."],
+  ],
+  [
+    [0, "Slender, feathered arms extend from a small centre in the dark."],
+    [12, "The view widens to show a rough ledge."],
+    [23, "The animal recedes beneath the overhang."],
+  ],
+  [
+    [0, "A pale sea star stands out against a dark surface."],
+    [12, "A wider view reveals the surrounding rock."],
+    [22, "The sea star is a tiny point below a pale ledge."],
+  ],
+];
 export function isAtlantic(revision: string | null) {
-  return revision === stetson || revision === firstStetson;
+  return revision === stetson || revision === firstStetson || revision === vega;
 }
 export function filmChapter(revision: string, index: number) {
+  if (revision === vega) return scarpChapters[index];
   if (revision === firstStetson) return atlantic;
   return revision === stetson ? sequence[index] : chapters[index];
 }
@@ -78,9 +131,12 @@ export function filmCaptions(
   index: number,
   duration: number,
 ) {
-  const cues = isAtlantic(revision)
-    ? descriptions[revision === firstStetson ? 2 : index]
-    : [[0, filmChapter(revision, index).observe] as [number, string]];
+  const cues =
+    revision === vega
+      ? scarpDescriptions[index]
+      : isAtlantic(revision)
+        ? descriptions[revision === firstStetson ? 2 : index]
+        : [[0, filmChapter(revision, index).observe] as [number, string]];
   const time = (s: number) => new Date(s * 1000).toISOString().slice(11, 23);
   return (
     "WEBVTT\n\n" +
@@ -140,28 +196,32 @@ export function filmNote(
   const practice = data.synthetic;
   const mesa = isAtlantic(data.revision);
   const chapter = filmChapter(data.revision, index);
+  const baja = data.revision === vega,
+    source = baja ? scarp : atlantic;
   return {
     origin: practice ? "Practice" : "ROV footage",
     title: practice ? c.name : chapter.title,
     fact: practice
       ? "Synthetic vehicle telemetry. No archive footage."
       : mesa
-        ? `Deep Discoverer · Stetson Mesa South · Dive 05. ${chapter.observe}`
+        ? baja
+          ? `Deep Discoverer · Vega Baja · Dive 11. ${chapter.observe}`
+          : `Deep Discoverer · Stetson Mesa South · Dive 05. ${chapter.observe}`
         : `Deep Discoverer · Mariana back-arc · Dive 11. ${chapters[index].observe}`,
     date: `${timestamp(c, i)} UTC`,
     depth: `${depth.toFixed(1)} m`,
     method: `Vehicle altitude · ${alt === null ? "unknown" : `${alt.toFixed(1)} m`}`,
-    limit: mesa ? atlantic.limits : limits,
+    limit: mesa ? source.limits : limits,
     art: mesa
-      ? atlantic.art
+      ? source.art
       : "The East Pacific Rise illustration depicts a different site.",
     source: practice ? "Practice record" : "NOAA expedition archive",
     record: `${c.name} · source +${c.offset + i} s`,
     revision: data.revision,
     ...(!practice && {
-      credit: mesa ? atlantic.credit : credit,
-      url: mesa ? atlantic.cruise : cruise,
+      credit: mesa ? source.credit : credit,
+      url: mesa ? source.cruise : cruise,
     }),
-    route: `?release=${release}&view=journey&study=rov&film=${data.revision}&cut=${index}&second=${i}#${mesa ? "deep" : "vents"}`,
+    route: `?release=${release}&view=journey&study=rov&film=${data.revision}&cut=${index}&second=${i}#${baja ? "cinema" : mesa ? "deep" : "vents"}`,
   };
 }

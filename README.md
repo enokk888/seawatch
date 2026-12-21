@@ -58,6 +58,8 @@ An ocean atlas for investigating what lives somewhere, how we know, and what the
 
 **[Whale field station](docs/decisions/045-whale-station.md)** · Open `/?study=fin` or choose **Menu → Whale field station**. Follow four historical fin whale tags, inspect pauses between selected fixes and save a reading. Choose **Hydrophone → Listen with sound** for an independent recording off Vancouver Island.
 
+**[Atlantic cinema](docs/decisions/050-atlantic-cinema.md)** · Open `/#cinema`. Pick one scene from each NOAA expedition to compare the vehicle depths when filming began. Choose **Watch** to see a chapter, inspect the original photographs and save a moment to your journal.
+
 **[Atlantic documentary](docs/decisions/049-stetson-sequence.md)** · Open `/#deep` and choose **Atlantic film**. The Mediterranean illustration pauses for a separate Atlantic expedition. Choose **Play all** for a two-minute documentary or open any of the three NOAA excerpts. Each chapter offers two photographs. Select one to pause at its recorded second, then choose **Return to film**. Save a moment to the journal or press Escape to resume exploring.
 
 **[Expedition atlas](docs/decisions/047-expedition-atlas.md)** · Open `/#voyages` or select **Expedition atlas** on the globe. Choose a vessel and site. Play a recorded NOAA dive at 600× or move the slider by one second with the arrow keys. Select a Mariana or Stetson Mesa frame and choose **Watch** to open the corresponding clip. Thalassa opens eight dated CALADU surveys.
@@ -141,6 +143,8 @@ Run `pnpm data:footage` with curl, FFmpeg with libvpx-vp9 and ffprobe. This down
 
 Then run `pnpm data:voyages` for NOAA vehicle profiles. This reuses the Mariana archive, checks the clip readings and fetches about 195 MB from NOAA for Stetson Mesa South, including six ROV photographs and three compressed video files. It uses the same FFmpeg tools as the footage import. Use `pnpm data:voyages --offline` after the first import. The CALADU survey link uses the pilot release.
 
+Run `pnpm data:vega` for the second Atlantic dive. Allow about 195 MB of downloads and use the same curl, FFmpeg (7.1.1) and ffprobe setup. Use `pnpm data:vega --offline` to repeat the checks with cached NOAA inputs.
+
 ## Explore
 
 - **[CALADU expedition log](docs/decisions/007-expedition-log.md)** opens from the canyon filters or `/?view=expedition`. Choose a July 2021 date, zoom to its survey points and follow the atlas link for individual records. On 15 July, the two sequence cards link to Ifremer report pages. Film rights and exact synchronization remain unverified.
@@ -204,7 +208,7 @@ node tools/check-preview.mjs
 
 Extract `output/seawatch-preview.zip` and serve the extracted directory with `python3 -m http.server 4195 --bind 127.0.0.1`. Open [the local atlas](http://127.0.0.1:4195/). Keep the ZIP local. The [pilot review](docs/decisions/006-pilot.md) covers the rollback exercise and limits of automated accessibility checks.
 
-Browser tests create their own synthetic pack in data/test. Run all ten real data imports, including the vent study, Maldives map and regional studies, before building a complete preview. See [field guide provenance](docs/decisions/003-field-guides.md) for the selection rules, dates and limitations. Serve apps/web/dist from the root of a localhost or HTTPS origin for Web Crypto. Keep previous snapshot files when preserving older links. [Implementation notes](docs/decisions/001-regional-preview.md) describe scope and open pilot gates.
+Browser tests create their own synthetic pack in data/test. Run all eleven real data imports, including the vent study, Maldives map and regional studies, before building a complete preview. See [field guide provenance](docs/decisions/003-field-guides.md) for the selection rules, dates and limitations. Serve apps/web/dist from the root of a localhost or HTTPS origin for Web Crypto. Keep previous snapshot files when preserving older links. [Implementation notes](docs/decisions/001-regional-preview.md) describe scope and open pilot gates.
 
 ## First expedition
 

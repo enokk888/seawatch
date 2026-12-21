@@ -15,7 +15,7 @@ BASE = "https://oer.hpc.msstate.edu/okeanos/ex1806/"
 FILM = "42baed09559468c1b6221c9d7ff2de25dd141b7718344bba491b93b5996df087"
 
 
-def profile(rows, atlantic):
+def profile(rows, atlantic, interval=(1529411024.747950, 1529440558.637497)):
     start = None
     samples = []
     for day, clock, unix, *fields in rows:
@@ -24,8 +24,8 @@ def profile(rows, atlantic):
         )
         film.require(t.timestamp() == float(unix), "Clock mismatch")
         if atlantic:
-            # Report's in-water through out-water interval. Negative down in EX1806.
-            if not 1529411024.747950 <= t.timestamp() <= 1529440558.637497:
+            # Report's in-water through out-water interval. Negative down in EX1806 and EX1811.
+            if not interval[0] <= t.timestamp() <= interval[1]:
                 continue
             depth, alt, _, _ = fields
             d = -float(depth)

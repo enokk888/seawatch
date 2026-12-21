@@ -64,3 +64,10 @@ export async function profiles(
   if (data.synthetic !== synthetic) throw Error("Mode mismatch");
   return data.dives;
 }
+
+export const vega =
+  "1d30935c9395346e88ddad0501cd1906eeba8e834d92cbd4d8e6f8b24c97e147";
+export async function vegaProfile(signal: AbortSignal) {
+  const bytes = await verifiedBytes(`/voyages/${vega}.json`, signal);
+  return profile.parse(JSON.parse(new TextDecoder().decode(bytes)));
+}

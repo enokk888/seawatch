@@ -67,3 +67,7 @@ For each integration save a tiny synthetic success and failure fixture, one live
 ### Atlantic documentary · Stetson Mesa South
 
 [NOAA EX1806 Dive 05](https://www.ncei.noaa.gov/waf/okeanos-rov-cruises/ex1806/) · 19 June 2018. Three ROVHD excerpts and six original JPEGs. [NOAA collection metadata](https://data.noaa.gov/waf/NOAA/NESDIS/ncei/oer/iso/xml/EX1806_COLLECTION.xml) specifies CC0 1.0. Credit NOAA Office of Ocean Exploration and Research. The MP4 files have no embedded timecode. [Decision 049](decisions/049-stetson-sequence.md) documents the image comparisons, approximate vehicle timing and limits of identification.
+
+### Atlantic cinema · Vega Baja Landslide
+
+[NOAA EX1811 Dive 11](https://www.ncei.noaa.gov/waf/okeanos-rov-cruises/ex1811/) · 11 November 2018. NOAA Office of Ocean Exploration and Research, Okeanos Explorer, Puerto Rico and U.S. Virgin Islands (ROV & Mapping), NCEI. [Collection metadata](https://data.noaa.gov/waf/NOAA/NESDIS/ncei/oer/iso/xml/EX1811_COLLECTION.xml) specifies CC0 1.0. [Decision 050](decisions/050-atlantic-cinema.md) records the source archives, timing checks and limits on interpretation.

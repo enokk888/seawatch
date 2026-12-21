@@ -1,4 +1,4 @@
-import { stetson } from "../../../../packages/contracts/voyages";
+import { stetson, vega } from "../../../../packages/contracts/voyages";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -15,6 +15,7 @@ import {
 import { verifiedBytes } from "../../../../packages/contracts/download";
 import {
   atlantic,
+  scarp,
   filmCaptions,
   filmChapter,
   isAtlantic,
@@ -42,7 +43,13 @@ export function ExpeditionArchive({
   const practice = props.diary.synthetic;
   const mesa =
     !practice && isAtlantic(new URLSearchParams(location.search).get("film"));
-  const source = mesa ? atlantic : { cruise, policy, report, credit };
+  const baja =
+    !practice && new URLSearchParams(location.search).get("film") === vega;
+  const source = baja
+    ? scarp
+    : mesa
+      ? atlantic
+      : { cruise, policy, report, credit };
   useEffect(() => {
     const d = ref.current;
     d?.showModal();
@@ -71,8 +78,13 @@ export function ExpeditionArchive({
       {!practice && (
         <div className="rovSlate" aria-hidden="true">
           <span>NOAA · Expedition film</span>
-          <strong>{mesa ? "Blake Plateau" : "Southern Marianas"}</strong>
-          <span>Deep Discoverer · {mesa ? "19 June 2018" : "2 May 2016"}</span>
+          <strong>
+            {baja ? "Vega Baja" : mesa ? "Blake Plateau" : "Southern Marianas"}
+          </strong>
+          <span>
+            Deep Discoverer ·{" "}
+            {baja ? "11 November 2018" : mesa ? "19 June 2018" : "2 May 2016"}
+          </span>
         </div>
       )}
       <div className="rovBar">
@@ -91,16 +103,20 @@ export function ExpeditionArchive({
         <h2>
           {practice
             ? "Synthetic exercise"
-            : mesa
-              ? "Stetson Mesa South"
-              : "Vents of the Southern Marianas"}
+            : baja
+              ? "Vega Baja landslide scarp"
+              : mesa
+                ? "Stetson Mesa South"
+                : "Vents of the Southern Marianas"}
         </h2>
         <p>
           {practice
             ? "Practice timeline · No archive footage"
-            : mesa
-              ? "NOAA · Atlantic Ocean · ROV Deep Discoverer · Dive 05 · 19 June 2018 UTC · Silent"
-              : "NOAA · ROV Deep Discoverer · Dive 11 · 2 May 2016 UTC · Silent"}
+            : baja
+              ? "NOAA · North of Puerto Rico · ROV Deep Discoverer · Dive 11 · 11 November 2018 UTC · Silent"
+              : mesa
+                ? "NOAA · Atlantic Ocean · ROV Deep Discoverer · Dive 05 · 19 June 2018 UTC · Silent"
+                : "NOAA · ROV Deep Discoverer · Dive 11 · 2 May 2016 UTC · Silent"}
         </p>
         {data ? (
           <Screen {...props} data={data} />
@@ -121,7 +137,8 @@ export function ExpeditionArchive({
               <p>
                 The source MP4 files have no embedded timecode. For each
                 excerpt, two archived NOAA photographs matched frames within a
-                second of the filename clock. {atlantic.limits}
+                second of the filename clock.{" "}
+                {baja ? scarp.limits : atlantic.limits}
               </p>
             ) : (
               <>
@@ -197,7 +214,11 @@ export function Thumb({ file }: { file: string | null }) {
 }
 
 function clock(seconds: number) {
-  return [Math.floor(seconds / 60), seconds % 60]
+  return [
+    ...(seconds >= 3600 ? [Math.floor(seconds / 3600)] : []),
+    Math.floor(seconds / 60) % 60,
+    seconds % 60,
+  ]
     .map((v) => String(v).padStart(2, "0"))
     .join(":");
 }
@@ -265,7 +286,7 @@ function Screen({ data, ...props }: Props & { data: Archive }) {
   const [choice, choose] = useState(target);
   const [playingAll, playAll] = useState(false);
   const [run, restart] = useState(0);
-  const series = data.revision === stetson;
+  const series = data.revision === stetson || data.revision === vega;
   useEffect(() => {
     const stop = () => {
       if (document.hidden) playAll(false);
@@ -300,7 +321,9 @@ function Screen({ data, ...props }: Props & { data: Archive }) {
               playAll(true);
             }}
           >
-            {playingAll ? "Stop sequence" : "Play all · 02:00"}
+            {playingAll
+              ? "Stop sequence"
+              : `Play all · ${clock(data.items.reduce((n, item) => n + item.samples.length, 0))}`}
           </button>
           <span role="status">
             Chapter {choice.index + 1} of 3 ·{" "}
@@ -378,13 +401,20 @@ function Excerpt({
   mark: (key: string) => void;
 }) {
   const mesa = isAtlantic(data.revision);
+  const baja = data.revision === vega,
+    source = baja ? scarp : atlantic;
   const cut = data.items[index],
     chapter = filmChapter(data.revision, index);
   const duration = cut.samples.length,
     last = duration - 1;
   const references = cut.references;
-  const labels =
-    mesa && data.items.length > 1
+  const labels = baja
+    ? [
+        ["Fin detail", "Whole fish"],
+        ["Slender arms", "Rock ledge"],
+        ["Sea star", "Wider wall"],
+      ][index]
+    : mesa && data.items.length > 1
       ? [
           ["Mound crest", "Pale branches"],
           ["Golden tips", "Branch detail"],
@@ -448,9 +478,11 @@ function Excerpt({
       label: `${evidence.title} · ${evidence.date}`,
       region: data.synthetic
         ? "Practice"
-        : mesa
-          ? "Blake Plateau"
-          : "Southern Marianas",
+        : baja
+          ? "Vega Baja"
+          : mesa
+            ? "Blake Plateau"
+            : "Southern Marianas",
       evidence,
     });
     if (!diary.warning) mark(`${index}-${at}`);
@@ -605,7 +637,7 @@ function Excerpt({
           <small>{timestamp(cut, second)} UTC</small>
           <p>
             {mesa
-              ? atlantic.limits
+              ? source.limits
               : "Approximate vehicle readings. Altitude is height above the bottom."}
           </p>
           <button
@@ -636,7 +668,7 @@ function Excerpt({
           </div>
           <p className="rovLimit">
             {mesa ? (
-              atlantic.art
+              source.art
             ) : (
               <>
                 This Mariana footage comes from a different site than the

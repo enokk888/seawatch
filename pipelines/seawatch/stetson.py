@@ -115,7 +115,7 @@ SEQUENCE = [
 ]
 
 
-def pixels(path, *args):
+def pixels(path, *args, count=None):
     return subprocess.check_output(
         [
             "ffmpeg",
@@ -127,6 +127,7 @@ def pixels(path, *args):
             path,
             "-vf",
             "scale=64:36",
+            *(["-frames:v", str(count)] if count else []),
             "-pix_fmt",
             "gray",
             "-f",
@@ -159,33 +160,46 @@ def build(base, cache, out, offline, profile):
     return [excerpt(base, cache, out, offline, profile, *spec) for spec in SEQUENCE]
 
 
-def excerpt(base, cache, out, offline, profile, stamp, offset, duration, video_info, stills):
-    source_name = f"EX1806_VID_20180619T{stamp}Z_ROVHD_Low.mp4"
+def excerpt(
+    base,
+    cache,
+    out,
+    offline,
+    profile,
+    stamp,
+    offset,
+    duration,
+    video_info,
+    stills,
+    *,
+    dive=DIVE,
+    phase=738000,
+):
+    cruise, number, date = dive.split("_")
+    source_name = f"{cruise}_VID_{date}T{stamp}Z_ROVHD_Low.mp4"
 
     def member(name, info, video=False):
         key, a, b, entry, digest = info
-        url = base + "ex1806-DIVE05-" + ("videos" if video else "images") + ".zip"
+        url = base + f"{cruise.lower()}-{number}-" + ("videos" if video else "images") + ".zip"
         raw = film.fetch(f"{key}.zipentry", url, offline, entry, (a, b), cache)
         path = Path(folder) / name
-        path.write_bytes(film.extract(raw, name, digest, DIVE + ("/Compressed" if video else "")))
+        path.write_bytes(film.extract(raw, name, digest, dive + ("/Compressed" if video else "")))
         return path
 
     with tempfile.TemporaryDirectory(dir=cache) as folder:
         src = member(source_name, video_info, True)
-        start = datetime.strptime(source_name, "EX1806_VID_%Y%m%dT%H%M%SZ_ROVHD_Low.mp4").replace(
-            tzinfo=timezone.utc
-        )
+        start = datetime.strptime(
+            source_name, f"{cruise}_VID_%Y%m%dT%H%M%SZ_ROVHD_Low.mp4"
+        ).replace(tzinfo=timezone.utc)
 
         references = []
 
         def verify(timecode, clock):
             film.require(timecode is None, "Review new timecode")
-            frames = pixels(src, "-ss", str(offset), "-t", str(duration))
+            frames = pixels(src, "-ss", str(offset), "-t", str(duration), count=duration * 30)
             for stamp, info in stills:
-                still = member(f"EX1806_IMG_20180619T{stamp}Z_ROVHD.jpg", info)
-                when = datetime.strptime("20180619" + stamp, "%Y%m%d%H%M%S").replace(
-                    tzinfo=timezone.utc
-                )
+                still = member(f"{cruise}_IMG_{date}T{stamp}Z_ROVHD.jpg", info)
+                when = datetime.strptime(date + stamp, "%Y%m%d%H%M%S").replace(tzinfo=timezone.utc)
                 t = match(frames, pixels(still), (when - clock).total_seconds() - offset, duration)
                 name = info[-1] + ".jpg"
                 still.replace(out / name)
@@ -199,11 +213,11 @@ def excerpt(base, cache, out, offline, profile, stamp, offset, duration, video_i
         file = sha256(dest.read_bytes()).hexdigest() + ".webm"
         preview = film.still(dest, out)
         dest.replace(out / file)
-        # EX1806 samples fall at .738. Pair by containing UTC second.
+        # Pair each sample by containing UTC second. Check the cruise-specific phase.
         first = datetime.fromisoformat(profile["start"].replace("Z", "+00:00"))
         i = int(start.timestamp()) + offset - int(first.timestamp())
         film.require(
-            first.microsecond == 738000 and 0 <= i <= len(profile["samples"]) - duration,
+            first.microsecond == phase and 0 <= i <= len(profile["samples"]) - duration,
             "Wrong track interval",
         )
         return dict(i=i, file=file, preview=preview, references=references)

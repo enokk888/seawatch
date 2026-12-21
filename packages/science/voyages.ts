@@ -1,7 +1,9 @@
-import { takes } from "../contracts/footage";
+import { takes, vegaTakes } from "../contracts/footage";
 import type { Profile } from "../contracts/voyages";
 import {
   sequence,
+  scarp,
+  scarpChapters,
   atlantic,
   chapters,
   cruise,
@@ -36,6 +38,19 @@ export const missions = [
     bottom: "2018-06-19T13:29:37.267Z",
     ascent: "2018-06-19T20:05:13.201Z",
   },
+  {
+    name: "Vega Baja",
+    lat: 18.8,
+    lon: -66.4,
+    code: "EX1811 · Dive 11",
+    cruise: scarp.cruise,
+    policy: scarp.policy,
+    report: scarp.report,
+    story:
+      "North of Puerto Rico the team found steep rock steps and glass sponges. The track ends at 23.6 m, about 73 seconds before recovery.",
+    bottom: "2018-11-11T14:16:50.111Z",
+    ascent: "2018-11-11T18:52:41.298Z",
+  },
 ] as const;
 export type Stop = { i: number; label: string; cut?: number; length?: number };
 export function timeline(p: Profile, site: number, synthetic: boolean) {
@@ -53,8 +68,18 @@ export function timeline(p: Profile, site: number, synthetic: boolean) {
           .map(({ i }, cut) => ({
             i,
             cut,
-            label: site === 1 ? sequence[cut].title : chapters[cut].title,
-            length: site === 1 ? takes[cut].length : 30,
+            label:
+              site === 2
+                ? scarpChapters[cut].title
+                : site === 1
+                  ? sequence[cut].title
+                  : chapters[cut].title,
+            length:
+              site === 2
+                ? vegaTakes[cut].length
+                : site === 1
+                  ? takes[cut].length
+                  : 30,
           }))
           .sort((a, b) => a.i - b.i),
         { i: index(m.ascent), label: "Ascent" },

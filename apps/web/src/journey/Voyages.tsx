@@ -1,6 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { ArrowUpRight, LocateFixed, Play, Pause, Ship } from "lucide-react";
-import { profiles, type Profile } from "../../../../packages/contracts/voyages";
+import {
+  vega,
+  vegaProfile,
+  profiles,
+  type Profile,
+} from "../../../../packages/contracts/voyages";
 import { caladu } from "../../../../packages/contracts/expedition";
 import { events } from "../../../../packages/science/expedition";
 import { missions, timeline } from "../../../../packages/science/voyages";
@@ -8,21 +13,52 @@ import { frame, pin, type Camera } from "../../../../packages/science/orbit";
 import { crossing } from "../../../../packages/science/biomes";
 import type { Release } from "../notebook/capture";
 import { Thumb } from "./ExpeditionArchive";
+import { AtlanticCinema } from "./AtlanticCinema";
 import "./voyages.css";
 
 type Viewer = {
   blocked: boolean;
-  showFilm: (cut: number, second: number, mesa: boolean) => void;
+  showFilm: (cut: number, second: number, site: number) => void;
 };
 type Props = Viewer & {
+  cinema: boolean;
   pack: Release;
   camera: Camera;
   move: (p: Camera) => void;
   size: { w: number; h: number };
   ready: boolean;
 };
-export function Voyages({ pack, camera, move, size, ready, ...viewer }: Props) {
-  const [site, select] = useState(0);
+export function Voyages({
+  cinema,
+  pack,
+  camera,
+  move,
+  size,
+  ready,
+  ...viewer
+}: Props) {
+  const [compare, toggle] = useState(cinema && !pack.synthetic);
+  const [site, select] = useState(() =>
+    cinema && !pack.synthetic
+      ? new URLSearchParams(location.search).get("film") === vega
+        ? 2
+        : 1
+      : 0,
+  );
+  const [baja, loadBaja] = useState<Profile | null>();
+  const needBaja = compare || site === 2;
+  useEffect(() => {
+    if (!needBaja || pack.synthetic || baja !== undefined) return;
+    const c = new AbortController();
+    vegaProfile(c.signal)
+      .then((p) => {
+        if (!c.signal.aborted) loadBaja(p);
+      })
+      .catch(() => {
+        if (!c.signal.aborted) loadBaja(null);
+      });
+    return () => c.abort();
+  }, [needBaja, baja, pack.synthetic]);
   const [focus, center] = useState(0);
   const [attempt, retry] = useState(0);
   const [data, set] = useState<Profile[] | null>();
@@ -37,19 +73,22 @@ export function Voyages({ pack, camera, move, size, ready, ...viewer }: Props) {
     surveys[0];
   const sites = useMemo(
     () =>
-      event
-        ? [
-            ...missions,
-            {
-              name: "Lacaze-Duthiers",
-              lat: Math.round(event.centre.lat * 10) / 10,
-              lon: Math.round(event.centre.lon * 10) / 10,
-            },
-          ]
-        : [...missions],
-    [event],
+      pack.synthetic
+        ? missions.slice(0, 2)
+        : event
+          ? [
+              ...missions,
+              {
+                name: "Lacaze-Duthiers",
+                lat: Math.round(event.centre.lat * 10) / 10,
+                lon: Math.round(event.centre.lon * 10) / 10,
+              },
+            ]
+          : [...missions],
+    [event, pack.synthetic],
   );
   const target = sites[site];
+  const selected = site === 2 ? baja : data === null ? null : data?.[site];
   useEffect(() => {
     const controller = new AbortController();
     set(undefined);
@@ -80,6 +119,7 @@ export function Voyages({ pack, camera, move, size, ready, ...viewer }: Props) {
     <>
       {ready &&
         sites.map((s, k) => {
+          if (compare && k !== 1 && k !== 2) return null;
           const point = pin(f, camera, s);
           return point &&
             point.left > 0 &&
@@ -103,11 +143,19 @@ export function Voyages({ pack, camera, move, size, ready, ...viewer }: Props) {
             </button>
           ) : null;
         })}
-      <section className="voyCard" aria-label="Expedition atlas">
+      <section
+        key={String(compare)}
+        className={compare ? "voyCard cinemaCard" : "voyCard"}
+        aria-label={compare ? "Atlantic cinema" : "Expedition atlas"}
+      >
         <div className="voyRow">
           <a href="#world">← Globe</a>
           <span>
-            {pack.synthetic ? "Synthetic practice" : "Expedition atlas"}
+            {compare
+              ? "Atlantic cinema"
+              : pack.synthetic
+                ? "Synthetic practice"
+                : "Expedition atlas"}
           </span>
           <button
             type="button"
@@ -117,89 +165,124 @@ export function Voyages({ pack, camera, move, size, ready, ...viewer }: Props) {
             <LocateFixed />
           </button>
         </div>
-        <h1 tabIndex={-1}>{target.name}</h1>
-        <select
-          aria-label="Ship and destination"
-          value={site}
-          onChange={(e) => select(Number(e.target.value))}
-        >
-          {sites.map((s, k) => (
-            <option key={s.name} value={k}>
-              {k === 2 ? "Thalassa" : "Okeanos Explorer"} · {s.name}
-            </option>
-          ))}
-        </select>
-        {site === 2 ? (
-          <div>
-            <p>CALADU 2021 · {surveys.length} survey dives</p>
+        {compare ? (
+          <AtlanticCinema
+            selected={site}
+            select={(k) => {
+              select(k);
+              center(focus + 1);
+            }}
+            profile={(k) => (k === 2 ? baja : data === null ? null : data?.[1])}
+            retry={(k) => (k === 2 ? loadBaja(undefined) : retry(attempt + 1))}
+            showFilm={viewer.showFilm}
+            exit={() => toggle(false)}
+          />
+        ) : (
+          <>
+            <h1 tabIndex={-1}>{target.name}</h1>
+            {!pack.synthetic && (
+              <button
+                className="cinemaLink"
+                type="button"
+                onClick={() => {
+                  if (site !== 2) select(1);
+                  toggle(true);
+                }}
+              >
+                Compare Atlantic dives ↗
+              </button>
+            )}
             <select
-              aria-label="Survey dive"
-              value={event.id}
-              onChange={(e) => pick(e.target.value)}
+              aria-label="Ship and destination"
+              value={site}
+              onChange={(e) => select(Number(e.target.value))}
             >
-              {surveys.map((e) => (
-                <option key={e.id} value={e.id}>
-                  {e.date} · {e.dive}
+              {sites.map((s, k) => (
+                <option key={s.name} value={k}>
+                  {k === 3 ? "Thalassa" : "Okeanos Explorer"} · {s.name}
                 </option>
               ))}
             </select>
-            <h2>{event.group.length.toLocaleString("en-US")} survey records</h2>
-            <p>
-              {event.positive} detections · {event.absence} reported absences ·{" "}
-              {event.summary.review} for review
-            </p>
-            <p>
-              {event.vehicles} ·{" "}
-              {event.group.filter((r) => r.depth === null).length} records lack
-              depth. The marker shows the rounded survey centre. No timed route
-              is available.
-            </p>
-            {event.sequences.map((s) => (
-              <a
-                className="voyLink"
-                key={s.page}
-                href={`${caladu.url}#page=${s.page}`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                {s.subject} · report p. {s.page}
-                <ArrowUpRight />
-              </a>
-            ))}
-            <a
-              className="voyAction"
-              href={
-                "?view=expedition&release=" +
-                pack.revision +
-                "&event=" +
-                encodeURIComponent(event.id)
-              }
-            >
-              Explore survey log <ArrowUpRight />
-            </a>
-            <div className="voyRow">
-              <a href="https://doi.org/10.17600/18001575">Cruise</a>
-              <a href="https://doi.org/10.17882/105454">Survey source</a>
-            </div>
-          </div>
-        ) : data ? (
-          <Dive
-            key={site}
-            {...viewer}
-            site={site}
-            p={data[site]}
-            synthetic={pack.synthetic}
-          />
-        ) : data === null ? (
-          <p role="alert">
-            Profile unavailable.{" "}
-            <button type="button" onClick={() => retry(attempt + 1)}>
-              Retry profiles
-            </button>
-          </p>
-        ) : (
-          <p role="status">Verifying vehicle records…</p>
-        )}
+            {site === 3 ? (
+              <div>
+                <p>CALADU 2021 · {surveys.length} survey dives</p>
+                <select
+                  aria-label="Survey dive"
+                  value={event.id}
+                  onChange={(e) => pick(e.target.value)}
+                >
+                  {surveys.map((e) => (
+                    <option key={e.id} value={e.id}>
+                      {e.date} · {e.dive}
+                    </option>
+                  ))}
+                </select>
+                <h2>
+                  {event.group.length.toLocaleString("en-US")} survey records
+                </h2>
+                <p>
+                  {event.positive} detections · {event.absence} reported
+                  absences · {event.summary.review} for review
+                </p>
+                <p>
+                  {event.vehicles} ·{" "}
+                  {event.group.filter((r) => r.depth === null).length} records
+                  lack depth. The marker shows the rounded survey centre. No
+                  timed route is available.
+                </p>
+                {event.sequences.map((s) => (
+                  <a
+                    className="voyLink"
+                    key={s.page}
+                    href={`${caladu.url}#page=${s.page}`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {s.subject} · report p. {s.page}
+                    <ArrowUpRight />
+                  </a>
+                ))}
+                <a
+                  className="voyAction"
+                  href={
+                    "?view=expedition&release=" +
+                    pack.revision +
+                    "&event=" +
+                    encodeURIComponent(event.id)
+                  }
+                >
+                  Explore survey log <ArrowUpRight />
+                </a>
+                <div className="voyRow">
+                  <a href="https://doi.org/10.17600/18001575">Cruise</a>
+                  <a href="https://doi.org/10.17882/105454">Survey source</a>
+                </div>
+              </div>
+            ) : selected ? (
+              <Dive
+                key={site}
+                {...viewer}
+                site={site}
+                p={selected}
+                synthetic={pack.synthetic}
+              />
+            ) : selected === null ? (
+              <p role="alert">
+                Profile unavailable.{" "}
+                <button
+                  type="button"
+                  onClick={() =>
+                    site === 2 ? loadBaja(undefined) : retry(attempt + 1)
+                  }
+                >
+                  Retry profiles
+                </button>
+              </p>
+            ) : (
+              <p role="status">Verifying vehicle records…</p>
+            )}
+          </>
+        )}{" "}
       </section>
     </>
   );
@@ -325,7 +408,7 @@ function Dive({
             onClick={() => {
               if (clip === s && s.cut !== undefined) {
                 play(false);
-                showFilm(s.cut, i - s.i, site === 1);
+                showFilm(s.cut, i - s.i, site);
               } else jump(s.i);
             }}
           >

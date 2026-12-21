@@ -1,4 +1,4 @@
-import { stetson } from "../../../../packages/contracts/voyages";
+import { stetson, vega } from "../../../../packages/contracts/voyages";
 import { ExpeditionArchive } from "./ExpeditionArchive";
 import { OpenTracks, WhaleStudy } from "./WhaleStudy";
 import { Science } from "./Science";
@@ -54,6 +54,7 @@ import "./journey.css";
 
 const scenes = [
   "voyages",
+  "cinema",
   "ecosystems",
   ...biomes.map((s) => s.id),
   "life",
@@ -289,6 +290,12 @@ function Directory({
   const atlas = `?release=${pack.revision}`;
   const links = [
     [
+      "Atlantic cinema",
+      "Compare Stetson Mesa and Vega Baja expeditions",
+      "#cinema",
+      Clapperboard,
+    ],
+    [
       "Expedition atlas",
       "Research ships, ROV profiles and footage",
       "#voyages",
@@ -465,12 +472,13 @@ function Chapters({ pack }: { pack: Release }) {
   const [archive, openArchive] = useState(
     () => new URLSearchParams(location.search).get("study") === "rov",
   );
-  function showFilm(cut: number, second: number, mesa: boolean) {
+  function showFilm(cut: number, second: number, site: number) {
     const url = new URL(location.href);
     url.searchParams.set("cut", String(cut));
     url.searchParams.set("second", String(second));
     url.searchParams.set("study", "rov");
-    if (mesa) url.searchParams.set("film", stetson);
+    if (site === 2) url.searchParams.set("film", vega);
+    else if (site === 1) url.searchParams.set("film", stetson);
     else url.searchParams.delete("film");
     history.replaceState(history.state, "", url);
     openArchive(true);
@@ -529,7 +537,11 @@ function Chapters({ pack }: { pack: Release }) {
   });
   const site = biomes.find((b) => b.id === scene);
   const life = scene === "life",
-    world = scene === "voyages" || scene === "world" || scene === "ecosystems",
+    world =
+      scene === "cinema" ||
+      scene === "voyages" ||
+      scene === "world" ||
+      scene === "ecosystems",
     depth = scene === "depth" || scene === "floor";
   return (
     <main
@@ -653,7 +665,7 @@ function Chapters({ pack }: { pack: Release }) {
         )}
         {scene === "deep" && (
           <Deep
-            film={() => showFilm(0, 0, true)}
+            film={() => showFilm(0, 0, 1)}
             diary={diary}
             pack={pack}
             row={row}
@@ -681,7 +693,8 @@ function Chapters({ pack }: { pack: Release }) {
         )}
         {world && (
           <Planet
-            voyages={scene === "voyages"}
+            voyages={scene === "voyages" || scene === "cinema"}
+            cinema={scene === "cinema"}
             blocked={archive || station || !!panel}
             showFilm={showFilm}
             expeditions={scene === "ecosystems"}
@@ -696,6 +709,7 @@ function Chapters({ pack }: { pack: Release }) {
       </div>
       {!site &&
         scene !== "voyages" &&
+        scene !== "cinema" &&
         scene !== "ecosystems" &&
         scene !== "reef" &&
         scene !== "deep" && (

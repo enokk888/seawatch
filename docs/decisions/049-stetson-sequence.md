@@ -33,4 +33,4 @@ Run the README imports in order, including `pnpm data:footage` and `pnpm data:vo
 
 Run `pnpm check && pnpm build && python3 tools/preview.py && node tools/check-preview.mjs` and `pnpm test:e2e`. The packaged check plays through chapter boundaries by seeking near their ends, checks both omitted intervals and reopens new and legacy journal links. The synthetic tests exercise time reconciliation without NOAA downloads. Physical-device and scientific review remain open.
 
-Next, review a second Atlantic dive as a comparison site, retaining separate clocks and site attribution.
+See [decision 050](050-atlantic-cinema.md) for the comparison with Vega Baja.

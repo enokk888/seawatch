@@ -1,4 +1,4 @@
-import { firstStetson, stetson } from "../contracts/voyages";
+import { firstStetson, stetson, vega } from "../contracts/voyages";
 import { it, expect } from "vitest";
 import { atlanticClips, footageSchema } from "../contracts/footage";
 import { filmCaptions, skippedSeconds, filmNote } from "./footage";
@@ -94,4 +94,43 @@ it("times the final caption to the end of each recording", () => {
     "00:00:50.000 --> 00:01:00.000",
   );
   expect(filmCaptions(firstStetson, 0, 30)).toBe(filmCaptions(stetson, 2, 30));
+});
+it("ties Vega Baja to its November clock, photo seconds and vehicle phase", () => {
+  const profile = {
+    start: "2018-11-11T14:43:40.292Z",
+    samples: Array<[number, number | null]>(11850).fill([3100, null]),
+    clips: [
+      [0, 3, 27],
+      [7430, 4, 28],
+      [11820, 4, 29],
+    ].map(([i, a, b]) => ({
+      i,
+      file: cut.file,
+      preview: cut.preview,
+      references: [a, b].map((second) => ({ second, image: cut.preview })),
+    })),
+  };
+  const items = atlanticClips(profile, vega);
+  expect(skippedSeconds(items[0], items[1])).toBe(7400);
+  expect(skippedSeconds(items[1], items[2])).toBe(4360);
+  const note = filmNote(
+    { items, synthetic: false, license: "CC0-1.0", revision: vega },
+    2,
+    29,
+    "d".repeat(64),
+  );
+  expect(note.date).toBe("2018-11-11 18:01:09 UTC");
+  expect(note.record).toContain(
+    "EX1811_VID_20181111T180000Z_ROVHD_Low.mp4 · source +69 s",
+  );
+  expect(note.url).toContain("ex1811");
+  expect(note.limit).toContain("0.292");
+  expect(note.route).toContain("cut=2&second=29#cinema");
+  expect(() => atlanticClips(profile, stetson)).toThrow();
+  expect(() =>
+    atlanticClips(
+      { ...profile, start: profile.start.replace(".292", ".738") },
+      vega,
+    ),
+  ).toThrow();
 });
