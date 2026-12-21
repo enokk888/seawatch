@@ -5,7 +5,7 @@ test("journey follows a verified observation through depth, evidence and researc
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
+  await page.goto("/#life");
   await expect(page.getByText("Synthetic demo data")).toBeVisible();
   await expect(page.getByText("Illustrative scene")).toBeVisible();
   await expect(page).toHaveURL(/view=journey&release=/);
@@ -38,7 +38,7 @@ test("phone selects a gap and keeps the selected square on the atlas", async ({
     viewport: { width: 320, height: 640 },
   });
   const page = await context.newPage();
-  await page.goto("/");
+  await page.goto("/#life");
   await page.getByRole("link", { name: "Unknown" }).tap();
   await page.getByRole("button", { name: /Square 1, 0 records/ }).tap();
   await expect(page.getByText("No survey records")).toBeVisible();
@@ -53,7 +53,7 @@ test("unavailable globe keeps the journey usable and search reaches the atlas", 
   page,
 }) => {
   await page.route("**/life/latest.json", (r) => r.fulfill({ status: 503 }));
-  await page.goto("/");
+  await page.goto("/#life");
   await page.getByRole("link", { name: "Explore", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("Globe unavailable");
   await page.getByRole("link", { name: "Fly to canyon" }).click();
@@ -68,7 +68,7 @@ test("underwater camera supports keyboard discovery with reduced motion and a mi
 }) => {
   await page.route("**/life/latest.json", (r) => r.fulfill({ status: 503 }));
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
+  await page.goto("/#life");
   await page.getByRole("link", { name: "Explore in 3D" }).press("Enter");
   await expect(page.locator("h1")).toBeFocused();
   await expect(page.getByRole("alert")).toContainText("Guide unavailable");
@@ -154,7 +154,7 @@ test("deep descent offers a keyboard light, keeps the synthetic label and opens 
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
+  await page.goto("/#life");
   await page.getByRole("link", { name: "Deep descent" }).press("Enter");
   await expect(page.getByText("Synthetic demo data")).toBeVisible();
   await expect(
@@ -215,7 +215,7 @@ test("ocean sound is opt-in and follows a keyboard descent in one audio context"
       },
     });
   });
-  await page.goto("/");
+  await page.goto("/#life");
   const speaker = page.getByRole("button", { name: "Ocean sound" });
   await speaker.press("Enter");
   await expect(page.getByText(/All calls and effects/)).toBeVisible();
@@ -249,7 +249,7 @@ test("touch visitors can still dive when audio is unavailable", async ({
   await page.addInitScript(() =>
     Object.defineProperty(window, "AudioContext", { value: undefined }),
   );
-  await page.goto("/");
+  await page.goto("/#life");
   await page.getByLabel("Ocean sound").tap();
   await page.getByText("Play sound").tap();
   await expect(page.getByRole("alert")).toContainText("Sound unavailable");

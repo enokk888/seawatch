@@ -41,6 +41,7 @@ import {
 } from "lucide-react";
 import type { Row } from "../../../../packages/contracts";
 import type { Release } from "../notebook/capture";
+import { Documentary } from "./Documentary";
 import { Deep } from "./Deep";
 import { Reef } from "./Reef";
 import { Planet } from "./Planet";
@@ -53,6 +54,7 @@ import dive from "./cinematic.webp";
 import "./journey.css";
 
 const scenes = [
+  "ocean",
   "voyages",
   "coverage",
   "cinema",
@@ -69,7 +71,10 @@ const scenes = [
 ] as const;
 
 function current() {
-  return scenes.find((s) => location.hash === `#${s}`) ?? "life";
+  return (
+    scenes.find((s) => location.hash === `#${s}`) ??
+    (location.hash ? "life" : "ocean")
+  );
 }
 const dock = [
   ["world", "Explore", Layers],
@@ -317,6 +322,12 @@ function Directory({
     ],
     ["Deep descent", "Canyon walls and survey limits", "#deep", ArrowDown],
     ["Explore in 3D", "Coral, hake and squid", "#reef", Box],
+    [
+      "The living ocean",
+      "Watch the interactive documentary",
+      "#ocean",
+      Clapperboard,
+    ],
     ["Ocean globe", "Explore the world", "#world", Globe2],
     [
       "Ocean evidence",
@@ -543,7 +554,8 @@ function Chapters({ pack }: { pack: Release }) {
     timeZone: "UTC",
   });
   const site = biomes.find((b) => b.id === scene);
-  const life = scene === "life",
+  const opening = scene === "ocean",
+    life = scene === "life",
     world =
       scene === "coverage" ||
       scene === "cinema" ||
@@ -557,28 +569,30 @@ function Chapters({ pack }: { pack: Release }) {
       ref={root}
     >
       <div className="jtop">
-        <a href="#world" className="jbrand">
+        <a href="#ocean" className="jbrand">
           <Waves />
           SeaWatch
         </a>
-        <div className="crumb">
-          <a href="#world">
-            <Globe2 />
-            World
-          </a>
-          {site ? (
-            <span> / {site.region}</span>
-          ) : (
-            !world && (
-              <>
-                <ChevronRight />
-                Mediterranean
-                <ChevronRight />
-                <a href="#life">Gulf of Lion</a>
-              </>
-            )
-          )}
-        </div>
+        {!opening && (
+          <div className="crumb">
+            <a href="#world">
+              <Globe2 />
+              World
+            </a>
+            {site ? (
+              <span> / {site.region}</span>
+            ) : (
+              !world && (
+                <>
+                  <ChevronRight />
+                  Mediterranean
+                  <ChevronRight />
+                  <a href="#life">Gulf of Lion</a>
+                </>
+              )
+            )}
+          </div>
+        )}
         <div className="tools">
           <div id="scienceDock" />
           <Journal guide={guide} diary={diary} key={`journal${scene}`} />
@@ -614,6 +628,7 @@ function Chapters({ pack }: { pack: Release }) {
         </a>
       ) : null}
       <div key={scene} className="chapter">
+        {opening && <Documentary pack={pack} row={row} />}
         {(life || depth) && (
           <>
             <img
@@ -717,7 +732,8 @@ function Chapters({ pack }: { pack: Release }) {
         {scene === "evidence" && <Evidence pack={pack} anchor={row} />}
         {scene === "unknown" && <Gaps pack={pack} anchor={row} />}
       </div>
-      {!site &&
+      {!opening &&
+        !site &&
         scene !== "voyages" &&
         scene !== "cinema" &&
         scene !== "coverage" &&

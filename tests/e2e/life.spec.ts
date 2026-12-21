@@ -594,3 +594,52 @@ test("evidence globe keeps missing species data distinct from unlisted cells", a
     page.getByRole("button", { name: "Full descent" }),
   ).toBeVisible();
 });
+
+test("documentary chapters wait for playback, expose sources and return from exploration", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const start = page.getByRole("button", { name: "Watch journey" });
+  await expect(start).toBeVisible();
+  await expect(
+    page.getByRole("slider", { name: "Documentary time" }),
+  ).toHaveCount(0);
+  await expect(page.locator(".filmImage")).toHaveCSS("opacity", "1", {
+    timeout: 15000,
+  });
+  const scan = await new AxeBuilder({ page }).analyze();
+  expect(scan.violations.map((v) => v.id)).toEqual([]);
+  await start.press("Enter");
+  const clock = page.getByRole("slider", { name: "Documentary time" });
+  await expect.poll(() => clock.inputValue()).not.toBe("0");
+  await page.getByLabel("Pause documentary").press("Enter");
+  await page.getByLabel("Chapter 04 Coral").press("Enter");
+  await expect(clock).toHaveValue("34.5");
+  await page.getByRole("button", { name: "Science behind this scene" }).click();
+  await expect(page.locator(".proofTag")).toHaveText("Practice");
+  await page.keyboard.press("Escape");
+  await page.getByRole("link", { name: "Explore here" }).click();
+  await expect(page).toHaveURL(/#deep$/);
+  await page.goBack();
+  await expect(clock).toHaveValue("34.5");
+  await expect(page.getByLabel("Resume documentary")).toBeVisible();
+  await clock.press("End");
+  await expect(
+    page.getByRole("heading", { name: "Lights in the abyss" }),
+  ).toBeVisible();
+  await page.getByLabel("Replay documentary").click();
+  await expect(page.getByRole("heading", { name: "One ocean" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(start).toBeFocused();
+});
+test("the opening can skip a missing Earth without substituting a demo map", async ({
+  page,
+}) => {
+  await page.route("**/life/latest.json", (r) => r.fulfill({ status: 503 }));
+  await page.goto("/");
+  await expect(page.getByRole("alert")).toContainText("Scene unavailable");
+  await page.getByLabel("Chapter 03 Descent").click();
+  await expect(page.locator(".filmImage")).toHaveCSS("opacity", "1");
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});

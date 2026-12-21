@@ -213,10 +213,34 @@ function specimen(kind: Station["kind"], index: number) {
   if (kind === "gap") return group;
   // Continue the perch back into the cliff and down into the shadow.
   const rand = randomStream(885 + index);
+  // Fractured strata extend into the canyon wall beneath each outcrop.
+  const rock = new T.IcosahedronGeometry(1, 3);
+  const position = rock.getAttribute("position");
+  const shades: number[] = [];
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i),
+      y = position.getY(i),
+      z = position.getZ(i);
+    const seam = Math.sin(17 * y + 2 * x + Math.sin(z * 4));
+    const r =
+      1 +
+      0.09 * seam +
+      0.115 * Math.sin(6 * x + 4 * z) * Math.cos(5 * y) +
+      0.06 * Math.sin(17 * z + 9 * x);
+    position.setXYZ(i, x * r, Math.sign(y) * Math.abs(y) ** 0.76 * r, z * r);
+    const l = 0.67 + 0.17 * seam + 0.16 * Math.cos(23 * z + 6 * x);
+    shades.push(l, l, l);
+  }
+  rock.setAttribute("color", new T.Float32BufferAttribute(shades, 3));
+  rock.computeVertexNormals();
   const ledge = batch(
     group,
-    new T.IcosahedronGeometry(1, 1),
-    new T.MeshStandardMaterial({ roughness: 0.9, flatShading: true }),
+    rock,
+    new T.MeshStandardMaterial({
+      roughness: 0.94,
+      flatShading: true,
+      vertexColors: true,
+    }),
   );
   const side = index % 2 ? -1 : 1;
   for (let i = 0; i < 42; i++) {
@@ -255,6 +279,20 @@ function specimen(kind: Station["kind"], index: number) {
     1.52,
     new T.Color(0x5b5352),
   );
+  for (let i = 0; i < 34; i++) {
+    const k = i / 34;
+    ledge.add(
+      new T.Vector3(
+        side * (k * 5.8 + 0.65 + rand()),
+        -1.75 - k * 3.1 - rand() * 0.52,
+        -1.47 - rand() * 1.8,
+      ),
+      2.3 + rand(),
+      0.55 + rand(),
+      1.7,
+      new T.Color(0x384653),
+    );
+  }
   ledge.finish();
   if (kind === "cups") {
     const polyps = new T.Group();
@@ -386,6 +424,7 @@ export function deepScene(canvas: HTMLCanvasElement, stops: Station[]) {
     y: number,
     t: number,
     wide: boolean,
+    cinematic = false,
   ) {
     const width = canvas.clientWidth,
       height = canvas.clientHeight;
@@ -404,7 +443,12 @@ export function deepScene(canvas: HTMLCanvasElement, stops: Station[]) {
     const span = 18 * Math.tan((camera.fov * Math.PI) / 360);
     const cy = -position * stride;
     const fade = position / Math.max(1, stops.length - 1);
-    camera.position.set(0.11 * Math.sin(t * 0.43), cy, 9);
+    camera.position.set(
+      0.11 * Math.sin(t * 0.43),
+      cy,
+      cinematic ? 9.6 - 1.6 * Math.sin(t * 0.15) : 9,
+    );
+    if (cinematic) camera.lookAt((((x - 0.5) * span * w) / h) * 0.32, cy, 0);
     time.value = t;
     ratio.value = w / h;
     beam.value.set(x * 2 - 1, 1 - y * 2);

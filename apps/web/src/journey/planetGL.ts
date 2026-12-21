@@ -24,6 +24,19 @@ float noise(vec2 p){
  v+=dot(v,v.yzx+33.33);
  return fract((v.x+v.y)*v.z);
 }
+#ifdef CINEMA
+float valueAt(vec2 p){
+ vec2 a=floor(p), b=fract(p); b=b*b*(3.-2.*b);
+ return mix(mix(noise(a),noise(a+vec2(1,0)),b.x),mix(noise(a+vec2(0,1)),noise(a+vec2(1)),b.x),b.y);
+}
+float weather(vec2 p){
+ mat2 spin=mat2(1.69,1.22,-1.22,1.69);
+ p+=vec2(valueAt(p*.56),valueAt(p*.63+7.))*2.1;
+ float f=0., a=.47;
+ for(int k=0;k<6;k++){f+=a*valueAt(p);p=spin*p+vec2(7.7,2.1);a*=.54;}
+ return smoothstep(.49,.78,f);
+}
+#endif
 vec3 layer(vec3 base,sampler2D tex,vec2 uv,float amount){
  vec2 edge=min(uv,1.-uv);
  return mix(base,texture(tex,uv).rgb,amount*smoothstep(0.,.1,min(edge.x,edge.y)));
@@ -32,6 +45,9 @@ void main(){
  vec2 p=(gl_FragCoord.xy-centre)/radius;
  float r=length(p);
  vec2 light=vec2(.52,.855);
+ #ifdef CINEMA
+ light=vec2(-.712,.702);
+ #endif
  float dawn=length(p-light);
  if(r>1.){
    float stars=noise(floor(gl_FragCoord.xy/1.6));
@@ -40,6 +56,10 @@ void main(){
    space+=vec3(.04,.31,.52)*exp(-17.*(r-1.));
    space+=vec3(.44,.85,1.)*exp(-190.*(r-1.));
    space+=vec3(1.,.52,.23)*(.35*exp(-6.*dawn)+2.*exp(-48.*dawn));
+   #ifdef CINEMA
+   space+=vec3(.09,.31,.52)*exp(-6.*dawn);
+   space+=vec3(1.,.79,.54)*exp(-25.*dawn);
+   #endif
    color=vec4(space,1.);return;
  }
  float z=sqrt(max(0.,1.-dot(p,p)));
@@ -72,6 +92,24 @@ void main(){
  base+=vec3(.96,.57,.31)*(.27*exp(-6.*dawn)+1.4*exp(-48.*dawn));
  base=layer(base,canyon,(ll-vec2(3.,42.8))/vec2(1.,-.6),smoothstep(6.6,8.5,zoom));
  vec2 uv=vec2(.5+ll.x/360.,.5+ll.y/180.);
+ #ifdef CINEMA
+ vec3 solar=normalize(vec3(light,.31));
+ float incidence=dot(normal,solar);
+ float day=smoothstep(-.16,.52,incidence);
+ vec2 angles=radians(ll);
+ vec2 belt=vec2(angles.x*5.8,angles.y*10.);
+ vec2 polar=vec2(sin(angles.x),cos(angles.x))*cos(angles.y)*9.;
+ float cloud=weather(mix(belt,polar,smoothstep(56.,84.,abs(ll.y))))*(1.-smoothstep(68.,87.,abs(ll.y)));
+ vec3 ground=mix(vec3(.35,.38,.27)*(.5+rgb.g),vec3(.015,.12,.23)+vec3(.03,.34,.46)*pow(rgb.g,1.5),ocean);
+ ground+=vec3(.73,.83,.88)*smoothstep(.76,1.,min(rgb.r,rgb.b));
+ vec3 globe=mix(ground,vec3(.86,.95,1.),cloud*.92);
+ globe*=vec3(.03,.064,.125)+vec3(1.04,1.,.93)*day*(.53+.68*max(0.,incidence));
+ globe+=vec3(.28,.65,.95)*pow(1.-z,2.)*(.22+.83*day);
+ globe+=vec3(.67,.89,1.)*pow(1.-z,7.)*(.12+day);
+ globe+=vec3(1.,.82,.58)*exp(-8.*dawn)+vec3(.07,.22,.38)*exp(-3.*dawn);
+ globe+=vec3(.96,.91,.72)*pow(max(0.,dot(normal,normalize(solar+vec3(0,0,1)))),56.)*.48*ocean*(1.-cloud);
+ base=mix(globe,base,smoothstep(.72,1.75,zoom));
+ #endif
  if(showMethods){
    // First sample is 30.5 native cells from the southwest corner.
    float m=texture(methods,uv-vec2(.5/86400.,.5/43200.)).r*255.;
@@ -86,7 +124,7 @@ void main(){
  color=vec4(base,1.);
 }`;
 
-export function renderer(canvas: HTMLCanvasElement) {
+export function renderer(canvas: HTMLCanvasElement, cinematic = false) {
   const gl = canvas.getContext("webgl2", { alpha: false, antialias: false });
   if (!gl || gl.getParameter(gl.MAX_TEXTURE_SIZE) < 2880)
     throw Error("GPU unavailable");
@@ -94,7 +132,12 @@ export function renderer(canvas: HTMLCanvasElement) {
   if (!program) throw Error("No program");
   for (const [type, source] of [
     [gl.VERTEX_SHADER, vertex],
-    [gl.FRAGMENT_SHADER, fragment],
+    [
+      gl.FRAGMENT_SHADER,
+      cinematic
+        ? fragment.replace("#version 300 es", "#version 300 es\n#define CINEMA")
+        : fragment,
+    ],
   ] as const) {
     const shader = gl.createShader(type);
     if (!shader) throw Error("No shader");

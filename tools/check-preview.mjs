@@ -60,6 +60,19 @@ try {
   await switchTo(current.revision);
   const pinned = page.url();
   await page.goto(base);
+  const cut=page.locator(".oceanCut");
+  await expect(cut).toContainText("The living");
+  await expect(cut.locator(".filmImage")).toHaveCSS("opacity","1",{timeout:15000});
+  for(const name of ["Reef","Descent","Coral","Vents","Abyss"]){
+    await cut.getByRole("button",{name:new RegExp("Chapter 0. "+name)}).tap();
+    await expect(cut).not.toContainText("Loading scene",{timeout:15000});
+    await expect(cut.locator(".filmImage")).toHaveCSS("opacity","1");
+    await expect(cut.getByRole("alert")).toHaveCount(0);
+    if(name==="Coral")await expect(cut).toContainText("258 m");
+  }
+  await expect(cut.getByText("Explore here")).toHaveAttribute("href","#abyss");
+  console.log("Verified documentary Earth, reef, descent, coral, vents and abyss");
+  await page.goto(base + "#life");
   await expect(page.getByText("Madrepora oculata")).toBeVisible();
   await expect(page.locator(".jpin")).toContainText("258 m");
   await expect
