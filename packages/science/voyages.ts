@@ -52,7 +52,44 @@ export const missions = [
     ascent: "2018-11-11T18:52:41.298Z",
   },
 ] as const;
-export type Stop = { i: number; label: string; cut?: number; length?: number };
+// EX1605L1 Dive 11 report pp. 3–4. Field IDs and reported depths are
+// independent of the vehicle track and of the earlier ROVHD excerpts.
+const collections = [
+  {
+    id: "D2_DIVE11_SPEC01GEO",
+    label: "Hydrothermal sulfide",
+    utc: "2016-05-02T03:20:43.000Z",
+    depth: 3286.9,
+  },
+  {
+    id: "D2_DIVE11_SPEC02BIO",
+    label: "Isididae sp.",
+    utc: "2016-05-02T04:14:01.000Z",
+    depth: 3292.6,
+  },
+] as const;
+
+export const pairs = [
+  { name: "Stetson Mesa + Vega Baja", sites: [1, 2] },
+  { name: "Mariana vents + Vega Baja", sites: [0, 2] },
+  { name: "Mariana vents + Stetson Mesa", sites: [0, 1] },
+] as const;
+
+export function compareDepths(a: number, b: number) {
+  const difference = Math.round(a * 10) - Math.round(b * 10);
+  return {
+    deeper: difference === 0 ? null : difference > 0 ? 0 : 1,
+    metres: Math.abs(difference) / 10,
+  } as const;
+}
+
+export type Stop = {
+  collection?: (typeof collections)[number];
+  i: number;
+  label: string;
+  cut?: number;
+  length?: number;
+};
 export function timeline(p: Profile, site: number, synthetic: boolean) {
   const m = missions[site];
   const index = (utc: string) =>
@@ -82,6 +119,13 @@ export function timeline(p: Profile, site: number, synthetic: boolean) {
                   : 30,
           }))
           .sort((a, b) => a.i - b.i),
+        ...(site === 0
+          ? collections.map((collection) => ({
+              i: index(collection.utc),
+              label: collection.label,
+              collection,
+            }))
+          : []),
         { i: index(m.ascent), label: "Ascent" },
       ];
   const end = p.samples.length - 1;

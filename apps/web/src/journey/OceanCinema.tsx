@@ -1,11 +1,21 @@
 import { useState } from "react";
 import { Play, Activity } from "lucide-react";
 import type { Profile } from "../../../../packages/contracts/voyages";
-import { sequence, scarpChapters } from "../../../../packages/science/footage";
-import { missions } from "../../../../packages/science/voyages";
+import {
+  sequence,
+  scarpChapters,
+  chapters as vents,
+} from "../../../../packages/science/footage";
+import {
+  missions,
+  pairs,
+  compareDepths,
+} from "../../../../packages/science/voyages";
 import { Thumb } from "./ExpeditionArchive";
 
 type Props = {
+  pair: number;
+  changePair: (n: number) => void;
   selected: number;
   select: (site: number) => void;
   profile: (site: number) => Profile | null | undefined;
@@ -13,7 +23,9 @@ type Props = {
   showFilm: (cut: number, second: number, site: number) => void;
   exit: () => void;
 };
-export function AtlanticCinema({
+export function OceanCinema({
+  pair,
+  changePair,
   selected,
   select,
   profile,
@@ -21,24 +33,38 @@ export function AtlanticCinema({
   showFilm,
   exit,
 }: Props) {
-  const [picks, pick] = useState<Record<number, number>>({ 1: 0, 2: 0 });
+  const [picks, pick] = useState<Record<number, number>>({ 0: 0, 1: 0, 2: 0 });
   const depth = (k: number) => {
     const p = profile(k);
     return p?.samples[p.clips[picks[k]].i][0];
   };
-  const a = depth(1),
-    b = depth(2);
+  const sites = pairs[pair].sites;
+  const a = depth(sites[0]),
+    b = depth(sites[1]);
+  const diff = a === undefined || b === undefined ? null : compareDepths(a, b);
   return (
     <>
-      <h1 tabIndex={-1}>Two Atlantic dives</h1>
+      <h1 tabIndex={-1}>
+        {pair === 0 ? "Two Atlantic dives" : "Pacific meets Atlantic"}
+      </h1>
+      <select
+        aria-label="Compare expeditions"
+        value={pair}
+        onChange={(e) => changePair(Number(e.target.value))}
+      >
+        {pairs.map((choice, j) => (
+          <option key={choice.name} value={j}>
+            {choice.name}
+          </option>
+        ))}
+      </select>
       <p className="cinIntro">
-        Choose a chapter from each dive to compare the vehicle depths at the
-        start of each clip.
+        Pick a scene from each dive to compare starting vehicle depths.
       </p>
-      {[1, 2].map((k) => {
+      {sites.map((k) => {
         const p = profile(k),
           m = missions[k],
-          chapters = k === 1 ? sequence : scarpChapters;
+          chapters = k === 0 ? vents : k === 1 ? sequence : scarpChapters;
         const i = picks[k],
           c = p?.clips[i];
         return (
@@ -55,7 +81,13 @@ export function AtlanticCinema({
               onClick={() => select(k)}
             >
               {m.name}
-              <small>{k === 1 ? "19 Jun" : "11 Nov"} 2018</small>
+              <small>
+                {k === 0
+                  ? "02 May 2016"
+                  : k === 1
+                    ? "19 Jun 2018"
+                    : "11 Nov 2018"}
+              </small>
             </button>
             {p && c ? (
               <>
@@ -116,10 +148,40 @@ export function AtlanticCinema({
           </section>
         );
       })}
-      {a !== undefined && b !== undefined && (
+      {diff && (
         <p className="cinDiff" aria-live="polite">
-          The vehicle was <b>{(b - a).toFixed(1)} m deeper</b> at Vega Baja.
+          {diff.deeper === null ? (
+            "Both clips start at the same vehicle depth."
+          ) : (
+            <>
+              The vehicle was <b>{diff.metres.toFixed(1)} m deeper</b> at{" "}
+              {missions[sites[diff.deeper]].name}.
+            </>
+          )}
         </p>
+      )}
+      {pair !== 0 && (
+        <details className="ventStory">
+          <summary>What lived along the chimney?</summary>
+          <p>
+            Near the hot flow, the dive team saw shrimp and worms. Lower down,
+            they found anemones and squat lobsters. These observations describe
+            the dive as a whole.
+          </p>
+          <a href={missions[0].report} target="_blank" rel="noreferrer">
+            NOAA dive report ↗
+          </a>
+          <button
+            type="button"
+            className="voyAction"
+            onClick={() => {
+              select(0);
+              exit();
+            }}
+          >
+            Find two later samples on the profile
+          </button>
+        </details>
       )}
       <small>
         NOAA · Deep Discoverer · Approximate timing. Previews show second 16.

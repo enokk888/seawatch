@@ -243,7 +243,7 @@
   width: min(43vw, 480px);
 }
 .cinIntro {
-  margin: -6px 0 12px;
+  margin: 8px 0;
 }
 .cinSite {
   padding: 0 12px 12px;
@@ -368,4 +368,24 @@
   .voyCard.cinemaCard {
     width: 54vw;
   }
+}
+
+.voySample,
+.ventStory {
+  margin: 10px 0;
+  padding: 12px;
+  background: #0c303e;
+  border-radius: 12px;
+}
+.voySample small {
+  display: block;
+  margin-top: 4px;
+}
+.ventStory summary {
+  cursor: pointer;
+  color: var(--sea);
+}
+.ventStory p,
+.voySample p {
+  margin: 8px 0;
 }

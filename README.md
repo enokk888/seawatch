@@ -58,6 +58,8 @@ An ocean atlas for investigating what lives somewhere, how we know, and what the
 
 **[Whale field station](docs/decisions/045-whale-station.md)** · Open `/?study=fin` or choose **Menu → Whale field station**. Follow four historical fin whale tags, inspect pauses between selected fixes and save a reading. Choose **Hydrophone → Listen with sound** for an independent recording off Vancouver Island.
 
+**[Ocean cinema](docs/decisions/051-pacific.md)** · Open `/?view=journey&pair=pacific#cinema`. Compare Mariana vents with Vega Baja or Stetson Mesa South. Try **Slender spires** and **Under the ledge**, then expand **What lived along the chimney?** to follow two collections made later in the dive. Tap a sample marker to compare the report with the vehicle track.
+
 **[Atlantic cinema](docs/decisions/050-atlantic-cinema.md)** · Open `/#cinema`. Pick one scene from each NOAA expedition to compare the vehicle depths when filming began. Choose **Watch** to see a chapter, inspect the original photographs and save a moment to your journal.
 
 **[Atlantic documentary](docs/decisions/049-stetson-sequence.md)** · Open `/#deep` and choose **Atlantic film**. The Mediterranean illustration pauses for a separate Atlantic expedition. Choose **Play all** for a two-minute documentary or open any of the three NOAA excerpts. Each chapter offers two photographs. Select one to pause at its recorded second, then choose **Return to film**. Save a moment to the journal or press Escape to resume exploring.

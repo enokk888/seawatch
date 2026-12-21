@@ -8,12 +8,16 @@ import {
 } from "../../../../packages/contracts/voyages";
 import { caladu } from "../../../../packages/contracts/expedition";
 import { events } from "../../../../packages/science/expedition";
-import { missions, timeline } from "../../../../packages/science/voyages";
+import {
+  missions,
+  pairs,
+  timeline,
+} from "../../../../packages/science/voyages";
 import { frame, pin, type Camera } from "../../../../packages/science/orbit";
 import { crossing } from "../../../../packages/science/biomes";
 import type { Release } from "../notebook/capture";
 import { Thumb } from "./ExpeditionArchive";
-import { AtlanticCinema } from "./AtlanticCinema";
+import { OceanCinema } from "./OceanCinema";
 import "./voyages.css";
 
 type Viewer = {
@@ -38,15 +42,21 @@ export function Voyages({
   ...viewer
 }: Props) {
   const [compare, toggle] = useState(cinema && !pack.synthetic);
+  const [pair, setPair] = useState(() =>
+    cinema && new URLSearchParams(location.search).get("pair") === "pacific"
+      ? 1
+      : 0,
+  );
+  const sitesInView: readonly number[] = pairs[pair].sites;
   const [site, select] = useState(() =>
     cinema && !pack.synthetic
       ? new URLSearchParams(location.search).get("film") === vega
         ? 2
-        : 1
+        : sitesInView[0]
       : 0,
   );
   const [baja, loadBaja] = useState<Profile | null>();
-  const needBaja = compare || site === 2;
+  const needBaja = (compare && sitesInView.includes(2)) || site === 2;
   useEffect(() => {
     if (!needBaja || pack.synthetic || baja !== undefined) return;
     const c = new AbortController();
@@ -119,7 +129,7 @@ export function Voyages({
     <>
       {ready &&
         sites.map((s, k) => {
-          if (compare && k !== 1 && k !== 2) return null;
+          if (compare && !sitesInView.includes(k)) return null;
           const point = pin(f, camera, s);
           return point &&
             point.left > 0 &&
@@ -146,13 +156,13 @@ export function Voyages({
       <section
         key={String(compare)}
         className={compare ? "voyCard cinemaCard" : "voyCard"}
-        aria-label={compare ? "Atlantic cinema" : "Expedition atlas"}
+        aria-label={compare ? "Ocean cinema" : "Expedition atlas"}
       >
         <div className="voyRow">
           <a href="#world">← Globe</a>
           <span>
             {compare
-              ? "Atlantic cinema"
+              ? "Ocean cinema"
               : pack.synthetic
                 ? "Synthetic practice"
                 : "Expedition atlas"}
@@ -166,13 +176,19 @@ export function Voyages({
           </button>
         </div>
         {compare ? (
-          <AtlanticCinema
+          <OceanCinema
+            pair={pair}
+            changePair={(n) => {
+              setPair(n);
+              select(pairs[n].sites[0]);
+              center(focus + 1);
+            }}
             selected={site}
             select={(k) => {
               select(k);
               center(focus + 1);
             }}
-            profile={(k) => (k === 2 ? baja : data === null ? null : data?.[1])}
+            profile={(k) => (k === 2 ? baja : data === null ? null : data?.[k])}
             retry={(k) => (k === 2 ? loadBaja(undefined) : retry(attempt + 1))}
             showFilm={viewer.showFilm}
             exit={() => toggle(false)}
@@ -185,11 +201,15 @@ export function Voyages({
                 className="cinemaLink"
                 type="button"
                 onClick={() => {
-                  if (site !== 2) select(1);
+                  if (site === 3) {
+                    setPair(0);
+                    select(1);
+                  } else if (!sitesInView.includes(site))
+                    setPair(site === 0 ? 1 : 0);
                   toggle(true);
                 }}
               >
-                Compare Atlantic dives ↗
+                Compare ocean dives ↗
               </button>
             )}
             <select
@@ -308,6 +328,7 @@ function Dive({
     .toISOString()
     .replace("T", " ")
     .replace(/(\.000)?Z$/, " UTC");
+  const collection = stops.find((s) => s.i === i)?.collection;
   const clip = stops.find(
     (s) => s.cut !== undefined && i >= s.i && i < s.i + (s.length ?? 0),
   );
@@ -368,7 +389,13 @@ function Dive({
               cx={x(s.i)}
               cy={y(s.i)}
               r="4"
-              fill={s.cut === undefined ? "white" : "#ffbd72"}
+              fill={
+                s.collection
+                  ? "#8beada"
+                  : s.cut === undefined
+                    ? "white"
+                    : "#ffbd72"
+              }
             />
           ))}
           <path d={`M${x(i)} 0v100`} stroke="white" strokeDasharray="3 3" />
@@ -420,6 +447,20 @@ function Dive({
           </button>
         ))}
       </div>
+      {collection && (
+        <aside className="voySample" aria-live="polite">
+          <b>Sample depth · {collection.depth.toFixed(1)} m</b>
+          <small>{collection.id}</small>
+          <p>
+            NOAA field identification · {collection.label}. The report lists the
+            sample separately from the vehicle reading above. Collection took
+            place after all three clips.
+          </p>
+          <a href={`${mission.report}#page=3`} target="_blank" rel="noreferrer">
+            Samples in the dive report ↗
+          </a>
+        </aside>
+      )}
       <p>
         Playback pauses at each marker. Depth follows the vehicle. Altitude is
         the distance above the seabed.

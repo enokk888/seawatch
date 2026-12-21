@@ -290,9 +290,9 @@ function Directory({
   const atlas = `?release=${pack.revision}`;
   const links = [
     [
-      "Atlantic cinema",
-      "Compare Stetson Mesa and Vega Baja expeditions",
-      "#cinema",
+      "Ocean cinema",
+      "Compare Mariana vents, Stetson Mesa and Vega Baja",
+      `${atlas}&view=journey&pair=pacific#cinema`,
       Clapperboard,
     ],
     [

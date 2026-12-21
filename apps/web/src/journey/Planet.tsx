@@ -393,6 +393,7 @@ export function Planet({
       )}
       {voyages ? (
         <Voyages
+          key={String(cinema)}
           cinema={cinema}
           pack={pack}
           camera={camera}

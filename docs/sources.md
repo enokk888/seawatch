@@ -71,3 +71,7 @@ For each integration save a tiny synthetic success and failure fixture, one live
 ### Atlantic cinema · Vega Baja Landslide
 
 [NOAA EX1811 Dive 11](https://www.ncei.noaa.gov/waf/okeanos-rov-cruises/ex1811/) · 11 November 2018. NOAA Office of Ocean Exploration and Research, Okeanos Explorer, Puerto Rico and U.S. Virgin Islands (ROV & Mapping), NCEI. [Collection metadata](https://data.noaa.gov/waf/NOAA/NESDIS/ncei/oer/iso/xml/EX1811_COLLECTION.xml) specifies CC0 1.0. [Decision 050](decisions/050-atlantic-cinema.md) records the source archives, timing checks and limits on interpretation.
+
+### Mariana collections · EX1605L1 Dive 11
+
+[NOAA report, pages 3–4](https://oer.hpc.msstate.edu/okeanos/ex1605l1/EX1605l1_Dive11_Summary_20160501_FINAL.pdf#page=3) · 2 May 2016 UTC. Two field identifications, collection times and sample depths transcribed under the expedition archive credit above. [Decision 051](decisions/051-pacific.md) compares them with the independent vehicle readings and documents the preliminary Daikoku screen.
