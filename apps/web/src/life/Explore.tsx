@@ -862,7 +862,7 @@ function Guide({
                       </div>
                     </>
                   ) : layer === "Origins" ? (
-                    "Black · measured inputs (TID 10–17 and 44). Other areas may be inferred or mixed."
+                    "Black includes direct measurements (TID 10–17) and grids combining measured and derived depths (44)."
                   ) : region ? (
                     <>
                       <b>{species?.name || "Observed marine life"}</b>

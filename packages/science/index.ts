@@ -81,7 +81,7 @@ export const descriptions: Record<number, string> = {
   16: "Optical measurement",
   17: "Combined direct methods",
   40: "Gravity-guided estimate",
-  44: "Sounding-constrained grid",
+  44: "Measured and derived grid",
 };
 export function safeCsv(value: unknown) {
   const s = String(value ?? "");

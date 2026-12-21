@@ -311,6 +311,9 @@ export function Gaps({ pack, anchor }: Props) {
       <div>
         <div className="overline">Gulf of Lion · Survey coverage</div>
         <h1 tabIndex={-1}>What’s missing?</h1>
+        <a href="#coverage">
+          Explore global evidence <ArrowUpRight />
+        </a>
         <p>
           Each square spans 500 metres. Select one to count records from the
           canyon survey. A dash means no records here in this release. Coral

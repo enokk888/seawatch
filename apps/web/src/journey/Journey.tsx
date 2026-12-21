@@ -54,6 +54,7 @@ import "./journey.css";
 
 const scenes = [
   "voyages",
+  "coverage",
   "cinema",
   "ecosystems",
   ...biomes.map((s) => s.id),
@@ -317,6 +318,12 @@ function Directory({
     ["Deep descent", "Canyon walls and survey limits", "#deep", ArrowDown],
     ["Explore in 3D", "Coral, hake and squid", "#reef", Box],
     ["Ocean globe", "Explore the world", "#world", Globe2],
+    [
+      "Ocean evidence",
+      "Species records, seabed sources and gaps",
+      "#coverage",
+      CircleDashed,
+    ],
     ["Survey gaps", "What remains unknown?", "#unknown", CircleDashed],
     ["Research atlas", "Observations, filters and sources", atlas, MapIcon],
     [
@@ -538,6 +545,7 @@ function Chapters({ pack }: { pack: Release }) {
   const site = biomes.find((b) => b.id === scene);
   const life = scene === "life",
     world =
+      scene === "coverage" ||
       scene === "cinema" ||
       scene === "voyages" ||
       scene === "world" ||
@@ -693,6 +701,8 @@ function Chapters({ pack }: { pack: Release }) {
         )}
         {world && (
           <Planet
+            key={String(scene === "coverage")}
+            coverage={scene === "coverage"}
             voyages={scene === "voyages" || scene === "cinema"}
             cinema={scene === "cinema"}
             blocked={archive || station || !!panel}
@@ -710,6 +720,7 @@ function Chapters({ pack }: { pack: Release }) {
       {!site &&
         scene !== "voyages" &&
         scene !== "cinema" &&
+        scene !== "coverage" &&
         scene !== "ecosystems" &&
         scene !== "reef" &&
         scene !== "deep" && (

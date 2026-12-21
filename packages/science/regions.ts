@@ -104,7 +104,7 @@ export function regionNote(
     title: "North Pacific seafloor",
     origin: p.synthetic ? "Practice" : "Grid estimate",
     depth: `${-elevation[i]} m`,
-    fact: `GEBCO places the seabed at ${-elevation[i]} m below sea level here. ${tid[i] === 44 ? "Bathymetric soundings constrain this grid value." : "Satellite gravity guides this interpolated grid value."}`,
+    fact: `GEBCO places the seabed at ${-elevation[i]} m below sea level here. ${tid[i] === 44 ? "This grid combines measured and derived depths. Satellite gravity guides interpolation between soundings." : "Satellite gravity guides this interpolated grid value."}`,
     method: `GEBCO 2026 · 15 arc seconds · TID ${tid[i]}`,
     record: p.synthetic ? `Practice cell ${i}` : locationAt(n, i),
     limit:

@@ -110,6 +110,20 @@ test.beforeEach(async ({ page }) => {
   const grid = Buffer.alloc(1440 * 720 * 3);
   grid.writeInt16LE(-4567, 2 * 1439);
   grid[1440 * 720 * 2 + 1439] = 11;
+  const grids = store(
+    gzipSync(
+      JSON.stringify({
+        135209: {
+          raw: "1".repeat(64),
+          cells: [
+            [107, 91, 7],
+            [0, 30, 2],
+          ],
+        },
+      }),
+    ),
+    "bin",
+  );
   const world = {
     grid: store(gzipSync(grid), "bin"),
     places: store(
@@ -126,6 +140,7 @@ test.beforeEach(async ({ page }) => {
       JSON.stringify({
         version: 1,
         synthetic: true,
+        grids,
         world,
         images,
         regions: {
@@ -551,4 +566,31 @@ test.describe("touch planet", () => {
     await page.getByRole("button", { name: "Resume flight" }).tap();
     await expect(page.getByLabel("Illustrative depth in metres")).toBeVisible();
   });
+});
+
+test("evidence globe keeps missing species data distinct from unlisted cells", async ({
+  page,
+}) => {
+  await page.goto("/#coverage");
+  const card = page.getByRole("region", { name: "Ocean evidence" });
+  await expect(card).toContainText("Synthetic practice", { timeout: 15000 });
+  await expect(card).toContainText("7 records");
+  await expect(card).toContainText("Land · TID 0");
+  await page.getByLabel(/^Earth. Drag/).press("ArrowRight");
+  await expect(card).toContainText("No records");
+  await card.getByRole("button", { name: "Find records" }).press("Enter");
+  await expect(card.locator(".covCount")).toContainText("7 records");
+  await card.getByLabel("Species on the globe").selectOption("109921");
+  await expect(card.getByRole("alert")).toContainText(
+    "Species grid unavailable",
+  );
+  await expect(card.locator(".covCount")).toHaveCount(0);
+  await expect(card).toContainText("Land · TID 0");
+  await card.getByLabel("Species on the globe").selectOption("135209");
+  await card.getByLabel(/Seabed sources/).uncheck();
+  await expect(card.locator(".covKey")).toHaveCount(0);
+  await card.getByRole("link", { name: /Globe/ }).click();
+  await expect(
+    page.getByRole("button", { name: "Full descent" }),
+  ).toBeVisible();
 });

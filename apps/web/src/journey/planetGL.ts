@@ -16,6 +16,8 @@ precision highp float;
 uniform vec2 centre,origin;
 uniform float radius,zoom;
 uniform sampler2D earth,basin,gulf,canyon;
+uniform highp sampler2D methods,records;
+uniform bool showMethods,showRecords;
 out vec4 color;
 float noise(vec2 p){
  vec3 v=fract(p.xyx*vec3(.1031,.1030,.0973));
@@ -69,6 +71,18 @@ void main(){
  base+=atmosphere*vec3(.12,.57,.95);
  base+=vec3(.96,.57,.31)*(.27*exp(-6.*dawn)+1.4*exp(-48.*dawn));
  base=layer(base,canyon,(ll-vec2(3.,42.8))/vec2(1.,-.6),smoothstep(6.6,8.5,zoom));
+ vec2 uv=vec2(.5+ll.x/360.,.5+ll.y/180.);
+ if(showMethods){
+   // First sample is 30.5 native cells from the southwest corner.
+   float m=texture(methods,uv-vec2(.5/86400.,.5/43200.)).r*255.;
+   vec3 tint=m<1.5 ? vec3(.16,.91,.79) : m<2.5 ? vec3(.29,.44,.88) : vec3(.70,.51,.78);
+   float lum=dot(base,vec3(.21,.72,.07));
+   base=m<.5 ? mix(base,vec3(lum),.76)*.68 : mix(base,tint*(.48+.38*sun+.52*lum),.84);
+ }
+ if(showRecords && texture(records,uv).r>.5){
+   vec2 edge=abs(fract(uv*vec2(256.,128.))-.5);
+   base=mix(vec3(1.,.79,.31),vec3(1.,.93,.74),smoothstep(.42,.49,max(edge.x,edge.y)));
+ }
  color=vec4(base,1.);
 }`;
 
@@ -99,6 +113,8 @@ export function renderer(canvas: HTMLCanvasElement) {
     origin: uniform("origin"),
     radius: uniform("radius"),
     zoom: uniform("zoom"),
+    showMethods: uniform("showMethods"),
+    showRecords: uniform("showRecords"),
   };
   const textures: WebGLTexture[] = [];
   function upload(name: string, source: TexImageSource) {
@@ -118,6 +134,37 @@ export function renderer(canvas: HTMLCanvasElement) {
     textures.push(tex);
     if (gl.getError() !== gl.NO_ERROR) throw Error("Texture upload");
   }
+  function mask(name: string, unit: number, width: number, height: number) {
+    const tex = gl?.createTexture();
+    if (!gl || !tex) throw Error("No mask texture");
+    textures.push(tex);
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.uniform1i(uniform(name), unit);
+    let last: Uint8Array | undefined;
+    return (pixels: Uint8Array | undefined) => {
+      if (!pixels || pixels === last) return;
+      gl.activeTexture(gl.TEXTURE0 + unit);
+      gl.texImage2D(
+        gl.TEXTURE_2D,
+        0,
+        gl.R8,
+        width,
+        height,
+        0,
+        gl.RED,
+        gl.UNSIGNED_BYTE,
+        pixels,
+      );
+      if (gl.getError() !== gl.NO_ERROR)
+        throw Error("Coverage texture unavailable");
+      last = pixels;
+    };
+  }
+  let methods: ReturnType<typeof mask>, records: ReturnType<typeof mask>;
   return {
     async load(images: Manifest["images"], pack: Pack, signal: AbortSignal) {
       if (!images.basin || !images.gulf) throw Error("No approach imagery");
@@ -145,6 +192,7 @@ export function renderer(canvas: HTMLCanvasElement) {
       f: ReturnType<typeof frame>,
       camera: Camera,
       moving: boolean,
+      layers?: { methods?: Uint8Array; records?: Uint8Array },
     ) {
       const dpi = Math.min(
         devicePixelRatio,
@@ -162,6 +210,16 @@ export function renderer(canvas: HTMLCanvasElement) {
       gl.uniform2f(u.origin, camera.lon, camera.lat);
       gl.uniform1f(u.radius, f.radius * dpi);
       gl.uniform1f(u.zoom, camera.zoom);
+      if (layers?.methods) {
+        methods ??= mask("methods", 4, 1440, 720);
+        methods(layers.methods);
+      }
+      if (layers?.records) {
+        records ??= mask("records", 5, 256, 128);
+        records(layers.records);
+      }
+      gl.uniform1i(u.showMethods, layers?.methods ? 1 : 0);
+      gl.uniform1i(u.showRecords, layers?.records ? 1 : 0);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     },
     dispose() {

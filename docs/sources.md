@@ -75,3 +75,7 @@ For each integration save a tiny synthetic success and failure fixture, one live
 ### Mariana collections · EX1605L1 Dive 11
 
 [NOAA report, pages 3–4](https://oer.hpc.msstate.edu/okeanos/ex1605l1/EX1605l1_Dive11_Summary_20160501_FINAL.pdf#page=3) · 2 May 2016 UTC. Two field identifications, collection times and sample depths transcribed under the expedition archive credit above. [Decision 051](decisions/051-pacific.md) compares them with the independent vehicle readings and documents the preliminary Daikoku screen.
+
+### Ocean evidence globe
+
+[Decision 052](decisions/052-ocean-evidence.md) combines the seven [reviewed OBIS queries](decisions/028-encyclopedia.md) with the [numeric overview](decisions/010-world.md). Use the [GEBCO 2026 definitions](https://www.gebco.net/data-products-gridded-bathymetry-data/gebco2026-grid) for the corresponding TID codes, particularly code 44. Each layer retains its own scale and meaning.

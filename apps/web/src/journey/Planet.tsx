@@ -1,5 +1,6 @@
 import { biomes, crossing } from "../../../../packages/science/biomes";
 import {
+  Layers,
   Fish,
   TreePine,
   Snowflake,
@@ -44,9 +45,11 @@ import { Globe } from "../life/Globe";
 import { renderer } from "./planetGL";
 import { bedDepth } from "./Seafloor";
 import "./planet.css";
+import { Coverage, evidenceStart, type Masks } from "./Coverage";
 import { Voyages } from "./Voyages";
 
 type Props = {
+  coverage: boolean;
   expeditions: boolean;
   voyages: boolean;
   cinema: boolean;
@@ -67,6 +70,7 @@ type Point = { x: number; y: number };
 const separation = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 const duration = 6800;
 export function Planet({
+  coverage,
   voyages,
   cinema,
   blocked,
@@ -117,6 +121,11 @@ export function Planet({
   const [dragging, drag] = useState(false);
   const fingers = useRef(new Map<number, Point>());
   const tap = useRef<Point | null>(null);
+  useEffect(() => {
+    if (coverage && camera === orbit) move(evidenceStart);
+  }, [coverage, camera, move]);
+  const [layers, paint] = useState<Masks>();
+  const [failed, fail] = useState(false);
   const [selected, choose] = useState(false);
   const { w, h } = size;
   const view = trip ? flight(trip.start, row, trip.progress) : camera;
@@ -219,9 +228,22 @@ export function Planet({
   }, [trip]);
   const moving = flying || dragging || !!trip?.playing;
   useEffect(() => {
-    if (ready && w && h)
-      engine.current?.draw(w, h, frame(w, h, view.zoom), view, moving);
-  }, [ready, w, h, view, moving]);
+    if (ready && w && h) {
+      try {
+        engine.current?.draw(
+          w,
+          h,
+          frame(w, h, view.zoom),
+          view,
+          moving,
+          failed ? undefined : layers,
+        );
+      } catch (error) {
+        if (!layers || failed) throw error;
+        fail(true);
+      }
+    }
+  }, [ready, w, h, view, moving, layers, failed]);
   useEffect(() => {
     const el = ref.current;
     if (!el || !ready || trip || expeditions) return;
@@ -258,7 +280,7 @@ export function Planet({
   function reset() {
     stop();
     choose(false);
-    move(orbit);
+    move(coverage ? evidenceStart : orbit);
   }
   function pan(dx: number, dy: number) {
     const unit = 180 / Math.PI / f.radius;
@@ -391,7 +413,28 @@ export function Planet({
           )}
         </div>
       )}
-      {voyages ? (
+      {coverage ? (
+        <>
+          {ready && (
+            <span className="coverageAim" style={{ left: f.x, top: f.y }} />
+          )}
+          {meta && (ready || basic) && (
+            <Coverage
+              camera={camera}
+              move={move}
+              paint={paint}
+              meta={meta.meta}
+              revision={meta.revision}
+              failed={failed || basic}
+            />
+          )}
+          {status === "failed" && (
+            <a className="coverageExit" href="#world">
+              ← Globe
+            </a>
+          )}
+        </>
+      ) : voyages ? (
         <Voyages
           key={String(cinema)}
           cinema={cinema}
@@ -441,6 +484,13 @@ export function Planet({
           {!expeditions && ready && !trip && (
             <>
               <div className="orbitTools">
+                <a
+                  href="#coverage"
+                  aria-label="Explore global evidence"
+                  title="Ocean evidence"
+                >
+                  <Layers />
+                </a>
                 <button
                   type="button"
                   aria-label="Zoom in"

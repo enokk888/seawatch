@@ -6,6 +6,8 @@ An ocean atlas for investigating what lives somewhere, how we know, and what the
 
 **First visit** · Open the [ocean journey](docs/decisions/016-ocean-journey.md). Choose **Explore** to rotate the globe, **Life** for the coral story, **Depth** for an illustrated descent or **Unknown** for local survey gaps. **View evidence** follows the selected dive. Search destinations or open the menu for the rest of the atlas.
 
+**[Ocean evidence](docs/decisions/052-ocean-evidence.md)** · Open `/#coverage` or choose **Ocean evidence** in the menu. Gold cells show where OBIS returned records for the selected species. Switch off **Life records** to see how GEBCO obtained the underlying elevations. Try **Find a gap**, then return with **Compare with**. An empty cell says nothing conclusive about exploration or species absence. **Canyon gaps** opens the separate 500 m survey.
+
 **[Space to seafloor](docs/decisions/017-orbit.md)** · Open `/#world` and choose **Full descent** to follow the Gulf of Lion survey from orbit to the mapped canyon floor. Use **Fly to canyon** for the shorter journey. Drag to rotate Earth, pinch or scroll to zoom, and tap to centre a location. **Inspect terrain** opens the numeric world viewer at the centre. The detailed flight requires WebGL 2 and a Life pack with both approach maps.
 
 **[Underwater encounters](docs/decisions/018-encounters.md)** · Choose **Explore in 3D** from Life or the end of the descent, or open `/#reef`. Drag to turn, pinch or scroll to zoom, and tap the scene to reveal a detail. Switch between coral, hake and squid and choose **View record** for each source. These are illustrated views of separate Gulf of Lion observations. The two swimming animals require the regional Life pack. Record links work without WebGL 2.

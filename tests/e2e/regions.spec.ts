@@ -68,8 +68,8 @@ test("grid maps north up and preserves the source type with the overlay hidden",
     .click();
   const lab = page.getByRole("dialog", { name: "Seafloor map" });
   const map = lab.locator(".plainCells");
-  await expect(lab).toContainText("Sounding constrained");
-  await lab.getByRole("button", { name: /Soundings/ }).click();
+  await expect(lab).toContainText("Measured and derived");
+  await lab.getByRole("button", { name: /TID 44 ·/ }).click();
   await map.press("ArrowLeft");
   await expect(lab).toContainText("Gravity prediction");
   await map.press("ArrowUp");

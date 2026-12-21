@@ -161,7 +161,7 @@ function Study({ data: p, site, diary }: Props & { data: Regions }) {
           ? "Compare individual survey transects. These counts cover giant kelp over 1 m tall. A single kelp can have many stipes, the stalks that support its blades."
           : ice
             ? "Each bar estimates the fraction of one 25 km cell covered by ice. Choose a month to follow the seasonal changes."
-            : "Explore the depth grid around 13° N, 141° W. Amber cells show where soundings constrain the grid. Select a cell to inspect its depth."}
+            : "Explore the depth grid around 13° N, 141° W. Amber cells combine measured and derived depths. Select a cell to inspect its depth."}
       </p>
       <div className="regionChart">
         <small>{scale}</small>
@@ -242,7 +242,7 @@ function Study({ data: p, site, diary }: Props & { data: Regions }) {
             ) : (
               <>
                 {p.abyss.tid[i] === 44
-                  ? "Sounding constrained"
+                  ? "Measured and derived"
                   : "Gravity prediction"}
                 <br />
                 {p.synthetic ? "Practice" : locationAt(p.abyss.n, i)}
@@ -257,7 +257,7 @@ function Study({ data: p, site, diary }: Props & { data: Regions }) {
             ? "Two dates for one survey"
             : ice
               ? "Reading the estimate"
-              : "Where soundings help"}
+              : "How the grid was made"}
         </h3>
         <p>{note.fact}</p>
         {ice && (
@@ -437,7 +437,7 @@ function Plain({
       <button
         className="plainCells"
         type="button"
-        aria-label="Depth cells. Use arrows to explore or Enter for the next sounding."
+        aria-label="Depth cells. Use arrows to explore or Enter for the next TID 44 cell."
         onClick={(e) => {
           if (!e.detail) {
             next();
@@ -477,7 +477,7 @@ function Plain({
       </div>
       <div className="regionStep">
         <button
-          aria-label={`Soundings · ${tid.filter((v) => v === 44).length} of ${tid.length} cells`}
+          aria-label={`TID 44 · ${tid.filter((v) => v === 44).length} of ${tid.length} cells`}
           aria-pressed={mask}
           type="button"
           onClick={() => highlight(!mask)}
@@ -485,7 +485,7 @@ function Plain({
           ● {tid.filter((v) => v === 44).length} of {tid.length} cells
         </button>
         <button type="button" onClick={next}>
-          Next sounding <ChevronRight />
+          Next TID 44 cell <ChevronRight />
         </button>
       </div>
     </>
