@@ -12,7 +12,7 @@ import { Encyclopedia } from "./Encyclopedia";
 import { Journal } from "./Journal";
 import { Diary } from "./diary";
 import { Photography } from "./Photography";
-import type { Shutter } from "./album";
+import type { Photo, Shutter } from "./album";
 import { Sound, SoundContext, SoundTrack, useMix } from "./Sound";
 import { flushSync } from "react-dom";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -41,7 +41,7 @@ import {
 } from "lucide-react";
 import type { Row } from "../../../../packages/contracts";
 import type { Release } from "../notebook/capture";
-import { Documentary } from "./Documentary";
+import { Documentary, stamp } from "./Documentary";
 import { Deep } from "./Deep";
 import { Reef } from "./Reef";
 import { Planet } from "./Planet";
@@ -482,6 +482,8 @@ function Chapters({ pack }: { pack: Release }) {
   const shutter = useRef<Shutter["current"]>(null);
   const [center, move] = useState(orbit);
   const [scene, go] = useState(current);
+  const [bookmark, remember] = useState<number>();
+  const journal = useRef<(photo: Photo) => boolean>(null);
   const diary = useMemo(
     () => new Diary(pack.revision, pack.synthetic),
     [scene, pack.revision, pack.synthetic],
@@ -569,10 +571,23 @@ function Chapters({ pack }: { pack: Release }) {
       ref={root}
     >
       <div className="jtop">
-        <a href="#ocean" className="jbrand">
-          <Waves />
-          SeaWatch
-        </a>
+        {!opening && bookmark !== undefined ? (
+          <a
+            href="#ocean"
+            className="filmReturn"
+            aria-label={`Return to film at ${stamp(bookmark)}`}
+            title="Return to film"
+          >
+            <Clapperboard />
+            <span>Return to film</span>
+            <time>{stamp(bookmark)}</time>
+          </a>
+        ) : (
+          <a href="#ocean" className="jbrand">
+            <Waves />
+            SeaWatch
+          </a>
+        )}
         {!opening && (
           <div className="crumb">
             <a href="#world">
@@ -595,8 +610,14 @@ function Chapters({ pack }: { pack: Release }) {
         )}
         <div className="tools">
           <div id="scienceDock" />
-          <Journal guide={guide} diary={diary} key={`journal${scene}`} />
+          <Journal
+            ref={journal}
+            guide={guide}
+            diary={diary}
+            key={`journal${scene}`}
+          />
           <Photography
+            openChapter={(photo) => journal.current?.(photo) ?? false}
             chapter={diary.id}
             key={scene}
             shutter={shutter}
@@ -628,7 +649,14 @@ function Chapters({ pack }: { pack: Release }) {
         </a>
       ) : null}
       <div key={scene} className="chapter">
-        {opening && <Documentary pack={pack} row={row} />}
+        {opening && (
+          <Documentary
+            bookmark={bookmark}
+            remember={remember}
+            pack={pack}
+            row={row}
+          />
+        )}
         {(life || depth) && (
           <>
             <img

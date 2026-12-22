@@ -2,6 +2,7 @@ import { SavedNote } from "./Science";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   Aperture,
+  BookOpen,
   Camera,
   Images,
   Heart,
@@ -44,7 +45,7 @@ const when = (date: number) =>
     hour: "2-digit",
     minute: "2-digit",
   });
-const title = (p: Draft | Photo) =>
+export const photoTitle = (p: Draft | Photo) =>
   p.moment ? moments[p.moment].name : (p.subject ?? p.scene);
 export function Print({ photo }: { photo: Photo }) {
   const ref = useRef<HTMLImageElement>(null);
@@ -53,7 +54,9 @@ export function Print({ photo }: { photo: Photo }) {
     if (ref.current) ref.current.src = url;
     return () => URL.revokeObjectURL(url);
   }, [photo.image]);
-  return <img ref={ref} alt={photo.caption || title(photo)} loading="lazy" />;
+  return (
+    <img ref={ref} alt={photo.caption || photoTitle(photo)} loading="lazy" />
+  );
 }
 function download(image: Blob, date: number) {
   const link = document.createElement("a");
@@ -64,12 +67,14 @@ function download(image: Blob, date: number) {
 }
 
 export function Photography({
+  openChapter,
   chapter,
   shutter,
   enabled,
   synthetic,
   revision,
 }: {
+  openChapter: (photo: Photo) => boolean;
   chapter: string;
   shutter: Shutter;
   enabled: boolean;
@@ -372,7 +377,7 @@ export function Photography({
               <div className="photoKicker">
                 {draft ? "Frame your photo" : "Expedition album"}
               </div>
-              <h2>{title(subject)}</h2>
+              <h2>{photoTitle(subject)}</h2>
               {subject.moment && (
                 <div className="photoMoment">
                   <Sparkles />
@@ -397,6 +402,23 @@ export function Photography({
                 {area?.height ?? selected?.height}
               </p>
               <SavedNote note={subject.evidence} />
+              {selected?.chapter && (
+                <button
+                  type="button"
+                  className="photoChapter"
+                  disabled={busy || confirm}
+                  aria-haspopup="dialog"
+                  onClick={() => {
+                    if (!openChapter(selected))
+                      warn(
+                        "This dive chapter is unavailable in this browser. Your photo is still in the album.",
+                      );
+                    else warn("");
+                  }}
+                >
+                  <BookOpen /> Open dive chapter <ChevronRight />
+                </button>
+              )}
               {draft && (
                 <>
                   <div className="photoRatios">
@@ -639,7 +661,7 @@ export function Photography({
                     <span>
                       {p.star && <Heart fill="currentColor" />}
                       {p.moment && <Sparkles />}
-                      {p.caption || title(p)}
+                      {p.caption || photoTitle(p)}
                     </span>
                     <small>{when(p.date)}</small>
                   </button>

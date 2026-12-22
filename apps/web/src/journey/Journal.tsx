@@ -1,7 +1,14 @@
 import { SavedNote } from "./Science";
-import { useRef, useState } from "react";
+import {
+  type Ref,
+  useLayoutEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from "react";
 import {
   BookOpen,
+  Expand,
   Clapperboard,
   ChevronLeft,
   ChevronRight,
@@ -15,7 +22,7 @@ import {
 } from "lucide-react";
 import { type Chapter, type Diary, heading, summary } from "./diary";
 import { album, type Photo } from "./album";
-import { Print } from "./Photography";
+import { Print, photoTitle } from "./Photography";
 import hero from "./cinematic.webp";
 import "./journal.css";
 
@@ -173,10 +180,101 @@ async function download(page: HTMLElement, c: Chapter, photos: Photo[]) {
   setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 }
 
+function belongs(photo: Photo, chapter: Chapter) {
+  return (
+    photo.chapter === chapter.id &&
+    photo.synthetic === chapter.synthetic &&
+    photo.revision === chapter.revision
+  );
+}
+
+function ChapterViewer({
+  shots,
+  initial,
+  close,
+}: {
+  shots: Photo[];
+  initial: number;
+  close: () => void;
+}) {
+  const [position, move] = useState(initial);
+  const photo = shots[position];
+  const dialog = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    dialog.current?.showModal();
+  }, []);
+  function step(delta: number) {
+    move((i) => (i + delta + shots.length) % shots.length);
+    dialog.current?.scrollTo(0, 0);
+  }
+  return (
+    <dialog
+      className="chapterViewer"
+      aria-label="Chapter photos"
+      ref={dialog}
+      onClose={close}
+      onKeyDown={(event) => {
+        if (event.altKey || event.metaKey || event.ctrlKey) return;
+        if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+          event.preventDefault();
+          step(event.key === "ArrowLeft" ? -1 : 1);
+        }
+      }}
+    >
+      <header>
+        <button type="button" onClick={() => dialog.current?.close()}>
+          <ChevronLeft />
+          Back to journal
+        </button>
+        {shots.length > 1 && (
+          <>
+            <button
+              type="button"
+              aria-label="Previous chapter photo"
+              onClick={() => step(-1)}
+            >
+              <ChevronLeft />
+            </button>
+            <span>
+              {position + 1} / {shots.length}
+            </span>
+            <button
+              type="button"
+              aria-label="Next chapter photo"
+              onClick={() => step(1)}
+            >
+              <ChevronRight />
+            </button>
+          </>
+        )}
+      </header>
+      <div key={photo.id} aria-live="polite">
+        <Print photo={photo} />
+        <section>
+          <small>
+            {photo.synthetic ? "Synthetic demo" : "Illustrative scene"} ·{" "}
+            {photo.scene} · {photo.light} · {stamp(photo.date)}
+          </small>
+          <h2>{photo.caption || photoTitle(photo)}</h2>
+          {photo.moment && (
+            <p>
+              {photo.preview ? "Moment preview" : "Spontaneous moment"}
+              {photo.caption && <> · {photoTitle(photo)}</>}
+            </p>
+          )}
+          <SavedNote note={photo.evidence} />
+        </section>
+      </div>
+    </dialog>
+  );
+}
+
 export function Journal({
+  ref,
   diary,
   guide,
 }: {
+  ref: Ref<(photo: Photo) => boolean>;
   diary: Diary;
   guide: (kind: string) => void;
 }) {
@@ -190,7 +288,9 @@ export function Journal({
   const [confirm, ask] = useState(false);
   const [editing, edit] = useState(false);
   const c = book[index];
-  const shots = photos.filter((p) => p.chapter === c?.id);
+  const [view, inspect] = useState<number>();
+  const [fromAlbum, returning] = useState(false);
+  const shots = c ? photos.filter((p) => belongs(p, c)) : [];
   const cover = shots.find((p) => p.star) ?? shots[0];
   function turn(i: number) {
     select(i);
@@ -198,15 +298,20 @@ export function Journal({
     edit(false);
     if (dialog.current) dialog.current.scrollTop = 0;
   }
-  async function open() {
+  useImperativeHandle(ref, () => (photo) => open(photo));
+  function open(photo?: Photo) {
     const chapters = diary.read();
-    setBook(chapters);
-    turn(
-      Math.max(
-        0,
-        chapters.findIndex((item) => item.id === diary.id),
-      ),
+    const target = chapters.findIndex((item) =>
+      photo ? belongs(photo, item) : item.id === diary.id,
     );
+    if (photo && target < 0) return false;
+    returning(!!photo);
+    setBook(chapters);
+    turn(Math.max(0, target));
+    void loadPhotos();
+    return true;
+  }
+  async function loadPhotos() {
     setPhotos([]);
     warn("");
     busy(true);
@@ -232,7 +337,7 @@ export function Journal({
         title="Expedition journal"
         aria-label="Expedition journal"
         aria-haspopup="dialog"
-        onClick={open}
+        onClick={() => open()}
       >
         <BookOpen />
       </button>
@@ -243,6 +348,7 @@ export function Journal({
         onClose={() => {
           setPhotos([]);
           setBook([]);
+          inspect(undefined);
         }}
         onCancel={(e) => {
           if (confirm) {
@@ -252,8 +358,20 @@ export function Journal({
         }}
       >
         <header>
-          <BookOpen />
-          Expedition journal
+          {fromAlbum ? (
+            <button
+              type="button"
+              className="backToPhoto"
+              onClick={() => dialog.current?.close()}
+            >
+              <ChevronLeft />
+              Back to photo
+            </button>
+          ) : (
+            <>
+              <BookOpen /> Expedition journal
+            </>
+          )}
           <button
             type="button"
             aria-label="Ocean encyclopedia"
@@ -377,11 +495,19 @@ export function Journal({
                   </div>
                   {shots.length > 0 && (
                     <div className="logShots">
-                      {shots.map((p) => (
+                      {shots.map((p, i) => (
                         <figure key={p.id}>
-                          <Print photo={p} />
+                          <button
+                            type="button"
+                            aria-label={`Open photo ${i + 1} · ${p.caption || photoTitle(p)}`}
+                            aria-haspopup="dialog"
+                            onClick={() => inspect(i)}
+                          >
+                            <Print photo={p} />
+                            <Expand />
+                          </button>
                           <figcaption>
-                            {p.caption || p.subject || p.scene}
+                            {p.caption || photoTitle(p)}
                             {p.moment &&
                               (p.preview ? " · Preview" : " · Spontaneous")}
                             <SavedNote note={p.evidence} />
@@ -473,6 +599,13 @@ export function Journal({
           </>
         )}
       </dialog>
+      {view !== undefined && shots[view] && (
+        <ChapterViewer
+          shots={shots}
+          initial={view}
+          close={() => inspect(undefined)}
+        />
+      )}
     </>
   );
 }

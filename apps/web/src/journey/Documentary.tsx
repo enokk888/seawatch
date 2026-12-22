@@ -193,11 +193,16 @@ function SetPiece({
   return <canvas role="img" aria-label={shots[index].title} ref={ref} />;
 }
 
-function stamp(n: number) {
+export function stamp(n: number) {
   return `${Math.floor(n / 60)}:${String(Math.floor(n % 60)).padStart(2, "0")}`;
 }
-export function Documentary({ pack, row }: Props) {
-  const saved = history.state?.documentarySecond;
+export function Documentary({
+  pack,
+  row,
+  bookmark,
+  remember,
+}: Props & { bookmark?: number; remember: (second?: number) => void }) {
+  const saved = history.state?.documentarySecond ?? bookmark;
   const resume = typeof saved === "number" && saved >= 0 && saved <= duration;
   const [time, seek] = useState(resume ? saved : 0),
     [running, play] = useState(false),
@@ -232,6 +237,7 @@ export function Documentary({ pack, row }: Props) {
     } else play(!running);
   }
   function exit() {
+    remember();
     history.replaceState({ ...history.state, documentarySecond: null }, "");
     jump(0);
     start(false);
@@ -423,6 +429,7 @@ export function Documentary({ pack, row }: Props) {
                   event.altKey
                 )
                   return;
+                remember(time);
                 history.replaceState(
                   { ...history.state, documentarySecond: time },
                   "",

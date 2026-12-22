@@ -914,3 +914,63 @@ test("science stays with a lagoon frame on a phone and reopens offline", async (
   );
   await page.close();
 });
+
+test("album returns to the exact dive, with its photos and evidence, without losing edits", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 320, height: 680 });
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await page.goto("/#reef");
+  await button("Look closer").click();
+  for (const name of ["Morning", "Sunset"]) {
+    await button("Take photo").click();
+    await page.getByLabel("Photo caption").fill(name);
+    await button("Save to album").click();
+    await expect(page.locator(".photoRoom")).toBeHidden();
+  }
+  await button("Expedition journal").click();
+  await page.getByLabel("Dive notes").fill("First reef dive");
+  await page.keyboard.press("Escape");
+  await page.goto("/#deep");
+  await expect(page.locator(".deepStory h1")).toHaveText("Practice coral", {
+    timeout: 15000,
+  });
+  await button("Expedition album").click();
+  await page
+    .locator(".photoShelf button")
+    .filter({ hasText: "Morning" })
+    .click();
+  await page.getByLabel("Photo caption").fill("Unfinished edit");
+  await button("Open dive chapter").press("Enter");
+  await expect(page.getByLabel("Dive notes")).toHaveValue("First reef dive");
+  const thumb = page.getByRole("button", { name: /Open photo .*Morning/ });
+  await thumb.press("Enter");
+  const viewer = page.getByRole("dialog", { name: "Chapter photos" });
+  await expect(viewer.locator("h2")).toHaveText("Morning");
+  await expect(viewer).toContainText("Synthetic demo");
+  await viewer.locator(".savedScience > summary").click();
+  await expect(viewer.locator(".savedScience p").first()).toBeVisible();
+  await page.keyboard.press("ArrowRight");
+  await expect(viewer.locator("h2")).toHaveText("Sunset");
+  await button("Previous chapter photo").click();
+  await expect(viewer.locator("h2")).toHaveText("Morning");
+  expect(await viewer.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(
+    0,
+  );
+  await page.keyboard.press("Escape");
+  await expect(thumb).toBeFocused();
+  await button("Back to photo").click();
+  await expect(button("Open dive chapter")).toBeFocused();
+  await expect(page.getByLabel("Photo caption")).toHaveValue("Unfinished edit");
+  await button("Open dive chapter").click();
+  await button("Delete chapter").click();
+  await button("Delete").click();
+  await page.keyboard.press("Escape");
+  await button("Open dive chapter").click();
+  await expect(page.getByRole("alert")).toContainText("chapter is unavailable");
+  await expect(page.locator(".logBook")).toBeHidden();
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(/#deep$/);
+});

@@ -537,6 +537,15 @@ try {
   await expect(page.locator(".photoRoom")).toBeHidden();
   await swimButton("Expedition album").tap();
   await expect(page.locator(".photoShelf button")).toHaveCount(1);
+  await page.locator(".photoShelf button").tap();
+  await swimButton("Open dive chapter").tap();
+  await page.locator(".logShots button").first().tap();
+  const enlarged = page.getByRole("dialog", { name: "Chapter photos" });
+  await expect(enlarged).toContainText("Blue tide");
+  await expect(enlarged.locator(".savedScience > summary")).toContainText("Fiction");
+  await swimButton("Back to journal").tap();
+  await swimButton("Back to photo").tap();
+  await expect(page.locator(".photoMoment")).toContainText("Moment preview");
   await swimButton("Close photography").tap();
   await swimButton("Dive moments").tap();
   await swimButton("Clear scene").tap();

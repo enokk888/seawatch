@@ -624,6 +624,13 @@ test("documentary chapters wait for playback, expose sources and return from exp
   await page.goBack();
   await expect(clock).toHaveValue("34.5");
   await expect(page.getByLabel("Resume documentary")).toBeVisible();
+  await page.getByRole("link", { name: "Explore here" }).click();
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page
+    .getByRole("link", { name: "Return to film at 0:34" })
+    .press("Enter");
+  await expect(clock).toHaveValue("34.5");
+  await expect(page.getByLabel("Resume documentary")).toBeVisible();
   await clock.press("End");
   await expect(
     page.getByRole("heading", { name: "Lights in the abyss" }),

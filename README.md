@@ -4,7 +4,9 @@ An ocean atlas for investigating what lives somewhere, how we know, and what the
 
 **Atlas preview** · Rotate the world globe, explore the Gulf of Lion and Monterey Bay field guides, or inspect the original Lacaze-Duthiers canyon surveys. The app combines the [SEANOE coral survey](https://doi.org/10.17882/105454) with shaded relief and source types derived from the [GEBCO Bathymetric Compilation Group 2026 (2026) GEBCO_2026 Grid](https://doi.org/10.5285/4f68d5c7-45eb-f999-e063-7086abc036fa). For research and exploration only. Unsuitable for navigation.
 
-**First visit** · Open [The living ocean](docs/decisions/054-living-ocean.md) at `/` or `/#ocean`. Select **Watch journey** for six illustrated chapters from orbit to the abyss. Pick any chapter to pause there. **Science** explains the scene and **Explore here** opens its interactive destination. Use browser Back to return at the same moment. Sound starts only on request.
+**First visit** · Open [The living ocean](docs/decisions/054-living-ocean.md) at `/` or `/#ocean`. Select **Watch journey** for six illustrated chapters from orbit to the abyss. Pick any chapter to pause there. **Science** explains the scene and **Explore here** opens its interactive destination. Use the clapperboard in the upper left or browser Back to return paused at the same moment. Sound starts only on request.
+
+**[Follow a photo](docs/decisions/055-return.md)** · Select a saved album photo and choose **Open dive chapter**. Tap any photo in that chapter to enlarge it, then expand its evidence. Use the arrows to browse that dive and Escape to retrace your steps. Photos and notes stay in this browser.
 
 **Explore freely** · Choose **Explore** to rotate Earth, **Life** for the [original coral story](docs/decisions/016-ocean-journey.md) at `/#life`, **Depth** for an illustrated descent or **Unknown** for local survey gaps. **View evidence** follows the selected dive. Search destinations or open the menu for the rest of the atlas.
 
