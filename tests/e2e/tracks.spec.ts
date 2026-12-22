@@ -50,6 +50,7 @@ test("unreviewed tag release can be retried, with keyboard and menu access", asy
   await page.keyboard.press("Escape");
   await expect(lab).not.toBeVisible();
   await page.getByRole("button", { name: "Menu" }).press("Enter");
+  await page.getByRole("button", { name: "Instruments" }).press("Enter");
   await page
     .getByRole("button", { name: /Whale field station/ })
     .press("Enter");
