@@ -42,7 +42,7 @@ async function prepare(
   signal: AbortSignal,
 ): Promise<Stage | undefined> {
   if (index === 0) {
-    const site = await openSite("world");
+    const site = await openSite("world", signal);
     if (signal.aborted) return;
     if (site.meta.synthetic !== pack.synthetic)
       throw Error("Wrong release type");

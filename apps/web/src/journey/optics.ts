@@ -129,8 +129,12 @@ outgoingLight+=vec3(.021,.17,.22)*swDiffuse*swDay*(.3+swFlow.g);
 #include <opaque_fragment>
 `;
 
+// All sites share the same seeded 256 KiB pattern. GPU textures remain
+// scene-owned so retiring a dive never invalidates another renderer.
+let pattern: Uint8Array | undefined;
 export function optics(rocks: Obstacle[], bed: T.Material) {
-  const chart = texture(seascape(), 256),
+  pattern ??= seascape();
+  const chart = texture(pattern, 256),
     shade = texture(footprints(rocks), 256);
   const clock = { value: 0 },
     day = { value: 0 },

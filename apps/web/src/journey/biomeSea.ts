@@ -1,3 +1,4 @@
+import { retire, viewport } from "./rendering";
 import { cameraDistance } from "../../../../packages/science/habitatFilm";
 import { growth, shelf } from "./reefGrowth";
 import { optics, plankton } from "./optics";
@@ -375,8 +376,8 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
     };
     sway(leaf);
     scene.add(new T.Mesh(geo, leaf));
-    shaft.finish();
-    bulb.finish();
+    shaft.patches();
+    bulb.patches();
     scene.traverse((o) => {
       if (o instanceof T.InstancedMesh) sway(o.material);
     });
@@ -530,9 +531,9 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
   }
   rock.finish().material.userData.textureStrength = 1.84;
   if (reef || vent) {
-    discs.finish();
-    shaft.finish();
-    bulb.finish();
+    discs.patches();
+    shaft.patches();
+    bulb.patches();
   }
   // Small patches of life on the bed break up the larger formations.
   const gravel = batch(
@@ -552,7 +553,7 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
       stone.clone().multiplyScalar(rand() + 0.22),
     );
   }
-  gravel.finish();
+  gravel.patches();
   const lead = creatures(scene, site, ticks);
   const caves = grotto(scene, id, stone);
   const dots = new T.BufferGeometry(),
@@ -611,8 +612,7 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
     blue = new C("#03132c"),
     haze = new C("#17528a"),
     black = new C("#01041a");
-  let w = 0,
-    h = 0;
+  const { size, fullSize } = viewport(renderer);
   function render(
     t: number,
     station: number,
@@ -624,17 +624,10 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
     film = 0,
   ) {
     scene.userData.lit = on;
-    const width = canvas.clientWidth,
-      height = canvas.clientHeight;
-    if (!width || !height) return;
-    if (width !== w || height !== h) {
-      w = width;
-      h = height;
-      renderer.setPixelRatio(
-        Math.min(1.65, devicePixelRatio, 1800 / Math.max(w, h)),
-      );
-      renderer.setSize(w, h, false);
-    }
+    const w = canvas.clientWidth,
+      h = canvas.clientHeight;
+    if (!w || !h) return;
+    size(w, h, Math.min(1.65, devicePixelRatio, 1800 / Math.max(w, h)));
     if (pose?.lost) {
       lost ??= lostSea();
       current = lost.scene;
@@ -712,10 +705,7 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
     );
     const aim = new V(
       x,
-      (vent ? 1.77 : 1.96) +
-        high * 1.42 +
-        tilt * 3 +
-        (width < height ? -0.59 : 0),
+      (vent ? 1.77 : 1.96) + high * 1.42 + tilt * 3 + (w < h ? -0.59 : 0),
       0,
     );
     if (film) {
@@ -807,6 +797,7 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
     rocks,
     capture() {
       if (renderer.getContext().isContextLost()) throw Error();
+      fullSize();
       renderer.render(current, camera);
       return copyFrame(canvas);
     },
@@ -836,6 +827,7 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
         });
       lens.dispose();
       renderer.dispose();
+      retire(canvas, renderer.getContext());
     },
   };
 }

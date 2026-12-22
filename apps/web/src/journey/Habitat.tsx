@@ -428,34 +428,37 @@ export function Habitat({
           );
           position =
             progress === 1 ? goal : start + (goal - start) * ease(progress);
-          const key = [
-            el.clientWidth,
-            el.clientHeight,
-            t,
-            position,
-            film,
-            s.yaw,
-            s.tilt,
-            s.zoom,
-            s.lit,
-            pose?.x,
-            pose?.y,
-            pose?.z,
-            pose?.yaw,
-            pose?.pitch,
-            pose?.travel,
-            pose?.lost,
-            pose?.answered,
-            pose?.frontier,
-            pose?.migration,
-            pose?.midnight,
-            pose?.tide.fixedLight,
-            pose?.tide.time,
-            pose?.tide.calm,
-            pose?.riding,
-            pose?.following,
-          ].join(",");
-          if (key === previous) return;
+          // Motion always advances the scene. Only compare poses on still frames.
+          const key = s.paused
+            ? [
+                el.clientWidth,
+                el.clientHeight,
+                t,
+                position,
+                film,
+                s.yaw,
+                s.tilt,
+                s.zoom,
+                s.lit,
+                pose?.x,
+                pose?.y,
+                pose?.z,
+                pose?.yaw,
+                pose?.pitch,
+                pose?.travel,
+                pose?.lost,
+                pose?.answered,
+                pose?.frontier,
+                pose?.migration,
+                pose?.midnight,
+                pose?.tide.fixedLight,
+                pose?.tide.time,
+                pose?.tide.calm,
+                pose?.riding,
+                pose?.following,
+              ].join(",")
+            : "";
+          if (key && key === previous) return;
           previous = key;
           try {
             const framed = renderer.render(

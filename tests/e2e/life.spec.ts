@@ -650,3 +650,37 @@ test("the opening can skip a missing Earth without substituting a demo map", asy
   await expect(page.locator(".filmImage")).toHaveCSS("opacity", "1");
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
+
+test("the film only loads global relief and retires its GPU contexts across cuts", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  let requests = 0;
+  page.on("request", (r) => {
+    if (/\/life\/.*\.png$/.test(r.url())) requests++;
+  });
+  await page.goto("/");
+  const ready = () =>
+    expect(page.locator(".filmImage")).toHaveCSS("opacity", "1", {
+      timeout: 15000,
+    });
+  await ready();
+  expect(requests).toBe(1);
+  for (const name of ["Chapter 04 Coral", "Chapter 01 Orbit"]) {
+    const previous = await page
+      .locator(".filmImage canvas")
+      .evaluateHandle((el) => (el as HTMLCanvasElement).getContext("webgl2"));
+    await page.getByLabel(name).click();
+    await ready();
+    await expect
+      .poll(() => previous.evaluate((gl) => gl?.isContextLost()))
+      .toBe(true);
+    await previous.dispose();
+  }
+  expect(requests).toBe(2);
+  await page.getByText("Explore here").click();
+  await expect(page.locator(".earthGL")).toHaveAttribute("tabindex", "0", {
+    timeout: 15000,
+  });
+  expect(requests).toBe(5);
+});

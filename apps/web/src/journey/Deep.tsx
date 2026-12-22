@@ -145,7 +145,10 @@ export function Deep({
         if (!active) return;
         renderer = deepScene(el, route);
         setStatus("ready");
-        let previous = "";
+        let previous = "",
+          lastDepth = "",
+          lastX = NaN,
+          lastY = NaN;
         function draw(now: number) {
           if (!active || !renderer || !el) return;
           frame = requestAnimationFrame(draw);
@@ -177,18 +180,17 @@ export function Deep({
                     Math.max(0.14, Math.abs(remaining) * 3.1),
                   ),
               );
-          const key = [
-            position,
-            x,
-            y,
-            t,
-            wide,
-            el.clientWidth,
-            el.clientHeight,
-          ].join(",");
-          if (previous === key) return;
+          // Motion always advances the scene. Only compare poses on still frames.
+          const key = paused
+            ? [position, x, y, t, wide, el.clientWidth, el.clientHeight].join(
+                ",",
+              )
+            : "";
+          if (key && previous === key) return;
           previous = key;
-          if (cursor.current) {
+          if (cursor.current && (x !== lastX || y !== lastY)) {
+            lastX = x;
+            lastY = y;
             cursor.current.style.left = `${x * 100}%`;
             cursor.current.style.top = `${y * 100}%`;
           }
@@ -200,7 +202,11 @@ export function Deep({
               (route[high].depth - route[low].depth) * (position - low);
             state.depth = depth;
             state.gap = position === i && route[i].kind === "gap";
-            readout.current.value = `${low === high ? depth : Math.round(depth)} m`;
+            const text = `${low === high ? depth : Math.round(depth)} m`;
+            if (text !== lastDepth) {
+              lastDepth = text;
+              readout.current.value = text;
+            }
           }
           if (position === i) {
             travel(false);

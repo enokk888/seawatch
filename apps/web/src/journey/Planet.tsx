@@ -169,7 +169,7 @@ export function Planet({
       if (!el) return;
       let fallback = false;
       try {
-        const site = await openSite("world");
+        const site = await openSite("world", signal);
         if (signal.aborted) return;
         if (site.meta.synthetic !== pack.synthetic)
           throw Error("Wrong release type");

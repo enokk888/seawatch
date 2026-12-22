@@ -18,6 +18,20 @@ export function batch(
   const transforms: T.Matrix4[] = [],
     colors: T.Color[] = [];
   const dummy = new T.Object3D();
+  function build(indices?: number[]) {
+    const mesh = new T.InstancedMesh(
+      geometry,
+      material,
+      indices?.length ?? transforms.length,
+    );
+    for (let i = 0; i < mesh.count; i++) {
+      const index = indices?.[i] ?? i;
+      mesh.setMatrixAt(i, transforms[index]);
+      mesh.setColorAt(i, colors[index]);
+    }
+    parent.add(mesh);
+    return mesh;
+  }
   return {
     add(
       p: T.Vector3,
@@ -35,13 +49,19 @@ export function batch(
       colors.push(color);
     },
     finish() {
-      const mesh = new T.InstancedMesh(geometry, material, transforms.length);
-      transforms.forEach((m, i) => {
-        mesh.setMatrixAt(i, m);
-        mesh.setColorAt(i, colors[i]);
+      return build();
+    },
+    // Split dense static habitat meshes so Three can cull whole patches
+    // outside the camera frustum without dropping any visible instances.
+    patches() {
+      const groups = new Map<string, number[]>();
+      transforms.forEach(({ elements: m }, i) => {
+        const id = `${Math.floor(m[12] / 6)},${Math.floor(m[14] / 6)}`;
+        const indices = groups.get(id);
+        if (indices) indices.push(i);
+        else groups.set(id, [i]);
       });
-      parent.add(mesh);
-      return mesh;
+      for (const indices of groups.values()) build(indices);
     },
   };
 }

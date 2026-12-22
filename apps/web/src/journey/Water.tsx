@@ -1,18 +1,26 @@
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 
 // Illustrative light shafts and suspended particles. Progress drives the
 // camera, so a paused or manually scrubbed descent is completely still.
 export function Water({ progress }: { progress: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
+  const render = useRef<((value: number) => void) | undefined>(undefined);
+  useLayoutEffect(() => {
     const canvas = ref.current;
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
-    function paint() {
+    let last = -1;
+    function paint(progress: number) {
       if (!canvas || !ctx) return;
       const w = canvas.clientWidth,
         h = canvas.clientHeight;
-      if (!w || !h) return;
+      if (!w || !h) {
+        last = progress;
+        return;
+      }
+      if (canvas.width === w && canvas.height === h && last === progress)
+        return;
+      last = progress;
       if (canvas.width !== w || canvas.height !== h) {
         canvas.width = w;
         canvas.height = h;
@@ -111,10 +119,16 @@ export function Water({ progress }: { progress: number }) {
         ctx.fill();
       }
     }
-    paint();
-    const observer = new ResizeObserver(paint);
+    render.current = paint;
+    const observer = new ResizeObserver(() => paint(last));
     observer.observe(canvas);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      render.current = undefined;
+    };
+  }, []);
+  useLayoutEffect(() => {
+    render.current?.(progress);
   }, [progress]);
   return (
     <div className="water" style={{ opacity: 1 - progress ** 2 }}>

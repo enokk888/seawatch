@@ -1,3 +1,4 @@
+import { retire, viewport } from "./rendering";
 import { copyFrame } from "./album";
 import { currents } from "./radiance";
 import * as T from "three";
@@ -416,8 +417,7 @@ export function deepScene(canvas: HTMLCanvasElement, stops: Station[]) {
   scatter.frustumCulled = false;
   scatter.renderOrder = 3;
   scene.add(scatter);
-  let w = 0,
-    h = 0;
+  const { size, fullSize } = viewport(renderer);
   function render(
     position: number,
     x: number,
@@ -426,16 +426,12 @@ export function deepScene(canvas: HTMLCanvasElement, stops: Station[]) {
     wide: boolean,
     cinematic = false,
   ) {
-    const width = canvas.clientWidth,
-      height = canvas.clientHeight;
-    if (!width || !height) return;
-    if (w !== width || h !== height) {
-      w = width;
-      h = height;
-      renderer.setPixelRatio(
-        Math.min(1.5, devicePixelRatio, Math.sqrt(1800000 / (w * h))),
-      );
-      renderer.setSize(w, h, false);
+    const w = canvas.clientWidth,
+      h = canvas.clientHeight;
+    if (!w || !h) return;
+    if (
+      size(w, h, Math.min(1.5, devicePixelRatio, Math.sqrt(1800000 / (w * h))))
+    ) {
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
     }
@@ -490,6 +486,7 @@ export function deepScene(canvas: HTMLCanvasElement, stops: Station[]) {
     render,
     capture() {
       if (renderer.getContext().isContextLost()) throw Error();
+      fullSize();
       renderer.render(scene, camera);
       return copyFrame(canvas);
     },
@@ -502,6 +499,7 @@ export function deepScene(canvas: HTMLCanvasElement, stops: Station[]) {
         }
       });
       renderer.dispose();
+      retire(canvas, renderer.getContext());
     },
   };
 }

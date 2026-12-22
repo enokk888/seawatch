@@ -18,19 +18,22 @@ export async function payload(name: string, signal?: AbortSignal) {
 export async function picture(name: string, signal?: AbortSignal) {
   return createImageBitmap(new Blob([await payload(name, signal)]));
 }
-export async function openSite(site: Site) {
+export async function openSite(site: Site, signal?: AbortSignal) {
   const pinned = new URLSearchParams(location.search).get("snapshot");
   const file: string =
     pinned !== null
       ? `${pinned}.json`
-      : (await (await download("/life/latest.json", { pointer: true })).json())
-          .file;
+      : (
+          await (
+            await download("/life/latest.json", { pointer: true, signal })
+          ).json()
+        ).file;
   const meta = lifeManifest.parse(
-    JSON.parse(new TextDecoder().decode(await payload(file))),
+    JSON.parse(new TextDecoder().decode(await payload(file, signal))),
   );
   const revision = file.split(".")[0];
   if (site === "world") return { meta, revision, region: null };
-  const data = await payload(meta.regions[site]);
+  const data = await payload(meta.regions[site], signal);
   const stream = new Blob([data])
     .stream()
     .pipeThrough(new DecompressionStream("gzip"));

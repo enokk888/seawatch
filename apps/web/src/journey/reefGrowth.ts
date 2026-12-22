@@ -82,8 +82,8 @@ export function growth(
       }
       for (let a = -1; a <= 1; a++) branch(root, 0.71 * a + 0.36, 0.34 * s, 4);
     }
-    stems.finish();
-    buds.finish();
+    stems.patches();
+    buds.patches();
   }
   // Each blade bends about its fixed root. Its colour and width taper at the tip.
   const pos: number[] = [],

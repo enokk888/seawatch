@@ -1,3 +1,4 @@
+import { retire } from "./rendering";
 import type { Camera, frame } from "../../../../packages/science/orbit";
 import { picture } from "../life/load";
 import type { Manifest } from "../../../../packages/contracts/life";
@@ -77,8 +78,10 @@ void main(){
  vec2 ll=vec2(origin.x+degrees(lon),degrees(north));
  ll.x=mod(ll.x+180.,360.)-180.;
  vec3 rgb=texture(earth,vec2(.5+ll.x/360.,.5-ll.y/180.)).rgb;
+ #ifndef CINEMA
  rgb=layer(rgb,basin,(ll-vec2(-10.,50.))/vec2(28.,-16.),smoothstep(1.7,3.8,zoom));
  rgb=layer(rgb,gulf,(ll-vec2(1.5,43.7))/vec2(4.,-2.4),smoothstep(4.4,6.6,zoom));
+ #endif
  float ocean=smoothstep(-.05,.17,rgb.b-rgb.r);
  vec3 land=pow(rgb,vec3(1.72,1.72,1.72))*vec3(1.03,.96,.8);
  vec3 sea=pow(rgb,vec3(2.4,2.,1.85))*vec3(.3,1.,1.11);
@@ -90,7 +93,9 @@ void main(){
  float atmosphere=pow(1.-z,3.);
  base+=atmosphere*vec3(.12,.57,.95);
  base+=vec3(.96,.57,.31)*(.27*exp(-6.*dawn)+1.4*exp(-48.*dawn));
+ #ifndef CINEMA
  base=layer(base,canyon,(ll-vec2(3.,42.8))/vec2(1.,-.6),smoothstep(6.6,8.5,zoom));
+ #endif
  vec2 uv=vec2(.5+ll.x/360.,.5+ll.y/180.);
  #ifdef CINEMA
  vec3 solar=normalize(vec3(light,.31));
@@ -210,23 +215,23 @@ export function renderer(canvas: HTMLCanvasElement, cinematic = false) {
   let methods: ReturnType<typeof mask>, records: ReturnType<typeof mask>;
   return {
     async load(images: Manifest["images"], pack: Pack, signal: AbortSignal) {
+      async function texture(name: string, file: string) {
+        const image = await picture(file, signal);
+        try {
+          if (!signal.aborted) upload(name, image);
+        } finally {
+          image.close();
+        }
+      }
+      // The film flies to the Maldives. Only the interactive globe can
+      // zoom into the Mediterranean, Gulf of Lion and canyon.
+      if (cinematic) return texture("earth", images.world);
       if (!images.basin || !images.gulf) throw Error("No approach imagery");
-      await Promise.all(
-        (
-          [
-            ["earth", images.world],
-            ["basin", images.basin],
-            ["gulf", images.gulf],
-          ] as const
-        ).map(async ([name, file]) => {
-          const image = await picture(file, signal);
-          try {
-            if (!signal.aborted) upload(name, image);
-          } finally {
-            image.close();
-          }
-        }),
-      );
+      await Promise.all([
+        texture("earth", images.world),
+        texture("basin", images.basin),
+        texture("gulf", images.gulf),
+      ]);
       if (!signal.aborted) upload("canyon", relief(pack, false));
     },
     draw(
@@ -268,6 +273,7 @@ export function renderer(canvas: HTMLCanvasElement, cinematic = false) {
     dispose() {
       for (const tex of textures) gl.deleteTexture(tex);
       gl.deleteProgram(program);
+      retire(canvas, gl);
     },
   };
 }

@@ -235,6 +235,8 @@ Open Lacaze-Duthiers Canyon, select cold-water corals, compare two areas, inspec
 
 The Python builder calls the same TypeScript validator used in the browser before writing a release. The [JSON Schema](packages/contracts/release-v2.schema.json) describes the v2 binary payload after gzip decompression. Source references, flag consistency, exact row membership and totals also require the runtime validator. After intentional schema changes run `node --experimental-strip-types tools/validate-release.ts --schema` and review the diff. The v1 latest.json pointer is independent of the embedded payload version.
 
+For [Journey performance checks](docs/decisions/056-rendering.md), serve the built preview on port 4195. Run `node tools/measure-journey.mjs 60` for repeated dives or `node tools/measure-journey.mjs motion` for frame timing in the lagoon.
+
 After building with real data, run `node tools/benchmark.mjs` to measure a local production preview on port 4191. See [the pilot verification report](docs/decisions/006-pilot.md) for measured results and limits.
 
 ## Reproduce the first source audit

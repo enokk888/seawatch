@@ -1,3 +1,4 @@
+import { retire, viewport } from "./rendering";
 import { copyFrame } from "./album";
 import {
   Drift,
@@ -420,9 +421,7 @@ export function canyon(
     };
   }
   scene.traverse(shade);
-  // Use sustained frame cost, ignoring initial shader compilation and idle frames.
-  let budget = 2350000,
-    slow = 0;
+  const { size, fullSize } = viewport(renderer);
   let lastPose = "",
     wasSwimming = false;
   function draw(now: number) {
@@ -470,32 +469,20 @@ export function canyon(
       lastPose = pose;
     } else lastPose = "";
     if (state.paused && !dirty && !moving && !swim) return;
-    if (!state.paused && budget > 600000) {
-      slow = dt > 0.042 ? slow + 1 : Math.max(0, slow - 1);
-      if (slow >= 6) {
-        budget = Math.floor(budget / 2);
-        slow = 0;
-        dirty = true;
-      }
-    }
     if (dirty) {
       width = canvas.clientWidth;
       height = canvas.clientHeight;
       if (!width || !height) return;
-      const ratio = Math.min(
-        1.65,
-        devicePixelRatio,
-        Math.sqrt(budget / (width * height)),
-      );
-      if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
-      if (
-        canvas.width !== Math.floor(width * ratio) ||
-        canvas.height !== Math.floor(height * ratio)
-      )
-        renderer.setSize(width, height, false);
-      renderer.getDrawingBufferSize(resolution.value);
       dirty = false;
     }
+    if (
+      size(
+        width,
+        height,
+        Math.min(1.65, devicePixelRatio, Math.sqrt(2350000 / (width * height))),
+      )
+    )
+      renderer.getDrawingBufferSize(resolution.value);
     if ((wasSwimming && !swim) || switchZone) {
       level = target;
       center.copy(desired);
@@ -674,6 +661,7 @@ export function canyon(
     state,
     capture() {
       if (renderer.getContext().isContextLost()) throw Error();
+      if (fullSize()) renderer.getDrawingBufferSize(resolution.value);
       renderer.render(scene, camera);
       return {
         canvas: copyFrame(canvas),
@@ -711,6 +699,7 @@ export function canyon(
         m.dispose();
       }
       renderer.dispose();
+      retire(canvas, renderer.getContext());
     },
   };
 }
