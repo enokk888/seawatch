@@ -100,14 +100,40 @@ export function printFrame(
   );
 }
 
-export function jpeg(canvas: HTMLCanvasElement) {
-  return new Promise<Blob>((resolve, reject) =>
+export function jpeg(canvas: HTMLCanvasElement, locked = false) {
+  // Usually toBlob finishes quickly. If its callback stalls, try an independent
+  // encoder once. Only the first result can reach the album transaction.
+  return new Promise<Blob>((resolve, reject) => {
+    const type = "image/jpeg",
+      quality = 0.95;
+    let timer: number | undefined;
     canvas.toBlob(
-      (blob) => (blob ? resolve(blob) : reject(Error())),
-      "image/jpeg",
-      0.95,
-    ),
-  );
+      (blob) => {
+        clearTimeout(timer);
+        if (blob) resolve(blob);
+        else reject(Error("JPEG unavailable"));
+      },
+      type,
+      quality,
+    );
+    if (
+      !locked ||
+      typeof OffscreenCanvas === "undefined" ||
+      !OffscreenCanvas.prototype.convertToBlob
+    )
+      return;
+    timer = window.setTimeout(async () => {
+      try {
+        const copy = new OffscreenCanvas(canvas.width, canvas.height);
+        const context = copy.getContext("2d");
+        if (!context) throw Error("No photo canvas");
+        context.drawImage(canvas, 0, 0);
+        resolve(await copy.convertToBlob({ type, quality }));
+      } catch (error) {
+        reject(error);
+      }
+    }, 1500);
+  });
 }
 
 function connect() {

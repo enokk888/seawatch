@@ -87,7 +87,9 @@ export function Photography({
   const [draft, setDraft] = useState<Draft>();
   const [shots, setShots] = useState<Photo[]>([]);
   const [selected, select] = useState<Photo>();
-  const [busy, working] = useState(false);
+  const [busy, working] = useState<"opening" | "encoding" | "saving" | false>(
+    false,
+  );
   const [error, warn] = useState("");
   const [caption, write] = useState("");
   const [star, favourite] = useState(false);
@@ -121,7 +123,7 @@ export function Photography({
     change();
     show("All");
     setShots([]);
-    working(true);
+    working("opening");
     dialog.current?.showModal();
     try {
       setShots(await album());
@@ -195,13 +197,14 @@ export function Photography({
       setFrame((f) => pan(draft.canvas.width, draft.canvas.height, f, dx, dy));
   }
   async function save(remove = false) {
-    working(true);
+    working(draft ? "encoding" : "saving");
     warn("");
     try {
       if (draft && output.current) {
         const { canvas, ...meta } = draft;
         const { width, height } = output.current;
-        const image = await jpeg(output.current);
+        const image = await jpeg(output.current, true);
+        working("saving");
         await storePhoto({
           ...meta,
           chapter,
@@ -272,6 +275,7 @@ export function Photography({
       )}
       <dialog
         className="photoRoom"
+        data-operation={busy || "ready"}
         aria-label={
           subject
             ? draft
@@ -295,7 +299,7 @@ export function Photography({
       >
         <div className="photoTop">
           {selected ? (
-            <button type="button" onClick={() => change()} disabled={busy}>
+            <button type="button" onClick={() => change()} disabled={!!busy}>
               <ChevronLeft />
               Album
             </button>
@@ -308,7 +312,7 @@ export function Photography({
           <button
             type="button"
             aria-label="Close photography"
-            disabled={busy}
+            disabled={!!busy}
             onClick={close}
           >
             <X />
@@ -317,7 +321,7 @@ export function Photography({
         {error && <p role="alert">{error}</p>}
         {subject ? (
           <div className="photoDesk">
-            <div className="photoStage">
+            <div className="photoStage" inert={!!busy && !!draft}>
               {draft && area ? (
                 <div
                   className="photoMat"
@@ -406,7 +410,7 @@ export function Photography({
                 <button
                   type="button"
                   className="photoChapter"
-                  disabled={busy || confirm}
+                  disabled={!!busy || confirm}
                   aria-haspopup="dialog"
                   onClick={() => {
                     if (!openChapter(selected))
@@ -421,7 +425,7 @@ export function Photography({
               )}
               {draft && (
                 <>
-                  <div className="photoRatios">
+                  <div className="photoRatios" inert={!!busy}>
                     {formats.map(([name, ratio]) => (
                       <button
                         type="button"
@@ -433,7 +437,7 @@ export function Photography({
                       </button>
                     ))}
                   </div>
-                  <div className="photoZoom">
+                  <div className="photoZoom" inert={!!busy}>
                     <button
                       type="button"
                       title="Composition grid"
@@ -475,14 +479,14 @@ export function Photography({
                   placeholder="Add a caption…"
                   maxLength={140}
                   value={caption}
-                  disabled={busy}
+                  disabled={!!busy}
                   onChange={(e) => write(e.target.value)}
                 />
                 <button
                   type="button"
                   aria-label="Favourite photo"
                   aria-pressed={star}
-                  disabled={busy}
+                  disabled={!!busy}
                   onClick={() => favourite(!star)}
                 >
                   <Heart fill={star ? "currentColor" : "none"} />
@@ -493,14 +497,14 @@ export function Photography({
                   <span>Delete this photo?</span>
                   <button
                     type="button"
-                    disabled={busy}
+                    disabled={!!busy}
                     onClick={() => ask(false)}
                   >
                     Cancel
                   </button>
                   <button
                     type="button"
-                    disabled={busy}
+                    disabled={!!busy}
                     className="photoDanger"
                     onClick={() => save(true)}
                   >
@@ -512,17 +516,20 @@ export function Photography({
                   <button
                     type="button"
                     className="photoSave"
-                    disabled={busy}
+                    disabled={!!busy}
                     onClick={() => save()}
                   >
                     {busy
-                      ? "Saving…"
+                      ? busy === "encoding"
+                        ? "Preparing photo…"
+                        : "Saving…"
                       : draft
                         ? "Save to album"
                         : "Save changes"}
                   </button>
                   <button
                     type="button"
+                    disabled={!!busy}
                     aria-label="Download JPEG"
                     title="Download JPEG"
                     onClick={async () => {
@@ -540,7 +547,7 @@ export function Photography({
                   {selected && (
                     <button
                       type="button"
-                      disabled={busy}
+                      disabled={!!busy}
                       aria-label="Delete photo"
                       onClick={() => ask(true)}
                     >
@@ -552,7 +559,7 @@ export function Photography({
               {draft ? (
                 <button
                   className="returnDive"
-                  disabled={busy}
+                  disabled={!!busy}
                   type="button"
                   onClick={close}
                 >
@@ -564,7 +571,7 @@ export function Photography({
                     <button
                       type="button"
                       aria-label="Previous photo"
-                      disabled={busy}
+                      disabled={!!busy}
                       onClick={() =>
                         change(
                           current[
@@ -579,7 +586,7 @@ export function Photography({
                     <button
                       type="button"
                       aria-label="Next photo"
-                      disabled={busy}
+                      disabled={!!busy}
                       onClick={() =>
                         change(current[(index + 1) % current.length])
                       }
@@ -607,7 +614,7 @@ export function Photography({
               </p>
             </div>
             {shots.length > 0 && (
-              <div className="photoRatios">
+              <div className="photoRatios" inert={!!busy}>
                 {["All", "Favourites", "Moments"].map((f) => (
                   <button
                     type="button"

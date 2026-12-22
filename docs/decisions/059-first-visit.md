@@ -21,3 +21,9 @@ In a 600 ms local sample with reduced motion, the settled reef requested 36 anim
 ## Remaining release checks
 
 The next step is an uncoached [first-visit session](../pilot-walkthrough.md). Record the first interpretation of the illustration, source date and uncertainty. Repeat on iOS Safari and Android Chrome with a native keyboard and assistive technology. Check suspension and return, repeated camera use, thermal behaviour and battery over a sustained session. Retest any lost work, inaccessible controls or mistaken scientific interpretations with a fresh visitor. Keep the preview local pending the [publishing checks](002-release-checks.md).
+
+## Photo save follow-up
+
+Two PR checks on `f06acb5` timed out after five seconds with the editor open after Save. Five local repeats succeeded. The original trace summary does not distinguish an encoding delay, a storage delay or a missed input. The journal check now reports the operation in progress before checking that the dialog closed.
+
+During a save, lock the crop and caption and show the encoding and writing stages separately. If the normal canvas callback has not arrived after 1.5 seconds, browsers with an offscreen encoder can encode the same locked frame once more. One promise feeds one transaction. Other browsers keep the original encoding path. Downloads leave the editor interactive and use the original path. The browser test holds the first callback and the database open result, then releases both and verifies one square photo with its caption. Reproduce with `pnpm test:e2e -g "delayed photo|expedition journal links only"`.

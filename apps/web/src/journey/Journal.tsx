@@ -308,10 +308,9 @@ export function Journal({
     if (!box || !view || !c?.id) return;
     const fit = () => {
       if (view.scale !== 1 || !box.open) return;
-      box.style.setProperty("--book-height", view.height + "px");
-      box.style.top = view.offsetTop + "px";
-      box.style.bottom =
-        Math.max(0, innerHeight - view.offsetTop - view.height) + "px";
+      box.style.setProperty("--book-height", `${view.height}px`);
+      box.style.top = `${view.offsetTop}px`;
+      box.style.bottom = `${Math.max(0, innerHeight - view.offsetTop - view.height)}px`;
       const field = document.activeElement;
       if (
         field instanceof HTMLElement &&

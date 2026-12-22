@@ -353,6 +353,17 @@ test("the expedition journal links only this dive’s album photos, exports note
   await page.keyboard.press("p");
   await page.getByLabel("Photo caption").fill("Lanterns");
   await button("Save to album").click();
+  await expect
+    .poll(() =>
+      page
+        .locator(".photoRoom")
+        .evaluate((el) =>
+          el.hasAttribute("open")
+            ? el.getAttribute("data-operation")
+            : "closed",
+        ),
+    )
+    .toBe("closed");
   await expect(page.locator(".photoRoom")).toBeHidden();
   await button("Expedition journal").press("Enter");
   const journal = page.locator(".logBook");
@@ -973,4 +984,72 @@ test("album returns to the exact dive, with its photos and evidence, without los
   await expect(page.locator(".logBook")).toBeHidden();
   await page.keyboard.press("Escape");
   await expect(page).toHaveURL(/#deep$/);
+});
+
+test("a delayed photo encoder keeps the crop and writes one captioned photo", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/#reef");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await expect(button("Look closer")).toBeEnabled({ timeout: 15000 });
+  await button("Take photo").click();
+  await button("1:1").click();
+  await page.getByLabel("Photo caption").fill("Coral tips");
+  await page.evaluate(() => {
+    // Hold the real database open result until the original encoder returns.
+    const open = IDBFactory.prototype.open;
+    IDBFactory.prototype.open = function (name, version) {
+      IDBFactory.prototype.open = open;
+      const request = open.call(this, name, version);
+      request.addEventListener(
+        "success",
+        (event) => {
+          event.stopImmediatePropagation();
+          window.addEventListener(
+            "release-storage",
+            () => request.dispatchEvent(new Event("success")),
+            { once: true },
+          );
+          document.body.dataset.waiting = "storage";
+        },
+        { once: true },
+      );
+      return request;
+    };
+    const native = HTMLCanvasElement.prototype.toBlob;
+    HTMLCanvasElement.prototype.toBlob = function (callback, type, quality) {
+      HTMLCanvasElement.prototype.toBlob = native;
+      window.addEventListener(
+        "release-encoder",
+        () => native.call(this, callback, type, quality),
+        { once: true },
+      );
+    };
+  });
+  await button("Save to album").click();
+  await expect(button("Preparing photo…")).toBeDisabled();
+  await expect(page.getByLabel("Photo caption")).toBeDisabled();
+  await expect(page.locator("body")).toHaveAttribute("data-waiting", "storage");
+  await expect(button("Saving…")).toBeDisabled();
+  await page.evaluate(() => window.dispatchEvent(new Event("release-encoder")));
+  await page.keyboard.press("Escape");
+  await expect(button("Saving…")).toBeDisabled();
+  await page.evaluate(() => window.dispatchEvent(new Event("release-storage")));
+  await expect(page.locator(".photoRoom")).toBeHidden();
+  await button("Expedition album").click();
+  const tile = page.locator(".photoShelf button");
+  await expect(tile).toHaveCount(1);
+  await tile.click();
+  await expect(page.getByLabel("Photo caption")).toHaveValue("Coral tips");
+  const image = page.locator(".photoStage img");
+  await expect
+    .poll(() =>
+      image.evaluate(
+        (el: HTMLImageElement) =>
+          el.naturalWidth > 0 && el.naturalWidth === el.naturalHeight,
+      ),
+    )
+    .toBe(true);
 });
