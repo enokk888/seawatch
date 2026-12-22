@@ -1,3 +1,4 @@
+import { Earth, waters, type Visit } from "./SwimFirst";
 import { Display, DisplayChoice, useDisplay } from "./Stills";
 import { stetson, vega } from "../../../../packages/contracts/voyages";
 import { ExpeditionArchive } from "./ExpeditionArchive";
@@ -22,6 +23,7 @@ import {
   Box,
   ArrowDown,
   ArrowUpRight,
+  ArrowLeft,
   Bookmark,
   ChevronRight,
   CircleDashed,
@@ -53,8 +55,10 @@ import { Seafloor, bedDepth } from "./Seafloor";
 import hero from "./hybrid.webp";
 import dive from "./cinematic.webp";
 import "./journey.css";
+import "./ocean.css";
 
 const scenes = [
+  "earth",
   "ocean",
   "first-dive",
   "voyages",
@@ -74,8 +78,11 @@ const scenes = [
 
 function current() {
   return (
+    waters
+      .flatMap((w) => [`earth-${w.id}`, `swim-${w.id}`])
+      .find((s) => location.hash === `#${s}`) ??
     scenes.find((s) => location.hash === `#${s}`) ??
-    (location.hash ? "life" : "ocean")
+    (location.hash ? "life" : "earth")
   );
 }
 const dock = [
@@ -277,6 +284,8 @@ function Descent({
 }
 
 function Directory({
+  simple,
+  research,
   archive,
   station,
   guide,
@@ -291,15 +300,33 @@ function Directory({
   archive: () => void;
   station: () => void;
   search: boolean;
+  simple: boolean;
+  research: boolean;
   close: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [query, filter] = useState("");
+  const { still } = useDisplay();
   useEffect(() => {
     ref.current?.showModal();
     if (search) ref.current?.querySelector("input")?.focus();
   }, [search]);
   const atlas = `?release=${pack.revision}`;
+  const [section, choose] = useState(research ? "Map" : "Explore");
+  const sections: Record<string, string[]> = {
+    Explore: ["First dive", "The living ocean", "Deep descent"],
+    Map: [
+      "Research atlas",
+      "Ocean terrain",
+      "Regional field guide",
+      "Monterey Bay",
+      "Ocean evidence",
+      "Survey gaps",
+      "Canyon survey",
+    ],
+    Expeditions: ["Expedition atlas", "Ocean cinema", "Expedition log"],
+    Instruments: ["Dive lab", "Ocean sounds", "Notebook"],
+  };
   const links = [
     [
       "First dive",
@@ -391,8 +418,18 @@ function Directory({
   const displayChoice = "still mode battery graphics performance".includes(
     query.trim().toLowerCase(),
   );
+  const term = query.trim().toLowerCase();
   const results = links.filter(([title, desc]) =>
-    `${title} ${desc}`.toLowerCase().includes(query.trim().toLowerCase()),
+    simple && !term
+      ? sections[section].includes(title)
+      : `${title} ${desc}`.toLowerCase().includes(term),
+  );
+  const swims = waters.filter(
+    (w) =>
+      term &&
+      `swim freely swimming dive ${w.region} ${w.name}`
+        .toLowerCase()
+        .includes(term),
   );
   return (
     <dialog
@@ -402,7 +439,9 @@ function Directory({
       onClose={close}
     >
       <div>
-        <h2>Explore SeaWatch</h2>
+        <h2>
+          {simple ? (research ? "Research" : "SeaWatch") : "Explore SeaWatch"}
+        </h2>
         <button
           type="button"
           aria-label="Close destinations"
@@ -418,8 +457,47 @@ function Directory({
         value={query}
         onChange={(e) => filter(e.target.value)}
       />
-      {displayChoice && <DisplayChoice />}
-      {showGuide && (
+      {simple && !term && (
+        <div className="oceanSections">
+          {Object.keys(sections).map((name) => (
+            <button
+              type="button"
+              key={name}
+              onClick={() => choose(name)}
+              aria-pressed={section === name}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+      )}
+      {displayChoice && (!simple || term || section === "Explore") && (
+        <DisplayChoice />
+      )}
+      {swims.map((w) => (
+        <a
+          href={still ? `#${w.id}` : `#swim-${w.id}`}
+          key={w.id}
+          onClick={() => ref.current?.close()}
+        >
+          <Waves />
+          <span>
+            {still ? "Explore stills" : "Swim freely"} · {w.region}
+            <small>{w.name}</small>
+          </span>
+          <ChevronRight />
+        </a>
+      ))}
+      {!simple && !term && (
+        <a href="#earth">
+          <Globe2 />
+          <span>
+            Earth<small>Choose a place to swim freely</small>
+          </span>
+          <ChevronRight />
+        </a>
+      )}
+      {showGuide && (!simple || term || section === "Map") && (
         <button
           type="button"
           className="ecoEntry"
@@ -436,7 +514,7 @@ function Directory({
           <ChevronRight />
         </button>
       )}
-      {showStation && (
+      {showStation && (!simple || term || section === "Instruments") && (
         <button
           type="button"
           className="stationEntry"
@@ -453,7 +531,7 @@ function Directory({
           <ChevronRight />
         </button>
       )}
-      {showArchive && (
+      {showArchive && (!simple || term || section === "Expeditions") && (
         <button
           type="button"
           className="archiveEntry"
@@ -471,6 +549,7 @@ function Directory({
       )}
       {!displayChoice &&
         !results.length &&
+        !swims.length &&
         !showGuide &&
         !showStation &&
         !showArchive && <p>No destinations found. Try “coral” or “atlas”.</p>}
@@ -478,7 +557,16 @@ function Directory({
         <a href={url} key={title} onClick={() => ref.current?.close()}>
           <Icon />
           <span>
-            {title}
+            {simple
+              ? ((
+                  {
+                    "Dive lab": "Water profiles",
+                    "Expedition log": "CALADU cruise log",
+                    "The living ocean": "Watch documentary",
+                    Notebook: "Research notebook",
+                  } as Record<string, string>
+                )[title] ?? title)
+              : title}
             <small>{desc}</small>
           </span>
           <ChevronRight />
@@ -504,13 +592,41 @@ function Chapters({ pack }: { pack: Release }) {
   const [center, move] = useState(orbit);
   const [route, go] = useState(current);
   // Leaving the introduction keeps the same mounted reef, camera and diary.
-  const scene = route === "first-dive" ? "reef" : route;
+  const home = route === "earth" || route.startsWith("earth-");
+  const direct = route.startsWith("swim-");
+  const water = waters.find((w) => route.endsWith(`-${w.id}`)) ?? waters[0];
+  const scene = home
+    ? "earth"
+    : direct
+      ? water.id
+      : route === "first-dive"
+        ? "reef"
+        : route;
   const [bookmark, remember] = useState<number>();
   const journal = useRef<OpenJournal>(null);
-  const diary = useMemo(
-    () => new Diary(pack.revision, pack.synthetic),
-    [scene, pack.revision, pack.synthetic],
+  const [last, rememberSwim] = useState<Visit>();
+  const visit = useMemo<Visit | undefined>(
+    () =>
+      direct
+        ? last?.id === water.id && !last.diary.deleted
+          ? last
+          : {
+              id: water.id,
+              diary: new Diary(pack.revision, pack.synthetic),
+              light: true,
+              paused: matchMedia("(prefers-reduced-motion: reduce)").matches,
+            }
+        : undefined,
+    [direct, last, water, pack],
   );
+  useEffect(() => {
+    if (visit) rememberSwim(visit);
+  }, [visit]);
+  const chapter = useMemo(
+    () => new Diary(pack.revision, pack.synthetic),
+    [scene, pack],
+  );
+  const diary = visit?.diary ?? (home ? last?.diary : undefined) ?? chapter;
   const [profile, guide] = useState<string>();
   const [archive, openArchive] = useState(
     () => new URLSearchParams(location.search).get("study") === "rov",
@@ -529,7 +645,7 @@ function Chapters({ pack }: { pack: Release }) {
   const [station, openStation] = useState(
     () => new URLSearchParams(location.search).get("study") === "fin",
   );
-  const [panel, show] = useState<"search" | "menu">();
+  const [panel, show] = useState<"search" | "menu" | "research">();
   const [artError, fail] = useState(false);
   const root = useRef<HTMLElement>(null);
   const row = pack.rows.find(
@@ -591,11 +707,16 @@ function Chapters({ pack }: { pack: Release }) {
     depth = scene === "depth" || scene === "floor";
   return (
     <main
-      className={`journey j-${depth ? "depth" : world ? "world" : site ? "reef" : scene}`}
+      className={`journey ${direct ? "directSwim" : ""} j-${depth ? "depth" : world ? "world" : site ? "reef" : scene}`}
       ref={root}
     >
       <div className="jtop">
-        {!opening && bookmark !== undefined ? (
+        {direct ? (
+          <a className="backEarth" href={`#earth-${water.id}`}>
+            <ArrowLeft />
+            Earth<span>{water.region}</span>
+          </a>
+        ) : !home && !opening && bookmark !== undefined ? (
           <a
             href="#ocean"
             className="filmReturn"
@@ -607,12 +728,12 @@ function Chapters({ pack }: { pack: Release }) {
             <time>{stamp(bookmark)}</time>
           </a>
         ) : (
-          <a href="#ocean" className="jbrand">
+          <a href="#earth" className="jbrand">
             <Waves />
             SeaWatch
           </a>
         )}
-        {!opening && (
+        {!home && !direct && !opening && (
           <div className="crumb">
             <a href="#world">
               <Globe2 />
@@ -650,16 +771,20 @@ function Chapters({ pack }: { pack: Release }) {
             revision={pack.revision}
           />
           <Sound scene={scene} quiet={station || archive} />
-          <button
-            type="button"
-            aria-label="Search destinations"
-            onClick={() => show("search")}
-          >
-            <Search />
-          </button>
-          <a href="?view=notebook" aria-label="Open notebook">
-            <Bookmark />
-          </a>
+          {!home && !direct && (
+            <>
+              <button
+                type="button"
+                aria-label="Search destinations"
+                onClick={() => show("search")}
+              >
+                <Search />
+              </button>
+              <a href="?view=notebook" aria-label="Open notebook">
+                <Bookmark />
+              </a>
+            </>
+          )}
           <button type="button" aria-label="Menu" onClick={() => show("menu")}>
             <Menu />
           </button>
@@ -672,7 +797,7 @@ function Chapters({ pack }: { pack: Release }) {
           Pinned survey · Open latest
         </a>
       ) : null}
-      <div key={scene} className="chapter">
+      <div key={direct ? route : scene} className="chapter">
         {opening && (
           <Documentary
             bookmark={bookmark}
@@ -749,6 +874,7 @@ function Chapters({ pack }: { pack: Release }) {
         )}
         {scene === "reef" && (
           <Reef
+            visit={visit}
             first={route === "first-dive"}
             openLog={(finish) => journal.current?.(undefined, finish) ?? false}
             guide={guide}
@@ -761,6 +887,7 @@ function Chapters({ pack }: { pack: Release }) {
         {site && (
           <OpenTracks.Provider value={() => openStation(true)}>
             <Habitat
+              visit={visit}
               archive={() => openArchive(true)}
               site={site}
               diary={diary}
@@ -768,9 +895,22 @@ function Chapters({ pack }: { pack: Release }) {
             />
           </OpenTracks.Provider>
         )}
-        {world && (
+        {home && (
+          <Earth
+            resume={
+              last?.id === water.id &&
+              !last.diary.deleted &&
+              !!(last.canyon || last.habitat)
+            }
+            id={water.id}
+            research={() => show("research")}
+            menu={() => show("menu")}
+          />
+        )}
+        {(home || world) && (
           <Planet
             key={String(scene === "coverage")}
+            home={home ? water : undefined}
             coverage={scene === "coverage"}
             voyages={scene === "voyages" || scene === "cinema"}
             cinema={scene === "cinema"}
@@ -787,6 +927,7 @@ function Chapters({ pack }: { pack: Release }) {
         {scene === "unknown" && <Gaps pack={pack} anchor={row} />}
       </div>
       {!opening &&
+        !home &&
         !site &&
         scene !== "voyages" &&
         scene !== "cinema" &&
@@ -856,6 +997,8 @@ function Chapters({ pack }: { pack: Release }) {
           guide={guide}
           pack={pack}
           row={row}
+          simple={home || direct}
+          research={panel === "research"}
           search={panel === "search"}
           close={() => show(undefined)}
         />

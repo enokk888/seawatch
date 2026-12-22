@@ -1,3 +1,4 @@
+import { waters } from "./SwimFirst";
 import { useDisplay } from "./Stills";
 import { biomes, crossing } from "../../../../packages/science/biomes";
 import {
@@ -50,6 +51,7 @@ import { Coverage, evidenceStart, type Masks } from "./Coverage";
 import { Voyages } from "./Voyages";
 
 type Props = {
+  home?: (typeof waters)[number];
   coverage: boolean;
   expeditions: boolean;
   voyages: boolean;
@@ -71,6 +73,7 @@ type Point = { x: number; y: number };
 const separation = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 const duration = 6800;
 export function Planet({
+  home,
   coverage,
   voyages,
   cinema,
@@ -94,20 +97,31 @@ export function Planet({
   );
   const [flying, fly] = useState(false);
   useEffect(() => {
-    if (!expeditions) return;
+    if (!expeditions && !home) return;
+    const destination = home?.id === "reef" ? orbit : (home ?? picked);
+    if (
+      home &&
+      camera.zoom === 0 &&
+      camera.lat === destination.lat &&
+      camera.lon === destination.lon
+    ) {
+      fly(false);
+      return;
+    }
     const start = camera,
       begin = performance.now();
     const media = matchMedia("(prefers-reduced-motion: reduce)");
     let id = 0;
     function tick(now: number) {
       const t = simple || media.matches ? 1 : Math.min(1, (now - begin) / 1350);
-      move(crossing(start, picked, t));
+      const position = crossing(start, destination, t);
+      move(home ? { ...position, zoom: 0 } : position);
       fly(t < 1);
       if (t < 1) id = requestAnimationFrame(tick);
     }
     tick(begin);
     return () => cancelAnimationFrame(id);
-  }, [picked, expeditions, move, simple]);
+  }, [picked, expeditions, move, simple, home]);
   const ref = useRef<HTMLCanvasElement>(null);
   const engine = useRef<ReturnType<typeof renderer> | undefined>(undefined);
   const [size, resize] = useState({ w: innerWidth, h: innerHeight });
@@ -133,6 +147,11 @@ export function Planet({
   const { w, h } = size;
   const view = trip ? flight(trip.start, row, trip.progress) : camera;
   const f = frame(w, h, view.zoom);
+  if (home && h > w) {
+    f.x = w * 0.5;
+    f.y = h * 0.302;
+    f.radius = Math.min(w * 0.44, h * 0.228) * 2 ** view.zoom;
+  }
   const bed = bedDepth(pack, row);
   const ready = status === "ready";
   const point = pin(f, view, row);
@@ -242,7 +261,7 @@ export function Planet({
         engine.current?.draw(
           w,
           h,
-          frame(w, h, view.zoom),
+          f,
           view,
           moving,
           failed ? undefined : layers,
@@ -422,7 +441,37 @@ export function Planet({
           )}
         </div>
       )}
-      {coverage ? (
+      {home ? (
+        ready &&
+        waters.map((site) => {
+          const position = pin(f, view, site.id === "reef" ? row : site);
+          if (
+            !position ||
+            position.left < 22 ||
+            position.top < 55 ||
+            position.left > w - 22 ||
+            position.top > h - 57
+          )
+            return null;
+          const chosen = site === home;
+          return (
+            <a
+              className="earthMarker"
+              key={site.id}
+              style={position}
+              data-selected={chosen}
+              href={chosen ? `#swim-${site.id}` : `#earth-${site.id}`}
+              aria-label={
+                site.name +
+                (chosen ? " · Swim in " : " · Choose ") +
+                site.region
+              }
+            >
+              <span>{site.name}</span>
+            </a>
+          );
+        })
+      ) : coverage ? (
         <>
           {ready && (
             <span className="coverageAim" style={{ left: f.x, top: f.y }} />

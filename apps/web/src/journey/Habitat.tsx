@@ -1,3 +1,4 @@
+import type { Visit } from "./SwimFirst";
 import { graphics, Still, useDisplay } from "./Stills";
 import { RegionStudy } from "./RegionStudy";
 import { labels } from "../../../../packages/science/regions";
@@ -56,16 +57,19 @@ import { OpenWater } from "./OpenWater";
 const clamp = (v: number, limit: number) =>
   Math.max(-limit, Math.min(limit, v));
 export function Habitat({
+  visit,
   archive,
   site,
   diary,
   shutter,
 }: {
+  visit?: Visit;
   site: Biome;
   archive: () => void;
   diary: Diary;
   shutter: Shutter;
 }) {
+  const direct = !!visit;
   const [requested, requestSamples] = useState(false);
   const lab = useRef<HTMLDialogElement>(null);
   function openStudy() {
@@ -86,9 +90,10 @@ export function Habitat({
   const [status, set] = useState("loading");
   const [attempt, retry] = useState(0);
   const [paused, pause] = useState(
-    () => matchMedia("(prefers-reduced-motion: reduce)").matches,
+    () =>
+      !!visit?.paused || matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
-  const [lit, light] = useState(true);
+  const [lit, light] = useState(visit?.light ?? true);
   const [stop, select] = useState(0);
   const [moving, travel] = useState(false);
   const [watching, watch] = useState(false);
@@ -143,14 +148,16 @@ export function Habitat({
   }
   const [free, showFree] = useState(false);
   function beginSwim() {
-    swim.current = new Roam(
-      site.id,
-      stop,
-      new Tide(
-        crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296,
-        diary.wreckMemory(),
-      ),
-    );
+    swim.current =
+      visit?.habitat ??
+      new Roam(
+        site.id,
+        stop,
+        new Tide(
+          crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296,
+          diary.wreckMemory(),
+        ),
+      );
     diary.record({
       kind: "swim",
       evidence: habitatNote(site, "Free swim"),
@@ -296,7 +303,7 @@ export function Habitat({
   function reset() {
     Object.assign(state.current, { yaw: 0, tilt: 0, zoom: 1 });
   }
-  function visit(i: number) {
+  function goToStop(i: number) {
     if (i === state.current.target || i < 0 || i > 2) return;
     reset();
     state.current.linger = 0;
@@ -425,7 +432,7 @@ export function Habitat({
             goal < 2
           ) {
             s.linger += dt;
-            if (s.linger >= 12) visit(goal + 1);
+            if (s.linger >= 12) goToStop(goal + 1);
           }
           const newStop = goal !== s.target;
           if (newStop) {
@@ -677,7 +684,12 @@ export function Habitat({
             const beam = s.lit,
               period =
                 pose?.frontier || pose?.midnight ? undefined : pose?.tide.phase;
-            scienceRead.current = () => habitatNote(site, title, pose);
+            scienceRead.current = () =>
+              habitatNote(
+                site,
+                direct && title === "Free swim" ? site.name : title,
+                pose,
+              );
             shutter.current = () => ({
               evidence: scienceRead.current(),
               canvas: room.capture(),
@@ -734,6 +746,17 @@ export function Habitat({
   const next = biomes[(biomes.indexOf(site) + 1) % biomes.length];
   const [title, note] = site.stops[stop];
   const illustrated = still || status === "failed";
+  const science = useRef<() => void>(null);
+  useEffect(() => {
+    if (direct && status === "ready" && !swim.current) beginSwim();
+  }, [direct, status]);
+  useEffect(() => {
+    if (visit && free && swim.current && !anchor.current) {
+      visit.habitat = swim.current;
+      visit.light = lit;
+      visit.paused = paused;
+    }
+  }, [visit, free, lit, paused, crossing]);
   useEffect(() => {
     if (illustrated)
       diary.record({
@@ -780,6 +803,9 @@ export function Habitat({
         />
       )}
       <Science
+        diary={visit?.diary}
+        launch={science}
+        swimming={direct && free}
         region={
           regional ? { label: labels[regional], open: openStudy } : undefined
         }
@@ -851,13 +877,17 @@ export function Habitat({
       )}
       {free && swim.current ? (
         <OpenWater
+          read={direct ? () => science.current?.() : undefined}
           pose={swim.current}
           diary={diary}
           explore={explore}
           sail={sail}
           crossing={crossing}
           canvas={ref.current}
-          leave={leave}
+          leave={() => {
+            if (direct && !anchor.current) location.hash = `earth-${site.id}`;
+            else leave();
+          }}
           lit={lit}
           shine={shine}
           shift={(night, index) => {
@@ -892,7 +922,7 @@ export function Habitat({
               type="button"
               aria-label="Previous stop"
               disabled={stop === 0}
-              onClick={() => visit(stop - 1)}
+              onClick={() => goToStop(stop - 1)}
             >
               <ChevronLeft />
             </button>
@@ -907,7 +937,7 @@ export function Habitat({
               type="button"
               aria-label="Next stop"
               disabled={stop === 2}
-              onClick={() => visit(stop + 1)}
+              onClick={() => goToStop(stop + 1)}
             >
               <ChevronRight />
             </button>
@@ -994,7 +1024,7 @@ export function Habitat({
                     type="button"
                     disabled={stop === 0}
                     aria-label="Previous stop"
-                    onClick={() => visit(stop - 1)}
+                    onClick={() => goToStop(stop - 1)}
                   >
                     <ChevronLeft />
                   </button>
@@ -1005,7 +1035,7 @@ export function Habitat({
                       aria-label={`0${i + 1} · ${name}`}
                       title={name}
                       aria-pressed={i === stop}
-                      onClick={() => visit(i)}
+                      onClick={() => goToStop(i)}
                     >
                       0{i + 1}
                     </button>
@@ -1014,7 +1044,7 @@ export function Habitat({
                     type="button"
                     disabled={stop === 2}
                     aria-label="Next stop"
-                    onClick={() => visit(stop + 1)}
+                    onClick={() => goToStop(stop + 1)}
                   >
                     <ChevronRight />
                   </button>

@@ -86,6 +86,23 @@ export class Diary {
     return true;
   }
   private removed = false;
+  get deleted() {
+    return this.removed;
+  }
+  keep(note: NonNullable<Entry["evidence"]>) {
+    if (this.removed) return "This chapter was deleted.";
+    if (
+      !this.active?.entries.some(
+        (e) =>
+          e.evidence?.title === note.title &&
+          e.evidence.source === note.source &&
+          e.evidence.origin === note.origin,
+      )
+    ) {
+      this.record({ kind: "regional", label: note.title, evidence: note });
+    }
+    return this.warning || "Saved in journal";
+  }
   warning = "";
   constructor(
     private revision: string,

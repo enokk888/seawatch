@@ -59,7 +59,7 @@ try {
   };
   await switchTo(current.revision);
   const pinned = page.url();
-  await page.goto(base);
+  await page.goto(base + "#ocean");
   const cut=page.locator(".oceanCut");
   await expect(cut).toContainText("The living");
   await expect(cut.locator(".filmImage")).toHaveCSS("opacity","1",{timeout:15000});

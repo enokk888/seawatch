@@ -1,3 +1,4 @@
+import type { Diary } from "./diary";
 import {
   type Ref,
   useImperativeHandle,
@@ -85,6 +86,8 @@ export function SavedNote({
 }
 
 export function Science({
+  diary,
+  swimming,
   launch,
   onReturn,
   read,
@@ -94,6 +97,8 @@ export function Science({
   samples,
   archive,
 }: {
+  diary?: Diary;
+  swimming?: boolean;
   launch?: Ref<() => void>;
   onReturn?: () => void;
   read: () => EvidenceNote;
@@ -106,6 +111,21 @@ export function Science({
   const ref = useRef<HTMLDialogElement>(null);
   const [dock, mount] = useState<HTMLElement | null>(null);
   const [note, show] = useState<EvidenceNote>();
+  const [message, report] = useState("");
+  useEffect(() => {
+    if (!note || !swimming) return;
+    const url = location.href;
+    history.pushState({ ...history.state, seaEvidence: true }, "");
+    function back() {
+      show(undefined);
+      ref.current?.close();
+    }
+    window.addEventListener("popstate", back);
+    return () => {
+      window.removeEventListener("popstate", back);
+      if (location.href === url && history.state?.seaEvidence) history.back();
+    };
+  }, [note, swimming]);
   const trigger = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (inline) return;
@@ -129,6 +149,7 @@ export function Science({
     return () => window.removeEventListener("keydown", key);
   }, [inline]);
   function open() {
+    report("");
     show(read());
     ref.current?.showModal();
     if (ref.current) ref.current.scrollTop = 0;
@@ -157,11 +178,14 @@ export function Science({
       {createPortal(
         <dialog
           className="scienceSheet"
+          data-swimming={swimming}
           aria-label="Science behind this scene"
           ref={ref}
           onClose={(event) => {
             // A portal still bubbles through the parent research dive in React.
             event.stopPropagation();
+            // A queued close can arrive after a rapid reopen via browser Back.
+            if (event.currentTarget.open) return;
             show(undefined);
             onReturn?.();
           }}
@@ -272,12 +296,25 @@ export function Science({
                   </section>
                 </div>
                 <Source note={note} />
+                {swimming &&
+                  diary &&
+                  (message ? (
+                    <p role="status">{message}</p>
+                  ) : (
+                    <button
+                      className="keepWater"
+                      type="button"
+                      onClick={() => report(diary.keep(note))}
+                    >
+                      Keep in journal
+                    </button>
+                  ))}
                 <button
                   className="proofBack"
                   type="button"
                   onClick={() => ref.current?.close()}
                 >
-                  Back to my view
+                  {swimming ? "Back to swimming" : "Back to my view"}
                 </button>
               </>
             )}

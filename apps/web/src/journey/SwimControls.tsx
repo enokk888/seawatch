@@ -1,3 +1,4 @@
+import { SwimView, Quiet } from "./SwimFirst";
 import {
   ArrowDown,
   ArrowLeft,
@@ -42,6 +43,8 @@ const movement = [
 ] as const;
 
 export function SwimControls({
+  read,
+  surveyDepth,
   moments,
   session,
   changeZone,
@@ -59,6 +62,8 @@ export function SwimControls({
   unavailable,
   canvas,
 }: {
+  read?: () => void;
+  surveyDepth: number | null;
   moments: React.ReactNode;
   session: SwimSession;
   changeZone?: () => void;
@@ -76,6 +81,8 @@ export function SwimControls({
   unavailable: boolean;
   canvas: HTMLCanvasElement | null;
 }) {
+  const [tools, expand] = useState(false);
+  const [depth, measure] = useState(surveyDepth);
   const pointer = useRef<HTMLSpanElement>(null);
   const [near, approach] = useState<Site | null>(null);
   const [guiding, guide] = useState(false);
@@ -145,6 +152,12 @@ export function SwimControls({
   }, [canvas, session]);
   useEffect(() => {
     session.update = () => {
+      if (read && surveyDepth !== null) {
+        const d = pose.meadow
+          ? 6
+          : Math.round(Math.max(65, surveyDepth - (pose.y - 2.3) * 12));
+        if (d !== depth) measure(d);
+      }
       const closest = pose.guide ? null : pose.encounter(stops);
       if (closest !== near) approach(closest);
       if (closest && !found.includes(closest)) record(closest);
@@ -169,7 +182,20 @@ export function SwimControls({
     return () => {
       session.update = () => {};
     };
-  }, [session, pose, stops, found, record, guiding, near, target, start]);
+  }, [
+    session,
+    pose,
+    stops,
+    found,
+    record,
+    guiding,
+    near,
+    target,
+    start,
+    read,
+    depth,
+    surveyDepth,
+  ]);
   function reset() {
     pose.stop();
     Object.assign(pose, new Swim(start));
@@ -183,121 +209,144 @@ export function SwimControls({
   return (
     <div className="swim">
       <h1 className="swimTitle">Free swim</h1>
-      <div className="swimBar">
-        <button type="button" onClick={exit}>
-          <ArrowLeft />
-          Encounters
-        </button>
-        <div>
-          {moments}
-          <button
-            type="button"
-            title="Dive light"
-            aria-label="Dive light"
-            aria-pressed={torch}
-            onClick={shine}
-          >
-            <Flashlight />
-          </button>
-          <button
-            type="button"
-            aria-label={paused ? "Resume motion" : "Pause motion"}
-            onClick={pause}
-          >
-            {paused ? <Play /> : <Pause />}
-          </button>
-          <button
-            type="button"
-            title="Return to start"
-            aria-label="Return to start"
-            onClick={reset}
-          >
-            <RotateCcw />
-          </button>
-        </div>
-      </div>
-      <div
-        className="swimAim"
-        data-seeking={!stop && !guiding}
-        data-paused={paused}
-        aria-hidden="true"
-      >
-        <span ref={pointer} hidden={!!stop || guiding}>
-          <ArrowUp />
-        </span>
-      </div>
-      <div className="swimInfo">
-        <div aria-live="polite">
-          <small>
-            {found.length} / {stops.length} discovered ·{" "}
-            {unavailable
-              ? "Guide unavailable"
-              : complete
-                ? "Route complete"
-                : "Gulf of Lion"}
-          </small>
-          <strong>
-            {stop
-              ? names[stop.kind]
-              : guiding
-                ? "Following signal"
-                : complete
-                  ? "Explore freely"
-                  : "Follow the signal"}
-          </strong>
-          {stop ? (
+      {read && !tools ? (
+        <SwimView
+          read={read}
+          depth={depth ?? undefined}
+          label={
+            stop
+              ? synthetic
+                ? "Practice observation"
+                : names[stop.kind]
+              : "About this scene"
+          }
+          guide={follow}
+          action={guiding ? "Stop" : stop ? "Next signal" : "Guide me"}
+          tools={() => expand(true)}
+        />
+      ) : (
+        <>
+          <div className="swimBar">
+            {read ? (
+              <Quiet close={() => expand(false)} />
+            ) : (
+              <button type="button" onClick={exit}>
+                <ArrowLeft />
+                Encounters
+              </button>
+            )}
             <div>
-              {synthetic
-                ? "Demo"
-                : stop.kind === "coral"
-                  ? "Coral survey"
-                  : "OBIS"}{" "}
-              · {stop.date} · {stop.depth} m
+              {moments}
+              <button
+                type="button"
+                title="Dive light"
+                aria-label="Dive light"
+                aria-pressed={torch}
+                onClick={shine}
+              >
+                <Flashlight />
+              </button>
+              <button
+                type="button"
+                aria-label={paused ? "Resume motion" : "Pause motion"}
+                onClick={pause}
+              >
+                {paused ? <Play /> : <Pause />}
+              </button>
+              <button
+                type="button"
+                title="Return to start"
+                aria-label="Return to start"
+                onClick={reset}
+              >
+                <RotateCcw />
+              </button>
             </div>
-          ) : (
-            <div>
-              Drag to look · Hold arrows to swim{" "}
-              <span>· WASD · E / Q to rise or dive</span>
-            </div>
-          )}
-        </div>
-        <div className="swimActions">
-          {stop && !guiding && (
-            <button
-              type="button"
-              className="mint"
-              onClick={() => inspect(stop.kind)}
-            >
-              <Scan />
-              Inspect
-            </button>
-          )}
-          {(!stop || !complete || guiding) && (
-            <button
-              type="button"
-              className={stop ? "" : "mint"}
-              onClick={follow}
-            >
-              <Navigation />
-              {guiding
-                ? "Stop"
-                : stop
-                  ? "Next signal"
+          </div>
+          <div
+            className="swimAim"
+            data-seeking={!stop && !guiding}
+            data-paused={paused}
+            aria-hidden="true"
+          >
+            <span ref={pointer} hidden={!!stop || guiding}>
+              <ArrowUp />
+            </span>
+          </div>
+          <div className="swimInfo">
+            <div aria-live="polite">
+              <small>
+                {found.length} / {stops.length} discovered ·{" "}
+                {unavailable
+                  ? "Guide unavailable"
                   : complete
-                    ? pose.meadow
-                      ? "Find start"
-                      : "Find coral"
-                    : "Guide me"}
-            </button>
-          )}
-          {complete && stop && changeZone && (
-            <button type="button" onClick={changeZone}>
-              {pose.meadow ? "Canyon" : "Meadow"}
-            </button>
-          )}
-          {stop && <a href={stop.href}>View record</a>}
-        </div>
-      </div>
+                    ? "Route complete"
+                    : "Gulf of Lion"}
+              </small>
+              <strong>
+                {stop
+                  ? names[stop.kind]
+                  : guiding
+                    ? "Following signal"
+                    : complete
+                      ? "Explore freely"
+                      : "Follow the signal"}
+              </strong>
+              {stop ? (
+                <div>
+                  {synthetic
+                    ? "Demo"
+                    : stop.kind === "coral"
+                      ? "Coral survey"
+                      : "OBIS"}{" "}
+                  · {stop.date} · {stop.depth} m
+                </div>
+              ) : (
+                <div>
+                  Drag to look · Hold arrows to swim{" "}
+                  <span>· WASD · E / Q to rise or dive</span>
+                </div>
+              )}
+            </div>
+            <div className="swimActions">
+              {stop && !guiding && (
+                <button
+                  type="button"
+                  className="mint"
+                  onClick={() => inspect(stop.kind)}
+                >
+                  <Scan />
+                  Inspect
+                </button>
+              )}
+              {(!stop || !complete || guiding) && (
+                <button
+                  type="button"
+                  className={stop ? "" : "mint"}
+                  onClick={follow}
+                >
+                  <Navigation />
+                  {guiding
+                    ? "Stop"
+                    : stop
+                      ? "Next signal"
+                      : complete
+                        ? pose.meadow
+                          ? "Find start"
+                          : "Find coral"
+                        : "Guide me"}
+                </button>
+              )}
+              {complete && stop && changeZone && (
+                <button type="button" onClick={changeZone}>
+                  {pose.meadow ? "Canyon" : "Meadow"}
+                </button>
+              )}
+              {stop && <a href={stop.href}>View record</a>}
+            </div>
+          </div>
+        </>
+      )}
       <SwimPad
         press={(code, seconds) => {
           pose.guide = null;
@@ -306,7 +355,9 @@ export function SwimControls({
         }}
         release={(code) => pose.held.delete(code)}
       />
-      <div className="swimNote">Illustrated route · Separate sightings</div>
+      {(!read || tools) && (
+        <div className="swimNote">Illustrated route · Separate sightings</div>
+      )}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import type { Visit } from "./SwimFirst";
 import { graphics, Still, useDisplay } from "./Stills";
 import { FirstDive, type Step } from "./FirstDive";
 import { Science } from "./Science";
@@ -65,6 +66,7 @@ const defaults = { yaw: 0, pitch: 0.12, zoom: 1 };
 const clamp = (v: number, min: number, max: number) =>
   Math.min(max, Math.max(min, v));
 export function Reef({
+  visit,
   first,
   openLog,
   guide,
@@ -73,6 +75,7 @@ export function Reef({
   diary,
   shutter,
 }: {
+  visit?: Visit;
   first: boolean;
   openLog: (finish: () => void) => boolean;
   pack: Release;
@@ -81,6 +84,7 @@ export function Reef({
   diary: Diary;
   shutter: Shutter;
 }) {
+  const direct = !!visit;
   const [step, advance] = useState<Step>("look");
   const science = useRef<() => void>(null);
   useEffect(() => {
@@ -109,11 +113,19 @@ export function Reef({
   const [found, save] = useState<Animal[]>([]);
   const [close, inspect] = useState(false);
   const [paused, pause] = useState(
-    () => matchMedia("(prefers-reduced-motion: reduce)").matches,
+    () =>
+      !!visit?.paused || matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
   const [activeMoment, activate] = useState<Moment>();
   const [seen, remember] = useState<Moment[]>([]);
-  const [torch, shine] = useState(true);
+  const [torch, shine] = useState(visit?.light ?? true);
+  useEffect(() => {
+    if (visit && swim) {
+      visit.light = torch;
+      visit.paused = paused;
+      visit.canyon = swim.pose;
+    }
+  }, [visit, swim, torch, paused]);
   const shallow = inMeadow(kind);
   const sound = useMix(() => {
     const pose = swim?.pose;
@@ -367,6 +379,17 @@ export function Reef({
   const ready = !still && status === "ready";
   const illustrated = still || status === "failed";
   useEffect(() => {
+    if (!direct || !ready) return;
+    const pose = visit?.canyon ?? new Swim("coral");
+    if (!visit?.canyon) pose.z = 5.8;
+    pick(pose.meadow ? "salema" : "coral");
+    inspect(false);
+    setSwim({ pose, target: "coral", update: () => {} });
+  }, [direct, ready, visit]);
+  function readWater() {
+    science.current?.();
+  }
+  useEffect(() => {
     if (illustrated)
       diary.record({
         kind: "place",
@@ -423,6 +446,8 @@ export function Reef({
   return (
     <>
       <Science
+        diary={visit?.diary}
+        swimming={direct && !!swim}
         launch={science}
         onReturn={() => {
           if (first && step === "science") advance("journal");
@@ -562,6 +587,8 @@ export function Reef({
         />
       ) : swim ? (
         <SwimControls
+          read={direct ? readWater : undefined}
+          surveyDepth={row.depth}
           moments={moments}
           session={swim}
           changeZone={
@@ -592,8 +619,11 @@ export function Reef({
           record={(k) =>
             save((prev) => (prev.includes(k) ? prev : [...prev, k]))
           }
-          exit={() => leaveSwim()}
-          inspect={(k) => leaveSwim(k, true)}
+          exit={() => {
+            if (direct) location.hash = "earth-reef";
+            else leaveSwim();
+          }}
+          inspect={(k) => (direct ? readWater() : leaveSwim(k, true))}
         />
       ) : (
         <>

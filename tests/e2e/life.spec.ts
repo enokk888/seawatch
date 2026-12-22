@@ -599,7 +599,7 @@ test("documentary chapters wait for playback, expose sources and return from exp
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
+  await page.goto("/#ocean");
   const start = page.getByRole("button", { name: "Watch journey" });
   await expect(start).toBeVisible();
   await expect(
@@ -644,7 +644,7 @@ test("the opening can skip a missing Earth without substituting a demo map", asy
   page,
 }) => {
   await page.route("**/life/latest.json", (r) => r.fulfill({ status: 503 }));
-  await page.goto("/");
+  await page.goto("/#ocean");
   await expect(page.getByRole("alert")).toContainText("Scene unavailable");
   await page.getByLabel("Chapter 03 Descent").click();
   await expect(page.locator(".filmImage")).toHaveCSS("opacity", "1");
@@ -659,7 +659,7 @@ test("the film only loads global relief and retires its GPU contexts across cuts
   page.on("request", (r) => {
     if (/\/life\/.*\.png$/.test(r.url())) requests++;
   });
-  await page.goto("/");
+  await page.goto("/#ocean");
   const ready = () =>
     expect(page.locator(".filmImage")).toHaveCSS("opacity", "1", {
       timeout: 15000,
@@ -711,7 +711,7 @@ test.describe("Still mode", () => {
     });
     const button = (name: string) =>
       page.getByRole("button", { name, exact: true });
-    await page.goto("/");
+    await page.goto("/#ocean");
     await expect(page.locator(".filmEarth canvas")).toBeVisible();
     await expect(page.locator(".filmImage")).toHaveCSS("opacity", "1");
     const globe = await page.locator(".filmEarth canvas").boundingBox();
@@ -788,7 +788,7 @@ test.describe("Still mode", () => {
       localStorage.setItem("seawatch:still-mode", "on"),
     );
     await page.clock.install();
-    await page.goto("/");
+    await page.goto("/#ocean");
     await expect(page.locator(".filmImage")).toHaveCSS("opacity", "1");
     await page.getByLabel("Watch journey").press("Enter");
     const time = page.getByLabel("Documentary time");
@@ -817,7 +817,7 @@ test.describe("Still mode", () => {
       localStorage.setItem("seawatch:still-mode", "on"),
     );
     await page.route("**/life/latest.json", (r) => r.abort());
-    await page.goto("/");
+    await page.goto("/#ocean");
     await expect(page.getByRole("alert")).toContainText("Scene unavailable");
     await page.route("**/stills/lagoon0.webp", (r) => r.abort());
     await page.goto("/#lagoon");
@@ -836,7 +836,7 @@ test("first dive connects inspection, evidence and a single journal chapter by k
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
+  await page.goto("/#ocean");
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
   await page
@@ -877,7 +877,7 @@ test.describe("first dive on a small touch screen", () => {
     await page.addInitScript(() =>
       localStorage.setItem("seawatch:still-mode", "on"),
     );
-    await page.goto("/");
+    await page.goto("/#ocean");
     const tap = async (name: string) =>
       page.getByRole("button", { name, exact: true }).tap();
     await page.getByRole("link", { name: "First dive", exact: true }).tap();
@@ -1027,4 +1027,119 @@ test("paused reef sleeps between inputs and wakes for the camera and dialog retu
   await page.keyboard.press("Escape");
   await expect.poll(position).not.toEqual(old);
   await expect.poll(idle).toBe(0);
+});
+
+test("Earth opens a free swim in one action and evidence keeps the camera", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await expect(
+    page.getByRole("heading", { name: "Gulf of Lion" }),
+  ).toBeVisible();
+  await expect(page.locator(".earthMarker[data-selected=true]")).toBeVisible({
+    timeout: 15000,
+  });
+  const scan = await new AxeBuilder({ page }).analyze();
+  expect(
+    scan.violations.map((v) => [v.id, v.nodes.map((n) => n.target)]),
+  ).toEqual([]);
+  await page
+    .getByRole("link", { name: "Swim freely", exact: true })
+    .press("Enter");
+  await expect(page).toHaveURL(/#swim-reef$/);
+  await expect(button("Practice observation")).toBeVisible({ timeout: 15000 });
+  const camera = await page.locator(".reefCanvas").elementHandle();
+  await button("Practice observation").press("Enter");
+  await expect(page.locator(".proofTag")).toHaveText("Practice");
+  await button("Keep in journal").click();
+  await expect(page.locator(".scienceSheet [role=status]")).toHaveText(
+    "Saved in journal",
+  );
+  await page.goBack();
+  await expect(page.locator(".scienceSheet")).not.toBeVisible();
+  await button("Practice observation").press("Enter");
+  await button("Back to swimming").click();
+  await expect(button("Practice observation")).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Free swim" })).toBeAttached();
+  const before = await page.locator(".swimGauge").innerText();
+  await page.keyboard.press("e");
+  await expect(page.locator(".swimGauge")).not.toHaveText(before);
+  expect(await camera?.evaluate((el) => el.isConnected)).toBe(true);
+  await button("Dive controls").click();
+  await button("Hide controls").click();
+  await button("Expedition journal").click();
+  await expect(page.locator(".logPages option")).toHaveCount(1);
+  await button("Close journal").click();
+  await page.locator(".backEarth").click();
+  await page.getByRole("link", { name: "Resume swim" }).click();
+  await expect(page.locator(".swimGauge")).toBeVisible({ timeout: 15000 });
+  await expect(page.locator(".swimGauge")).not.toHaveText(before);
+  await button("Expedition journal").click();
+  await expect(page.locator(".logPages option")).toHaveCount(1);
+  await button("Close journal").click();
+  await page.locator(".backEarth").click();
+  await button("Research").click();
+  await expect(
+    page.getByRole("link", { name: /Research atlas/ }),
+  ).toBeVisible();
+  await page.getByLabel("Search destinations").fill("swim");
+  await expect(page.getByRole("link", { name: /Swim freely/ })).toHaveCount(6);
+});
+
+test.describe("touch Earth", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  test("choose a habitat and discover its regional evidence without a lesson", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    const tap = async (name: string) =>
+      page.getByRole("button", { name, exact: true }).tap();
+    await tap("Places");
+    await page.getByRole("link", { name: /Maldives Coral gardens/ }).tap();
+    await expect(page.getByRole("heading", { name: "Maldives" })).toBeVisible();
+    await page.getByRole("link", { name: "Swim freely", exact: true }).tap();
+    await expect(page.locator(".discoverWater")).toBeVisible({
+      timeout: 15000,
+    });
+    await expect(page.locator(".swimTrips")).toHaveCount(0);
+    await tap("Forward");
+    await page.locator(".discoverWater").tap();
+    await expect(page.locator(".proofTag")).toHaveText("Illustrated");
+    await tap("Back to swimming");
+    await tap("Dive controls");
+    await expect(page.locator(".swimTrips")).toBeVisible();
+    await tap("Hide controls");
+    await page.locator(".backEarth").tap();
+    await expect(page.getByRole("heading", { name: "Maldives" })).toBeVisible();
+  });
+});
+
+test("Earth keeps a way into the water when globe data fails or still mode is selected", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.addInitScript(() =>
+    localStorage.setItem("seawatch:still-mode", "on"),
+  );
+  await page.route("**/life/latest.json", (r) => r.abort());
+  await page.goto("/");
+  await expect(page.getByRole("alert")).toContainText("Globe unavailable");
+  await expect(
+    page.getByRole("link", { name: "Swim freely", exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("link", { name: "Explore stills" }),
+  ).toBeInViewport({ ratio: 1 });
+  await page
+    .getByRole("button", { name: "Still mode · Enable swimming" })
+    .click();
+  await page.getByRole("button", { name: "Still mode", exact: true }).click();
+  await page.keyboard.press("Escape");
+  await expect(
+    page.getByRole("link", { name: "Swim freely", exact: true }),
+  ).toBeVisible();
 });

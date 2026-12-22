@@ -68,7 +68,7 @@ try {
       await expect(page.locator(".filmImage")).toHaveCSS("opacity", "1", {
         timeout: 20000,
       });
-    await page.goto("http://127.0.0.1:4195/");
+    await page.goto("http://127.0.0.1:4195/#ocean");
     await ready();
     console.log(
       "Opening",

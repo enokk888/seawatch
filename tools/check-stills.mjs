@@ -38,7 +38,7 @@ for (const engine of [chromium, webkit]) {
       await expect(image).toHaveJSProperty("naturalWidth", 1440);
       pictures.add(await image.getAttribute("src"));
     }
-    await page.goto(base);
+    await page.goto(base + "#ocean");
     await ready();
     await expect(page.locator(".filmEarth canvas")).toBeVisible();
     for (let i = 0; i < rounds; i++) {

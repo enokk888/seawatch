@@ -4,9 +4,11 @@ An ocean atlas for investigating what lives somewhere, how we know, and what the
 
 **Atlas preview** · Rotate the world globe, explore the Gulf of Lion and Monterey Bay field guides, or inspect the original Lacaze-Duthiers canyon surveys. The app combines the [SEANOE coral survey](https://doi.org/10.17882/105454) with shaded relief and source types derived from the [GEBCO Bathymetric Compilation Group 2026 (2026) GEBCO_2026 Grid](https://doi.org/10.5285/4f68d5c7-45eb-f999-e063-7086abc036fa). For research and exploration only. Unsuitable for navigation.
 
-**First visit** · Open [The living ocean](docs/decisions/054-living-ocean.md) at `/` or `/#ocean`. Select **Watch journey** for six illustrated chapters from orbit to the abyss. Pick any chapter to pause there. **Science** explains the scene and **Explore here** opens its interactive destination. Use the clapperboard in the upper left or browser Back to return paused at the same moment. Sound starts only on request.
+**[Swim freely](docs/decisions/060-swim-first.md)** · Open `/` and choose **Swim freely** for the Gulf of Lion, or select a globe marker or **Places** for another destination. Drag to look, use WASD to swim and E/Q to rise or dive, or use the touch arrows. Open **Cold-water coral** in the canyon to compare a survey record with the illustrated ocean. Choose **Back to swimming** to continue. **Earth** lets you change places or resume your latest swim in this tab. Open **Research** for the atlas and instruments.
 
-**[First dive](docs/decisions/058-first-dive.md)** · Choose **First dive** on the opening screen or in the menu, or open `/#first-dive`. Inspect the coral, compare the illustration with the survey and keep an optional note in your expedition journal. **Exit guide** leaves you in the same reef.
+**Documentary** · Choose **Menu → Watch documentary** or open [The living ocean](docs/decisions/054-living-ocean.md) at `/#ocean`. Select **Watch journey** for six illustrated chapters from orbit to the abyss. Pick any chapter to pause there. **Science** explains the scene and **Explore here** opens its interactive destination. Use the clapperboard in the upper left or browser Back to return paused at the same moment. Sound starts only on request.
+
+**[First dive](docs/decisions/058-first-dive.md)** · Choose **Menu → First dive**, or open `/#first-dive`. Inspect the coral, compare the illustration with the survey and keep an optional note in your expedition journal. **Exit guide** leaves you in the same reef.
 
 **[First-visit review](docs/pilot-walkthrough.md)** · Use the ocean journey or regional atlas prompts with a new visitor. The [release review](docs/decisions/059-first-visit.md) separates browser results from open device and human checks.
 

@@ -8,9 +8,9 @@ Start at `/` in the local preview. Leave the sound off unless the visitor choose
 
 > We’re trying out SeaWatch. You don’t need any ocean experience. Please say what you expect as you explore. You can stop whenever you like.
 
-1. What could you do here? Find a way to look closely at something alive. What did you choose first?
+1. What could you do here? Move through the water yourself and look closely at something alive. What did you choose first?
 2. Show me what a research team actually found. When was it? Which details are you unsure about? How could you check? If you came back today, what would you expect to see?
-3. Leave yourself a short, made-up reminder about this visit. Continue exploring. Can you find your reminder again? Where do you think it is stored?
+3. Return to where you were swimming. Leave yourself a short, made-up reminder about this visit. Continue exploring. Can you find your reminder again? Where do you think it is stored?
 4. Imagine the motion is uncomfortable. Show me how you would keep exploring. Can you still find the evidence?
 5. What would bring you back? What was hardest to see or use?
 
@@ -18,13 +18,15 @@ If a visitor takes another route, let them finish. Record it before asking them 
 
 | Task | Unaided / assisted / blocked | First choice or interpretation | Barrier or hint | Retest |
 | --- | --- | --- | --- | --- |
-| Choose a route and inspect | | | | |
+| Start moving and inspect | | | | |
 | Separate evidence from illustration | | | | |
+| Return to the same swim | | | | |
 | Find and recover a note | | | | |
 | Reduce motion and check evidence | | | | |
 
 ### Facilitator checks after the journey
 
+- Record the first action and time to intentional movement. Did the visitor enter a lesson or film while trying to swim? Could they find the same view after checking a source?
 - The featured record documents *Madrepora oculata* in Lacaze-Duthiers Canyon at 258 m on 6 November 2008. The illustrated branches, colour, lighting and sound do not establish conditions then or today. Check whether the visitor can find the source and explain that distinction.
 - Reopen the expedition journal in the same browser profile. A saved note belongs to its chapter. A restarted visit may open a newer chapter. Do not copy participants’ notes into reports.
 - Still mode is available in the menu. Check whether the visitor can locate and operate it without being told which icon to use.
