@@ -938,3 +938,93 @@ test("first dive never substitutes an older chapter after deletion", async ({
   await click("Exit guide");
   await expect(page).toHaveURL(/#reef$/);
 });
+
+test("first dive stays readable through rotation and a short editing viewport", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    localStorage.setItem("seawatch:still-mode", "on"),
+  );
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await page.goto("/#first-dive");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  async function audit() {
+    const results = await new AxeBuilder({ page }).analyze();
+    expect(
+      results.violations.map((v) => [v.id, v.nodes.map((n) => n.target)]),
+    ).toEqual([]);
+  }
+  await button("Look closer").click();
+  await expect(page.locator(".firstDive")).toBeInViewport({ ratio: 1 });
+  const rect = await page.locator(".firstDive").boundingBox();
+  expect(rect?.y).toBeGreaterThan(512);
+  await audit();
+  await button("Read survey evidence").click();
+  await audit();
+  await page.keyboard.press("Escape");
+  await page.setViewportSize({ width: 320, height: 568 });
+  await button("Open dive journal").click();
+  await audit();
+  const notes = page.getByLabel("Dive notes");
+  await notes.fill("Bright cups");
+  await page.setViewportSize({ width: 320, height: 300 });
+  await expect(notes).toBeInViewport({ ratio: 1 });
+  await expect
+    .poll(
+      async () =>
+        await notes.evaluate((el) => {
+          const rect = el.getBoundingClientRect();
+          return document.elementFromPoint(rect.x + 10, rect.y + 10) === el;
+        }),
+    )
+    .toBe(true);
+  await page.setViewportSize({ width: 568, height: 320 });
+  await button("Finish first dive").click();
+  await expect(page.locator(".firstDive")).toContainText("expedition journal");
+  await expect(button("Keep exploring")).toBeInViewport({ ratio: 1 });
+});
+
+test("paused reef sleeps between inputs and wakes for the camera and dialog return", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/#first-dive");
+  const canvas = page.locator(".reefCanvas");
+  await expect(page.getByRole("button", { name: "Look closer" })).toBeEnabled({
+    timeout: 15000,
+  });
+  const idle = () =>
+    page.evaluate(async () => {
+      // Use the browser's own frames as the time base, outside the app counter.
+      const native = window.requestAnimationFrame;
+      let count = 0;
+      window.requestAnimationFrame = (callback) => {
+        count++;
+        return native(callback);
+      };
+      try {
+        for (let i = 0; i < 6; i++)
+          await new Promise((resolve) => native(resolve));
+        return count;
+      } finally {
+        window.requestAnimationFrame = native;
+      }
+    });
+  await expect.poll(idle).toBe(0);
+  await canvas.press("Enter");
+  const marker = page.locator(".reefMarker");
+  const position = () => marker.evaluate((el) => el.style.transform);
+  await expect(marker.locator("span")).toBeVisible();
+  await expect.poll(idle).toBe(0);
+  const initial = await position();
+  await canvas.press("ArrowRight");
+  await expect.poll(position).not.toEqual(initial);
+  await page.getByRole("button", { name: "Read survey evidence" }).click();
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await expect.poll(idle).toBe(0);
+  const old = await position();
+  await page.keyboard.press("Escape");
+  await expect.poll(position).not.toEqual(old);
+  await expect.poll(idle).toBe(0);
+});

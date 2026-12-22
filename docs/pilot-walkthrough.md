@@ -1,5 +1,37 @@
 # A first visit to SeaWatch
 
+Choose one starting task per new visitor. The second walkthrough is a follow-up once they have seen the controls. Keep the answer key out of view. Use a fresh browser profile with no private notes, ask for permission before observing and stop whenever the visitor wishes.
+
+## Ocean journey · about 10 minutes
+
+Start at `/` in the local preview. Leave the sound off unless the visitor chooses it. Read the following without naming any controls.
+
+> We’re trying out SeaWatch. You don’t need any ocean experience. Please say what you expect as you explore. You can stop whenever you like.
+
+1. What could you do here? Find a way to look closely at something alive. What did you choose first?
+2. Show me what a research team actually found. When was it? Which details are you unsure about? How could you check? If you came back today, what would you expect to see?
+3. Leave yourself a short, made-up reminder about this visit. Continue exploring. Can you find your reminder again? Where do you think it is stored?
+4. Imagine the motion is uncomfortable. Show me how you would keep exploring. Can you still find the evidence?
+5. What would bring you back? What was hardest to see or use?
+
+If a visitor takes another route, let them finish. Record it before asking them to try **First dive**. Mark any subsequent guided tasks as assisted. If they use a different species, compare their interpretation with the specific evidence shown.
+
+| Task | Unaided / assisted / blocked | First choice or interpretation | Barrier or hint | Retest |
+| --- | --- | --- | --- | --- |
+| Choose a route and inspect | | | | |
+| Separate evidence from illustration | | | | |
+| Find and recover a note | | | | |
+| Reduce motion and check evidence | | | | |
+
+### Facilitator checks after the journey
+
+- The featured record documents *Madrepora oculata* in Lacaze-Duthiers Canyon at 258 m on 6 November 2008. The illustrated branches, colour, lighting and sound do not establish conditions then or today. Check whether the visitor can find the source and explain that distinction.
+- Reopen the expedition journal in the same browser profile. A saved note belongs to its chapter. A restarted visit may open a newer chapter. Do not copy participants’ notes into reports.
+- Still mode is available in the menu. Check whether the visitor can locate and operate it without being told which icon to use.
+- Repeat on a physical phone with the native keyboard. While editing, rotate, dismiss the keyboard, return from another app and reopen the saved chapter. Record clipping, focus loss, stalled movement and unexpected loss of text. Use a separate session for keyboard or screen-reader navigation.
+
+## Regional atlas · about 15 minutes
+
 Allow about 15 minutes. Use the local preview in a fresh browser profile with no private notes. Start at the new home page and record whether the visitor finds the research tools unaided. For a separate repeat of the original atlas session start at `/?view=atlas`. Record the entry point. Invite someone who has never used the atlas. Give them only the opening paragraph and one prompt at a time. Let them choose whether to use the built-in guide. Keep the answer key out of view.
 
 > We’re testing the map. You don’t need any ocean science experience. Please say what you think is happening as you explore. If something is puzzling, tell me what you expected. You can stop at any point.

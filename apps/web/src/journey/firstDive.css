@@ -91,7 +91,27 @@
   transform: scale(1.2);
   transform-origin: 65% 42%;
 }
-@media (max-width: 760px) and (orientation: portrait) {
+.firstDive p svg {
+  display: inline-block;
+  width: 1.15em;
+  height: 1.15em;
+  vertical-align: -0.2em;
+  color: var(--sea);
+}
+@media (orientation: portrait) {
+  .chapter:has(.firstDive) .reefShade {
+    background: linear-gradient(
+      0deg,
+      #001322 4%,
+      #001322ee 24%,
+      transparent 60%
+    );
+  }
+  .chapter:has(.firstDive) .stillFrame {
+    height: 66%;
+    mask-image: linear-gradient(black 68%, transparent);
+  }
+
   .firstDive {
     top: auto;
     bottom: max(5dvh, env(safe-area-inset-bottom));
@@ -99,6 +119,11 @@
     width: auto;
     right: var(--edge);
   }
+  .firstDive p {
+    max-width: 52ch;
+  }
+}
+@media (max-width: 760px) and (orientation: portrait) {
   .journey .firstDive h1 {
     font-size: min(11vw, 6.2dvh);
     margin: 12px 0 8px;

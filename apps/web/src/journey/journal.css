@@ -1,7 +1,8 @@
 .journey .logBook {
   width: min(1020px, 96vw);
   max-width: 96vw;
-  max-height: 93dvh;
+  max-height: min(93dvh, calc(var(--book-height, 100dvh) * 0.93));
+  scroll-padding-top: 72px;
   padding: 0;
   margin: auto;
   overflow: auto;
@@ -374,4 +375,13 @@
 }
 .photoChapter svg:last-child {
   margin-left: auto;
+}
+
+.journey .logBook > header {
+  padding-block: 4px;
+  min-height: 0;
+  height: auto;
+}
+.journey .logBook .logEdit :is(input, textarea) {
+  font-size: max(16px, 1em);
 }

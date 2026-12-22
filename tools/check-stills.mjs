@@ -122,7 +122,19 @@ for (const engine of [chromium, webkit]) {
     );
     await button("Return to scene").tap();
     await button("Open dive journal").tap();
-    await page.getByLabel("Dive notes").fill("Coral cups");
+    const notes = page.getByLabel("Dive notes");
+    await notes.fill("Coral cups");
+    await page.setViewportSize({ width: 390, height: 320 });
+    await expect(notes).toBeInViewport({ ratio: 1 });
+    await expect
+      .poll(() =>
+        notes.evaluate((field) => {
+          const r = field.getBoundingClientRect();
+          return document.elementFromPoint(r.left + 12, r.top + 12) === field;
+        }),
+      )
+      .toBe(true);
+    await page.setViewportSize({ width: 390, height: 844 });
     await button("Finish first dive").tap();
     await button("Keep exploring").tap();
     await expect(page).toHaveURL(/#reef$/);

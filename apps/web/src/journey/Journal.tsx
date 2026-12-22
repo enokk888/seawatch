@@ -301,6 +301,43 @@ export function Journal({
   }
   const [finishDive, setFinishDive] = useState<() => void>();
   const guided = !!finishDive && c?.id === diary.id;
+  // Mobile keyboards may shrink only the visual viewport, leaving dvh unchanged.
+  useLayoutEffect(() => {
+    const box = dialog.current,
+      view = window.visualViewport;
+    if (!box || !view || !c?.id) return;
+    const fit = () => {
+      if (view.scale !== 1 || !box.open) return;
+      box.style.setProperty("--book-height", view.height + "px");
+      box.style.top = view.offsetTop + "px";
+      box.style.bottom =
+        Math.max(0, innerHeight - view.offsetTop - view.height) + "px";
+      const field = document.activeElement;
+      if (
+        field instanceof HTMLElement &&
+        box.contains(field) &&
+        field.matches("textarea,input")
+      ) {
+        const rect = field.getBoundingClientRect();
+        const header = box.querySelector("header")?.getBoundingClientRect();
+        const top = header?.bottom ?? box.getBoundingClientRect().top;
+        const bottom = box.getBoundingClientRect().bottom;
+        if (rect.top < top || rect.bottom > bottom)
+          box.scrollTop +=
+            rect.top - top - Math.max(0, (bottom - top - rect.height) / 2);
+      }
+    };
+    fit();
+    view.addEventListener("resize", fit);
+    view.addEventListener("scroll", fit);
+    return () => {
+      view.removeEventListener("resize", fit);
+      view.removeEventListener("scroll", fit);
+      box.style.removeProperty("--book-height");
+      box.style.removeProperty("top");
+      box.style.removeProperty("bottom");
+    };
+  }, [c?.id]);
   useImperativeHandle(ref, () => open);
   function open(photo?: Photo, finish?: () => void) {
     const chapters = diary.read();

@@ -335,6 +335,7 @@ export function canyon(
   const forward = new T.Vector3();
   const state = {
     inspecting: false,
+    guided: false,
     swim: null as SwimSession | null,
     kind: "coral" as Animal,
     yaw,
@@ -348,9 +349,7 @@ export function canyon(
   };
   const center = new T.Vector3(),
     desired = new T.Vector3();
-  const observer = new ResizeObserver(() => {
-    dirty = true;
-  });
+  const observer = new ResizeObserver(refresh);
   observer.observe(canvas);
   const resolution = { value: new T.Vector2() };
   function shade(obj: T.Object3D) {
@@ -424,15 +423,48 @@ export function canyon(
   const { size, fullSize } = viewport(renderer);
   let lastPose = "",
     wasSwimming = false;
+  // A paused camera only needs a frame after input. Free swim still polls held keys.
+  function schedule() {
+    if (!frame && !document.hidden) frame = requestAnimationFrame(draw);
+  }
+  function refresh() {
+    dirty = true;
+    schedule();
+  }
+  function resume() {
+    if (document.querySelector("dialog[open]")) return;
+    dialogs.disconnect();
+    last = performance.now();
+    refresh();
+  }
+  // Some panels unmount instead of emitting a close event.
+  const dialogs = new MutationObserver(resume);
+  function visibility() {
+    if (document.hidden) {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      state.swim?.pose.stop();
+    } else {
+      last = performance.now();
+      refresh();
+    }
+  }
   function draw(now: number) {
-    frame = requestAnimationFrame(draw);
+    frame = 0;
     const dt = Math.min(0.14, (now - last) / 1000);
     last = now;
     const swim = state.swim;
-    if (document.hidden || document.querySelector("dialog[open]")) {
+    if (document.hidden) return;
+    if (document.querySelector("dialog[open]")) {
       swim?.pose.stop();
+      dialogs.observe(document.body, {
+        subtree: true,
+        childList: true,
+        attributeFilter: ["open"],
+      });
       return;
     }
+    if (!state.paused || swim) schedule();
     if (swim) {
       swim.pose.step(dt, state.reduced || state.paused);
       swim.update();
@@ -498,7 +530,7 @@ export function canyon(
     zoom += (state.zoom - zoom) * a;
     if (!state.paused) clock.value += dt;
     const t = clock.value,
-      phone = width < 720 && height > width;
+      phone = state.guided ? height >= width : width < 720 && height > width;
     const altitude = swim?.pose.y ?? level;
     const instant = state.reduced || state.paused;
     if (lastKind !== state.kind) {
@@ -656,7 +688,8 @@ export function canyon(
         ? "1"
         : "0";
   }
-  frame = requestAnimationFrame(draw);
+  document.addEventListener("visibilitychange", visibility);
+  schedule();
   return {
     state,
     capture() {
@@ -676,14 +709,14 @@ export function canyon(
     preview(kind?: Moment) {
       if (kind) drift.preview(kind, state.paused);
       else drift.clear();
-      dirty = true;
+      refresh();
     },
-    refresh() {
-      dirty = true;
-    },
+    refresh,
     dispose() {
       cancelAnimationFrame(frame);
       observer.disconnect();
+      dialogs.disconnect();
+      document.removeEventListener("visibilitychange", visibility);
       const materials = new Set<T.Material>(),
         geos = new Set<T.BufferGeometry>();
       scene.traverse((o) => {

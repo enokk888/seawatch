@@ -67,9 +67,13 @@ export function FirstDive({
     done: {
       number: 3,
       title: "Dive complete",
-      copy:
-        warning ||
-        "Your chapter is saved in this browser. Keep exploring the reef or choose a new destination on the globe.",
+      copy: warning || (
+        <>
+          Your chapter is saved in this browser. Open the{" "}
+          <BookOpen aria-hidden="true" /> expedition journal at the top to find
+          it again.
+        </>
+      ),
       action: "Keep exploring",
       Icon: Waves,
       run: leave,

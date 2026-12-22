@@ -289,6 +289,7 @@ export function Reef({
       paused,
       torch,
       inspecting: first || close,
+      guided: first,
       available: new Set(extra.map((r) => r.kind)),
       sparkle: !!sparkle,
     });
@@ -311,9 +312,13 @@ export function Reef({
     s.yaw = clamp(s.yaw + dx, -1.34, 1.34);
     s.pitch = clamp(s.pitch + dy, kind === "coral" ? -0.06 : -0.58, 0.78);
     s.zoom = clamp(s.zoom * z, 0.82, 1.82);
+    if (s.paused) engine.current?.refresh();
   }
   function resetCamera() {
-    if (engine.current) Object.assign(engine.current.state, defaults);
+    if (engine.current) {
+      Object.assign(engine.current.state, defaults);
+      engine.current.refresh();
+    }
     inspect(false);
   }
   function discover() {
