@@ -1,3 +1,4 @@
+import { graphics, Still, useDisplay } from "./Stills";
 import { Science } from "./Science";
 import { deepNote, illustration } from "../../../../packages/science/evidence";
 import type { Diary } from "./diary";
@@ -52,6 +53,7 @@ export function Deep({
   const canvas = useRef<HTMLCanvasElement>(null);
   const cursor = useRef<HTMLSpanElement>(null);
   const [version, retry] = useState(0);
+  const { still, setMode } = useDisplay();
   const [status, setStatus] = useState("loading");
   const [index, select] = useState(0);
   const [moving, travel] = useState(false);
@@ -80,8 +82,8 @@ export function Deep({
   const readout = useRef<HTMLOutputElement>(null);
   const stop = route[index];
   const end = index === route.length - 1;
-  const revealed =
-    found.includes(index) || status === "failed" || stop.kind === "gap";
+  const illustrated = still || status === "failed";
+  const revealed = found.includes(index) || illustrated || stop.kind === "gap";
   function go(i: number) {
     if (i < 0 || i >= route.length) return;
     if (state.index === i) {
@@ -108,8 +110,17 @@ export function Deep({
     state.center = false;
   }
   useEffect(() => {
+    if (still) {
+      travel(false);
+      setStatus("still");
+      return;
+    }
     const el = canvas.current;
     if (!el) return;
+    if (!graphics(el)) {
+      setMode("fallback");
+      return;
+    }
     let active = true,
       frame = 0,
       last = 0,
@@ -261,54 +272,78 @@ export function Deep({
       media.removeEventListener("change", reduce);
       el.removeEventListener("webglcontextlost", fail);
     };
-  }, [notes, transit, state, route, version, sound, shutter, diary]);
+  }, [
+    notes,
+    transit,
+    state,
+    route,
+    version,
+    sound,
+    shutter,
+    diary,
+    still,
+    setMode,
+  ]);
+  useEffect(() => {
+    if (illustrated)
+      diary.record({
+        kind: "place",
+        label: stop.title,
+        depth: stop.depth,
+        evidence: notes[index][1],
+      });
+  }, [illustrated, stop, diary, notes, index]);
   return (
     <>
       <Science
         read={() => (moving ? transit : notes[index][Number(revealed)])}
       />
-      <canvas
-        className="deepView"
-        key={version}
-        ref={canvas}
-        tabIndex={0}
-        aria-label="Exploration light. Move the pointer or use the arrow keys to aim. Enter centres the light."
-        onPointerMove={(e) =>
-          aim(
-            e.clientX / e.currentTarget.clientWidth,
-            e.clientY / e.currentTarget.clientHeight,
-          )
-        }
-        onPointerDown={(e) => {
-          e.currentTarget.setPointerCapture(e.pointerId);
-          aim(
-            e.clientX / e.currentTarget.clientWidth,
-            e.clientY / e.currentTarget.clientHeight,
-          );
-        }}
-        onKeyDown={(e) => {
-          switch (e.key) {
-            case "ArrowUp":
-              aim(state.x, state.y - 0.04);
-              break;
-            case "ArrowDown":
-              aim(state.x, state.y + 0.04);
-              break;
-            case "ArrowLeft":
-              aim(state.x - 0.04, state.y);
-              break;
-            case "ArrowRight":
-              aim(state.x + 0.04, state.y);
-              break;
-            case "Enter":
-              state.center = true;
-              break;
-            default:
-              return;
+      {illustrated && <Still name={stop.kind} label={stop.title} />}
+      {!still && (
+        <canvas
+          hidden={status === "failed"}
+          className="deepView"
+          key={version}
+          ref={canvas}
+          tabIndex={0}
+          aria-label="Exploration light. Move the pointer or use the arrow keys to aim. Enter centres the light."
+          onPointerMove={(e) =>
+            aim(
+              e.clientX / e.currentTarget.clientWidth,
+              e.clientY / e.currentTarget.clientHeight,
+            )
           }
-          e.preventDefault();
-        }}
-      />
+          onPointerDown={(e) => {
+            e.currentTarget.setPointerCapture(e.pointerId);
+            aim(
+              e.clientX / e.currentTarget.clientWidth,
+              e.clientY / e.currentTarget.clientHeight,
+            );
+          }}
+          onKeyDown={(e) => {
+            switch (e.key) {
+              case "ArrowUp":
+                aim(state.x, state.y - 0.04);
+                break;
+              case "ArrowDown":
+                aim(state.x, state.y + 0.04);
+                break;
+              case "ArrowLeft":
+                aim(state.x - 0.04, state.y);
+                break;
+              case "ArrowRight":
+                aim(state.x + 0.04, state.y);
+                break;
+              case "Enter":
+                state.center = true;
+                break;
+              default:
+                return;
+            }
+            e.preventDefault();
+          }}
+        />
+      )}
       <div className="deepShade" />
       <span
         className="deepAim"
@@ -375,7 +410,7 @@ export function Deep({
         {/* The renderer owns the readout from the first frame. Clearing a loading
             label on the ready commit can erase that frame while motion is paused. */}
         <output aria-live="off" ref={readout}>
-          {status === "failed" ? `${stop.depth} m` : null}
+          {illustrated ? `${stop.depth} m` : null}
         </output>
         <div aria-live="polite">
           <h1 tabIndex={-1}>
@@ -474,8 +509,14 @@ export function Deep({
         ))}
       </nav>
       <div className="deepCaption">
-        Illustrated route · Separate sites · {found.length} /{" "}
-        {route.filter((r) => r.row).length} found
+        {illustrated ? (
+          "Still mode · Illustrated route · Separate sites"
+        ) : (
+          <>
+            Illustrated route · Separate sites · {found.length} /{" "}
+            {route.filter((r) => r.row).length} found
+          </>
+        )}
       </div>
     </>
   );

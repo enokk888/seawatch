@@ -1,3 +1,5 @@
+import { graphics, Still, useDisplay } from "./Stills";
+import { drawEarth } from "../life/Globe";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ArrowUpRight,
@@ -24,7 +26,7 @@ import {
   surveyNote,
 } from "../../../../packages/science/evidence";
 import { ease } from "../../../../packages/science/orbit";
-import { openSite } from "../life/load";
+import { openSite, picture } from "../life/load";
 import type { Release } from "../notebook/capture";
 import { renderer } from "./planetGL";
 import { Water } from "./Water";
@@ -116,6 +118,60 @@ async function prepare(
   };
 }
 
+function EarthStill({
+  pack,
+  report,
+}: {
+  pack: Release;
+  report: (state: "ready" | "failed") => void;
+}) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    async function load() {
+      const site = await openSite("world", signal);
+      if (site.meta.synthetic !== pack.synthetic) throw Error();
+      const image = await picture(site.meta.images.world, signal);
+      try {
+        if (signal.aborted) return;
+        const source = document.createElement("canvas");
+        source.width = image.width;
+        source.height = image.height;
+        const context = source.getContext("2d");
+        const target = canvas.current?.getContext("2d");
+        if (!context || !target) throw Error();
+        context.drawImage(image, 0, 0);
+        drawEarth(
+          target,
+          context.getImageData(0, 0, image.width, image.height),
+          760,
+          -32,
+          28,
+        );
+        report("ready");
+      } finally {
+        image.close();
+      }
+    }
+    load().catch(() => {
+      if (!signal.aborted) report("failed");
+    });
+    return () => controller.abort();
+  }, [pack, report]);
+  return (
+    <div className="filmEarth">
+      <canvas
+        role="img"
+        aria-label="Earth · GEBCO relief"
+        width={760}
+        height={760}
+        ref={canvas}
+      />
+    </div>
+  );
+}
+
 function SetPiece({
   pack,
   row,
@@ -127,6 +183,7 @@ function SetPiece({
   progress: number;
   report: (state: "ready" | "failed") => void;
 } & Props) {
+  const { still, setMode } = useDisplay();
   const ref = useRef<HTMLCanvasElement>(null);
   const active = useRef<Stage | undefined>(undefined);
   function paint(value: number) {
@@ -144,9 +201,13 @@ function SetPiece({
     paint(progress);
   }, [progress]);
   useEffect(() => {
-    if (index === 2) return;
+    if (still || index === 2) return;
     const el = ref.current;
     if (!el) return;
+    if (!graphics(el, index === 0)) {
+      setMode("fallback");
+      return;
+    }
     const controller = new AbortController();
     const fail = () => {
       controller.abort();
@@ -176,7 +237,7 @@ function SetPiece({
       active.current?.dispose();
       active.current = undefined;
     };
-  }, [index, pack, row, report]);
+  }, [index, pack, row, report, still, setMode]);
   if (index === 2)
     return (
       <>
@@ -187,8 +248,18 @@ function SetPiece({
           onLoad={() => report("ready")}
           onError={() => report("failed")}
         />
-        <Water progress={progress} />
+        {!still && <Water progress={progress} />}
       </>
+    );
+  if (still)
+    return index === 0 ? (
+      <EarthStill pack={pack} report={report} />
+    ) : (
+      <Still
+        name={["", "lagoon0", "", "branch", "vents0", "abyss0"][index]}
+        label={shots[index].title}
+        report={report}
+      />
     );
   return <canvas role="img" aria-label={shots[index].title} ref={ref} />;
 }
@@ -202,6 +273,7 @@ export function Documentary({
   bookmark,
   remember,
 }: Props & { bookmark?: number; remember: (second?: number) => void }) {
+  const { still } = useDisplay();
   const saved = history.state?.documentarySecond ?? bookmark;
   const resume = typeof saved === "number" && saved >= 0 && saved <= duration;
   const [time, seek] = useState(resume ? saved : 0),
@@ -210,6 +282,9 @@ export function Documentary({
   const [status, report] = useState<"loading" | "ready" | "failed">("loading");
   const [revision, retry] = useState(0);
   const control = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    report("loading");
+  }, [still]);
   const { index, shot, progress, fade } = frameAt(time);
   const end = time >= duration;
   const depth = row.depth ?? 0;
@@ -251,9 +326,25 @@ export function Documentary({
     let elapsed = time;
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     const stop = () => play(false);
+    function schedule() {
+      id = still
+        ? window.setTimeout(() => tick(performance.now()), 110)
+        : requestAnimationFrame(tick);
+    }
+    function cancel() {
+      if (still) clearTimeout(id);
+      else cancelAnimationFrame(id);
+    }
+    function visibility() {
+      cancel();
+      if (!document.hidden) {
+        previous = performance.now();
+        schedule();
+      }
+    }
     function tick(now: number) {
       const delta = now - previous;
-      if (delta >= 32) {
+      if (delta >= (still ? 100 : 32)) {
         previous = now;
         if (
           !document.hidden &&
@@ -267,15 +358,17 @@ export function Documentary({
           if (next.index !== index || elapsed === duration) return;
         }
       }
-      id = requestAnimationFrame(tick);
+      schedule();
     }
     motion.addEventListener("change", stop);
-    id = requestAnimationFrame(tick);
+    document.addEventListener("visibilitychange", visibility);
+    visibility();
     return () => {
-      cancelAnimationFrame(id);
+      cancel();
+      document.removeEventListener("visibilitychange", visibility);
       motion.removeEventListener("change", stop);
     };
-  }, [running, status, index]);
+  }, [running, status, index, still]);
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (
@@ -350,7 +443,7 @@ export function Documentary({
         style={{ opacity: status === "ready" ? (running ? fade : 1) : 0 }}
       >
         <SetPiece
-          key={`${index}-${revision}`}
+          key={`${index}-${revision}-${still}`}
           index={index}
           progress={progress}
           report={report}
@@ -459,6 +552,7 @@ export function Documentary({
       <div className="filmFoot">
         <div className="filmMeta">
           <span>
+            {still && "Still mode · "}
             {started
               ? status === "loading"
                 ? "Loading scene…"

@@ -684,3 +684,150 @@ test("the film only loads global relief and retires its GPU contexts across cuts
   });
   expect(requests).toBe(5);
 });
+
+test.describe("Still mode", () => {
+  test.use({
+    viewport: { width: 360, height: 740 },
+    hasTouch: true,
+    contextOptions: { reducedMotion: "reduce" },
+  });
+  test("no WebGL follows the verified film into illustrated stops and back", async ({
+    page,
+  }) => {
+    const imports: string[] = [];
+    page.on("request", (r) => {
+      if (/\/(biomeSea|canyonDeep|canyon)\.ts/.test(r.url()))
+        imports.push(r.url());
+    });
+    await page.addInitScript(() => {
+      const original = HTMLCanvasElement.prototype.getContext;
+      Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
+        value: function (kind: string, ...args: unknown[]) {
+          return kind === "webgl2"
+            ? null
+            : Reflect.apply(original, this, [kind, ...args]);
+        },
+      });
+    });
+    const button = (name: string) =>
+      page.getByRole("button", { name, exact: true });
+    await page.goto("/");
+    await expect(page.locator(".filmEarth canvas")).toBeVisible();
+    await expect(page.locator(".filmImage")).toHaveCSS("opacity", "1");
+    const globe = await page.locator(".filmEarth canvas").boundingBox();
+    expect(globe?.width).toBeCloseTo(globe?.height ?? 0, 0);
+    await button("Chapter 02 Reef").tap();
+    await expect(page.locator(".filmImage")).toHaveCSS("opacity", "1");
+    await page.getByText("Explore here").tap();
+    await button("Next stop").tap();
+    await expect(page.locator(".diveText h2")).toHaveText("Table garden");
+    await expect(page.locator(".stillFrame")).toHaveJSProperty(
+      "naturalWidth",
+      1440,
+    );
+    await expect(button("Free swim")).toHaveCount(0);
+    await expect(button("Take photo")).toHaveCount(0);
+    await button("Science behind this scene").tap();
+    await expect(page.locator(".scienceSheet[open]")).toContainText(
+      "Table garden",
+    );
+    await page.keyboard.press("Escape");
+    await button("Expedition journal").tap();
+    await expect(page.locator(".logTrail")).toContainText("Table garden");
+    await page.keyboard.press("Escape");
+    await page.getByRole("link", { name: "Return to film at 0:14" }).tap();
+    await expect(page.getByLabel("Documentary time")).toHaveValue("14.5");
+    await button("Chapter 04 Coral").tap();
+    await page.getByText("Explore here").tap();
+    await expect(page.locator(".deepStory h1")).toHaveText("Practice coral");
+    await expect(
+      page.getByRole("link", { name: "View record" }),
+    ).toHaveAttribute("href", /id=1&/);
+    await page.getByRole("link", { name: "Encounters" }).tap();
+    await expect(page.locator(".stillFrame")).toBeVisible();
+    await expect(page.locator(".reefCopy")).toContainText(
+      "Practice observation",
+    );
+    expect(imports).toEqual([]);
+    expect(
+      await page.evaluate(() => localStorage.getItem("seawatch:still-mode")),
+    ).toBeNull();
+  });
+  test("keyboard choice persists and switching back keeps the chapter and stop", async ({
+    page,
+  }) => {
+    const button = (name: string) =>
+      page.getByRole("button", { name, exact: true });
+    await page.goto("/#arctic");
+    await expect(button("Free swim")).toBeVisible({ timeout: 15000 });
+    await button("Menu").press("Enter");
+    await button("Still mode").press("Enter");
+    await expect(button("Still mode")).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press("Escape");
+    await page.reload();
+    await expect(page.locator(".stillFrame")).toBeVisible();
+    await button("Next stop").press("Enter");
+    await button("Expedition journal").click();
+    await page.getByLabel("Dive notes").fill("Light through ice");
+    await page.keyboard.press("Escape");
+    await button("Menu").press("Enter");
+    await button("Still mode").press("Enter");
+    await page.keyboard.press("Escape");
+    await expect(button("Free swim")).toBeVisible({ timeout: 15000 });
+    await expect(page.locator(".diveText h2")).toHaveText("Frozen cathedral");
+    await expect(page.locator(".stillFrame")).toHaveCount(0);
+    await button("Expedition journal").click();
+    await expect(page.getByLabel("Dive notes")).toHaveValue(
+      "Light through ice",
+    );
+  });
+  test("film time freezes across a simulated two-hour background interruption", async ({
+    page,
+  }) => {
+    await page.addInitScript(() =>
+      localStorage.setItem("seawatch:still-mode", "on"),
+    );
+    await page.clock.install();
+    await page.goto("/");
+    await expect(page.locator(".filmImage")).toHaveCSS("opacity", "1");
+    await page.getByLabel("Watch journey").press("Enter");
+    const time = page.getByLabel("Documentary time");
+    await expect.poll(() => time.inputValue()).not.toBe("0");
+    const hidden = async (value: boolean) =>
+      page.evaluate((h) => {
+        Object.defineProperty(document, "hidden", {
+          configurable: true,
+          value: h,
+        });
+        document.dispatchEvent(new Event("visibilitychange"));
+      }, value);
+    await hidden(true);
+    const before = await time.inputValue();
+    await page.clock.fastForward(2 * 60 * 60 * 1000);
+    await expect(time).toHaveValue(before);
+    await hidden(false);
+    await expect.poll(() => time.inputValue()).not.toBe(before);
+    await page.getByLabel("Pause documentary").click();
+    expect(Number(await time.inputValue())).toBeLessThan(10);
+  });
+  test("unavailable still art and missing globe data remain explicit", async ({
+    page,
+  }) => {
+    await page.addInitScript(() =>
+      localStorage.setItem("seawatch:still-mode", "on"),
+    );
+    await page.route("**/life/latest.json", (r) => r.abort());
+    await page.goto("/");
+    await expect(page.getByRole("alert")).toContainText("Scene unavailable");
+    await page.route("**/stills/lagoon0.webp", (r) => r.abort());
+    await page.goto("/#lagoon");
+    await expect(page.getByRole("alert")).toContainText(
+      "Illustration unavailable",
+    );
+    await page.getByRole("button", { name: "Next stop" }).tap();
+    await expect(page.locator(".stillFrame")).toHaveJSProperty(
+      "naturalWidth",
+      1440,
+    );
+  });
+});

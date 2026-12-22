@@ -1,3 +1,4 @@
+import { useDisplay } from "./Stills";
 import { biomes, crossing } from "../../../../packages/science/biomes";
 import {
   Layers,
@@ -81,6 +82,8 @@ export function Planet({
   camera,
   move,
 }: Props) {
+  const { still } = useDisplay();
+  const simple = still && !coverage && !voyages;
   const [picked, pick] = useState(() =>
     biomes.reduce((a, b) =>
       Math.hypot(a.lat - camera.lat, wrap(a.lon - camera.lon)) <
@@ -97,14 +100,14 @@ export function Planet({
     const media = matchMedia("(prefers-reduced-motion: reduce)");
     let id = 0;
     function tick(now: number) {
-      const t = media.matches ? 1 : Math.min(1, (now - begin) / 1350);
+      const t = simple || media.matches ? 1 : Math.min(1, (now - begin) / 1350);
       move(crossing(start, picked, t));
       fly(t < 1);
       if (t < 1) id = requestAnimationFrame(tick);
     }
     tick(begin);
     return () => cancelAnimationFrame(id);
-  }, [picked, expeditions, move]);
+  }, [picked, expeditions, move, simple]);
   const ref = useRef<HTMLCanvasElement>(null);
   const engine = useRef<ReturnType<typeof renderer> | undefined>(undefined);
   const [size, resize] = useState({ w: innerWidth, h: innerHeight });
@@ -153,6 +156,8 @@ export function Planet({
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    set("loading");
+    if (simple) travel(undefined);
     const ro = new ResizeObserver(() =>
       resize({ w: el.clientWidth, h: el.clientHeight }),
     );
@@ -174,6 +179,10 @@ export function Planet({
         if (site.meta.synthetic !== pack.synthetic)
           throw Error("Wrong release type");
         assign(site);
+        if (simple) {
+          set("basic");
+          return;
+        }
         fallback = true;
         const gpu = renderer(el);
         engine.current = gpu;
@@ -194,7 +203,7 @@ export function Planet({
       engine.current?.dispose();
       engine.current = undefined;
     };
-  }, [pack, attempt]);
+  }, [pack, attempt, simple]);
   useEffect(() => {
     if (!trip?.playing) return;
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -334,7 +343,7 @@ export function Planet({
   return (
     <div className={`space ${trip ? "enroute" : ""}`}>
       <canvas
-        key={attempt}
+        key={`${attempt}-${simple}`}
         ref={ref}
         className="earthGL"
         aria-label="Earth. Drag or use arrows to rotate. Plus and minus zoom. Tap a location to centre it."
@@ -388,7 +397,7 @@ export function Planet({
           />
         </div>
       )}
-      {status !== "ready" && (
+      {status !== "ready" && !(simple && basic) && (
         <div
           className="spaceMessage"
           role={status === "loading" ? "status" : "alert"}

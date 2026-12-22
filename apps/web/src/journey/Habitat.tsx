@@ -1,3 +1,4 @@
+import { graphics, Still, useDisplay } from "./Stills";
 import { RegionStudy } from "./RegionStudy";
 import { labels } from "../../../../packages/science/regions";
 import { ReefMap } from "./ReefMap";
@@ -81,6 +82,7 @@ export function Habitat({
     habitatNote(site, site.stops[0][0]),
   );
   const ref = useRef<HTMLCanvasElement>(null);
+  const { still, setMode } = useDisplay();
   const [status, set] = useState("loading");
   const [attempt, retry] = useState(0);
   const [paused, pause] = useState(
@@ -315,8 +317,24 @@ export function Habitat({
     state.current.zoom = 1.28 + clamp(state.current.zoom + z - 1.28, 0.54);
   }
   useEffect(() => {
+    if (still) {
+      swim.current?.stop();
+      swim.current = undefined;
+      anchor.current = undefined;
+      state.current.watching = false;
+      showFree(false);
+      watch(false);
+      stage("");
+      travel(false);
+      set("still");
+      return;
+    }
     const el = ref.current;
     if (!el) return;
+    if (!graphics(el)) {
+      setMode("fallback");
+      return;
+    }
     const media = matchMedia("(prefers-reduced-motion: reduce)");
     const s = state.current;
     function reduce() {
@@ -709,12 +727,22 @@ export function Habitat({
       media.removeEventListener("change", reduce);
       el.removeEventListener("webglcontextlost", lost);
     };
-  }, [attempt, site, diary, shutter, sound]);
+  }, [attempt, site, diary, shutter, sound, still, setMode]);
   const pointer = useRef<{ id: number; x: number; y: number } | undefined>(
     undefined,
   );
   const next = biomes[(biomes.indexOf(site) + 1) % biomes.length];
   const [title, note] = site.stops[stop];
+  const illustrated = still || status === "failed";
+  useEffect(() => {
+    if (illustrated)
+      diary.record({
+        kind: "place",
+        label: title,
+        evidence: habitatNote(site, title),
+        region: site.region,
+      });
+  }, [diary, illustrated, title, site]);
   const snapshot = new URLSearchParams(location.search).get("snapshot");
   const terrain = new URLSearchParams({
     explore: "world",
@@ -758,63 +786,69 @@ export function Habitat({
         map={openMap}
         samples={openSamples}
         archive={openSamples ? archive : undefined}
-        read={() => scienceRead.current()}
-      />
-      <canvas
-        key={attempt}
-        ref={ref}
-        className="habitatWater"
-        tabIndex={0}
-        aria-label={
-          free
-            ? "Free swim. Drag or use arrows to look. WASD to swim, E to rise, Q to dive, Home to reset, Escape to return."
-            : "Underwater panorama. Drag or use arrows to look around. Plus and minus zoom. Home resets the view. F toggles watch mode."
+        read={() =>
+          illustrated ? habitatNote(site, title) : scienceRead.current()
         }
-        onPointerDown={(e) => {
-          e.currentTarget.setPointerCapture(e.pointerId);
-          pointer.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
-        }}
-        onLostPointerCapture={() => {
-          pointer.current = undefined;
-        }}
-        onPointerMove={(e) => {
-          const p = pointer.current;
-          if (!p || p.id !== e.pointerId) return;
-          look((p.x - e.clientX) * 0.005, (e.clientY - p.y) * 0.005);
-          p.x = e.clientX;
-          p.y = e.clientY;
-        }}
-        onKeyDown={(e) => {
-          if (swim.current) return;
-          switch (e.key) {
-            case "ArrowLeft":
-              look(-0.14, 0);
-              break;
-            case "ArrowRight":
-              look(0.14, 0);
-              break;
-            case "ArrowUp":
-              look(0, 0.14);
-              break;
-            case "ArrowDown":
-              look(0, -0.14);
-              break;
-            case "+":
-            case "=":
-              zoom(0.15);
-              break;
-            case "-":
-              zoom(-0.15);
-              break;
-            case "Home":
-              reset();
-              break;
-            default:
-              return;
-          }
-          e.preventDefault();
-        }}
       />
+      {illustrated && <Still name={site.id + stop} label={title} />}
+      {!still && (
+        <canvas
+          hidden={status === "failed"}
+          key={attempt}
+          ref={ref}
+          className="habitatWater"
+          tabIndex={0}
+          aria-label={
+            free
+              ? "Free swim. Drag or use arrows to look. WASD to swim, E to rise, Q to dive, Home to reset, Escape to return."
+              : "Underwater panorama. Drag or use arrows to look around. Plus and minus zoom. Home resets the view. F toggles watch mode."
+          }
+          onPointerDown={(e) => {
+            e.currentTarget.setPointerCapture(e.pointerId);
+            pointer.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+          }}
+          onLostPointerCapture={() => {
+            pointer.current = undefined;
+          }}
+          onPointerMove={(e) => {
+            const p = pointer.current;
+            if (!p || p.id !== e.pointerId) return;
+            look((p.x - e.clientX) * 0.005, (e.clientY - p.y) * 0.005);
+            p.x = e.clientX;
+            p.y = e.clientY;
+          }}
+          onKeyDown={(e) => {
+            if (swim.current) return;
+            switch (e.key) {
+              case "ArrowLeft":
+                look(-0.14, 0);
+                break;
+              case "ArrowRight":
+                look(0.14, 0);
+                break;
+              case "ArrowUp":
+                look(0, 0.14);
+                break;
+              case "ArrowDown":
+                look(0, -0.14);
+                break;
+              case "+":
+              case "=":
+                zoom(0.15);
+                break;
+              case "-":
+                zoom(-0.15);
+                break;
+              case "Home":
+                reset();
+                break;
+              default:
+                return;
+            }
+            e.preventDefault();
+          }}
+        />
+      )}
       {free && swim.current ? (
         <OpenWater
           pose={swim.current}
@@ -849,7 +883,7 @@ export function Habitat({
             {captions && (
               <>
                 <strong>{title}</strong>
-                <p>{note}</p>
+                <p>{illustrated ? stillNotes[site.id][stop] : note}</p>
               </>
             )}
           </div>
@@ -951,9 +985,9 @@ export function Habitat({
                 {moving ? "Gliding to " : ""}
                 {title}
               </h2>
-              <p>{note}</p>
+              <p>{illustrated ? stillNotes[site.id][stop] : note}</p>
             </div>
-            {status === "ready" ? (
+            {(illustrated || status === "ready") && (
               <div className="routeControls">
                 <div className="stations">
                   <button
@@ -985,26 +1019,32 @@ export function Habitat({
                     <ChevronRight />
                   </button>
                 </div>
-                <button
-                  type="button"
-                  className="mint"
-                  disabled={moving}
-                  onClick={() => {
-                    beginSwim();
-                  }}
-                >
-                  <Waves />
-                  Free swim
-                </button>
+                {illustrated ? (
+                  <small>Still mode</small>
+                ) : (
+                  <button
+                    type="button"
+                    className="mint"
+                    disabled={moving}
+                    onClick={() => {
+                      beginSwim();
+                    }}
+                  >
+                    <Waves />
+                    Free swim
+                  </button>
+                )}
               </div>
-            ) : status === "failed" ? (
+            )}
+            {status === "failed" && !still && (
               <div role="alert">
                 3D unavailable.{" "}
                 <button type="button" onClick={() => retry(attempt + 1)}>
                   Retry dive
                 </button>
               </div>
-            ) : (
+            )}
+            {!still && status === "loading" && (
               <p role="status">Entering the water…</p>
             )}
           </section>
@@ -1077,3 +1117,31 @@ export function Habitat({
     </div>
   );
 }
+
+const stillNotes: Record<Biome["id"], [string, string, string]> = {
+  lagoon: [
+    "Trace the sweep of the manta’s fins above the coral garden. Reef mantas follow patches of drifting plankton around the atolls.",
+    "Look for the layers of table coral and the small fish sheltering beneath their edges.",
+    "A school of gold fish marks the edge of the garden where it opens into blue water.",
+  ],
+  kelp: [
+    "Look between the olive fronds for the outline of a sea lion.",
+    "Follow the long stipes up to the sunlit canopy. Gas-filled floats help carry the blades toward the surface.",
+    "Where the kelp meets the rock, a branching holdfast anchors each giant to the seabed.",
+  ],
+  arctic: [
+    "A beluga passes under a ceiling of ice. Look for its white outline against the blue.",
+    "Pale blue ribbons mark openings in the illustrated ice overhead.",
+    "Light filters through the ice above the whales. Belugas need access to air.",
+  ],
+  vents: [
+    "Hot fluid mixes with cold seawater above the chimneys, forming a dark plume of tiny mineral particles.",
+    "Look for the red plumes among the clusters of pale tubes.",
+    "Mineral deposits build up around openings as hot fluids escape.",
+  ],
+  abyss: [
+    "The light tracing these imagined drifters is an artistic interpretation.",
+    "Tiny particles hang above the quiet sediment in this illustration of marine snow.",
+    "Look for a second ring of blue light beyond the first. These glowing forms are imagined.",
+  ],
+};

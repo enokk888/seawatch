@@ -63,30 +63,7 @@ export function Globe({
     const size = moving ? 300 : 840;
     canvas.width = size;
     canvas.height = size;
-    const img = ctx.createImageData(size, size);
-    for (let y = 0; y < size; y++)
-      for (let x = 0; x < size; x++) {
-        const a = (2 * x + 1) / size - 1,
-          b = 1 - (2 * y + 1) / size,
-          p = globePixel(a, b, center[0], center[1]);
-        if (!p) continue;
-        const i = 4 * (y * size + x),
-          j =
-            4 *
-            (Math.min(
-              pixels.height - 1,
-              Math.floor(((90 - p[1]) * pixels.height) / 180),
-            ) *
-              pixels.width +
-              Math.floor(((p[0] + 180) * pixels.width) / 360));
-        const z = Math.sqrt(1 - a * a - b * b),
-          light = 0.55 + 0.47 * z - 0.33 * a + 0.15 * b;
-        for (let k = 0; k < 3; k++)
-          img.data[i + k] =
-            pixels.data[j + k] * light + (1 - z) ** 4 * (k === 0 ? 36 : 116);
-        img.data[i + 3] = 255;
-      }
-    ctx.putImageData(img, 0, 0);
+    drawEarth(ctx, pixels, size, center[0], center[1]);
   }, [pixels, center, moving]);
   function position(lon: number, lat: number) {
     onMove({
@@ -198,4 +175,37 @@ export function Globe({
       </code>
     </div>
   );
+}
+
+export function drawEarth(
+  ctx: CanvasRenderingContext2D,
+  pixels: ImageData,
+  size: number,
+  lon: number,
+  lat: number,
+) {
+  const img = ctx.createImageData(size, size);
+  for (let y = 0; y < size; y++)
+    for (let x = 0; x < size; x++) {
+      const a = (2 * x + 1) / size - 1,
+        b = 1 - (2 * y + 1) / size,
+        p = globePixel(a, b, lon, lat);
+      if (!p) continue;
+      const i = 4 * (y * size + x),
+        j =
+          4 *
+          (Math.min(
+            pixels.height - 1,
+            Math.floor(((90 - p[1]) * pixels.height) / 180),
+          ) *
+            pixels.width +
+            Math.floor(((p[0] + 180) * pixels.width) / 360));
+      const z = Math.sqrt(1 - a * a - b * b),
+        light = 0.55 + 0.47 * z - 0.33 * a + 0.15 * b;
+      for (let k = 0; k < 3; k++)
+        img.data[i + k] =
+          pixels.data[j + k] * light + (1 - z) ** 4 * (k === 0 ? 36 : 116);
+      img.data[i + 3] = 255;
+    }
+  ctx.putImageData(img, 0, 0);
 }

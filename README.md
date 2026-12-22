@@ -6,6 +6,8 @@ An ocean atlas for investigating what lives somewhere, how we know, and what the
 
 **First visit** · Open [The living ocean](docs/decisions/054-living-ocean.md) at `/` or `/#ocean`. Select **Watch journey** for six illustrated chapters from orbit to the abyss. Pick any chapter to pause there. **Science** explains the scene and **Explore here** opens its interactive destination. Use the clapperboard in the upper left or browser Back to return paused at the same moment. Sound starts only on request.
 
+**[Still mode](docs/decisions/057-still-mode.md)** · Open **Menu → Still mode** for a lighter film and illustrated dives. Visit the numbered stops, open Science or add journal notes. Turn it off to swim freely and take photos. If the film or a dive cannot start WebGL 2, SeaWatch tries stills for that visit.
+
 **[Follow a photo](docs/decisions/055-return.md)** · Select a saved album photo and choose **Open dive chapter**. Tap any photo in that chapter to enlarge it, then expand its evidence. Use the arrows to browse that dive and Escape to retrace your steps. Photos and notes stay in this browser.
 
 **Explore freely** · Choose **Explore** to rotate Earth, **Life** for the [original coral story](docs/decisions/016-ocean-journey.md) at `/#life`, **Depth** for an illustrated descent or **Unknown** for local survey gaps. **View evidence** follows the selected dive. Search destinations or open the menu for the rest of the atlas.

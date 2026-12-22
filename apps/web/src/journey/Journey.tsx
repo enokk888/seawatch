@@ -1,3 +1,4 @@
+import { Display, DisplayChoice, useDisplay } from "./Stills";
 import { stetson, vega } from "../../../../packages/contracts/voyages";
 import { ExpeditionArchive } from "./ExpeditionArchive";
 import { OpenTracks, WhaleStudy } from "./WhaleStudy";
@@ -94,6 +95,7 @@ function Descent({
   row: Row;
   full: boolean;
 }) {
+  const { still } = useDisplay();
   const bed = bedDepth(pack, row);
   const [continueDown, extend] = useState(full);
   const target = continueDown && bed !== null && bed > survey ? bed : survey;
@@ -101,7 +103,7 @@ function Descent({
   useMix(() => ({ depth }));
   const atCoral = depth === survey && target > survey;
   const [playing, play] = useState(
-    () => !matchMedia("(prefers-reduced-motion: reduce)").matches,
+    () => !still && !matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
   useEffect(() => {
     if (!playing) return;
@@ -115,20 +117,23 @@ function Descent({
       return () => clearInterval(hold);
     }
     let last = performance.now();
-    const id = setInterval(() => {
-      const now = performance.now(),
-        delta = Math.min(100, now - last);
-      last = now;
-      if (!document.hidden && !document.querySelector("dialog[open]"))
-        set((d) =>
-          Math.min(
-            d < survey ? survey : target,
-            d + (delta * survey) / (d >= survey ? 13500 : 8500),
-          ),
-        );
-    }, 40);
+    const id = setInterval(
+      () => {
+        const now = performance.now(),
+          delta = Math.min(still ? 150 : 100, now - last);
+        last = now;
+        if (!document.hidden && !document.querySelector("dialog[open]"))
+          set((d) =>
+            Math.min(
+              d < survey ? survey : target,
+              d + (delta * survey) / (d >= survey ? 13500 : 8500),
+            ),
+          );
+      },
+      still ? 120 : 40,
+    );
     return () => clearInterval(id);
-  }, [playing, target, survey, atCoral]);
+  }, [playing, target, survey, atCoral, still]);
   useEffect(() => {
     if (depth === target) play(false);
   }, [depth, target]);
@@ -153,7 +158,7 @@ function Descent({
               )
         }
       />
-      <Water progress={Math.min(1, depth / survey)} />
+      {!still && <Water progress={Math.min(1, depth / survey)} />}
       {below && (
         <Seafloor
           pack={pack}
@@ -376,6 +381,9 @@ function Directory({
   const showGuide = "ocean encyclopedia field guide creatures".includes(
     query.trim().toLowerCase(),
   );
+  const displayChoice = "still mode battery graphics performance".includes(
+    query.trim().toLowerCase(),
+  );
   const results = links.filter(([title, desc]) =>
     `${title} ${desc}`.toLowerCase().includes(query.trim().toLowerCase()),
   );
@@ -403,6 +411,7 @@ function Directory({
         value={query}
         onChange={(e) => filter(e.target.value)}
       />
+      {displayChoice && <DisplayChoice />}
       {showGuide && (
         <button
           type="button"
@@ -453,9 +462,11 @@ function Directory({
           <ChevronRight />
         </button>
       )}
-      {!results.length && !showGuide && !showStation && !showArchive && (
-        <p>No destinations found. Try “coral” or “atlas”.</p>
-      )}
+      {!displayChoice &&
+        !results.length &&
+        !showGuide &&
+        !showStation &&
+        !showArchive && <p>No destinations found. Try “coral” or “atlas”.</p>}
       {results.map(([title, desc, url, Icon]) => (
         <a href={url} key={title} onClick={() => ref.current?.close()}>
           <Icon />
@@ -474,11 +485,14 @@ export function Journey({ pack }: { pack: Release }) {
   const [track] = useState(() => new SoundTrack());
   return (
     <SoundContext.Provider value={track}>
-      <Chapters pack={pack} />
+      <Display>
+        <Chapters pack={pack} />
+      </Display>
     </SoundContext.Provider>
   );
 }
 function Chapters({ pack }: { pack: Release }) {
+  const { still } = useDisplay();
   const shutter = useRef<Shutter["current"]>(null);
   const [center, move] = useState(orbit);
   const [scene, go] = useState(current);
@@ -531,6 +545,7 @@ function Chapters({ pack }: { pack: Release }) {
         root.current?.querySelector("h1")?.focus({ preventScroll: true });
       };
       if (
+        !still &&
         document.startViewTransition &&
         !matchMedia("(prefers-reduced-motion: reduce)").matches
       ) {
@@ -539,7 +554,7 @@ function Chapters({ pack }: { pack: Release }) {
     }
     window.addEventListener("hashchange", change);
     return () => window.removeEventListener("hashchange", change);
-  }, [pack.revision]);
+  }, [pack.revision, still]);
   useEffect(() => {
     const target = biomes.find((b) => b.id === scene);
     if (target) move({ lon: target.lon, lat: target.lat, zoom: 0.44 });
@@ -621,7 +636,7 @@ function Chapters({ pack }: { pack: Release }) {
             chapter={diary.id}
             key={scene}
             shutter={shutter}
-            enabled={!!site || scene === "reef" || scene === "deep"}
+            enabled={!still && (!!site || scene === "reef" || scene === "deep")}
             synthetic={pack.synthetic}
             revision={pack.revision}
           />

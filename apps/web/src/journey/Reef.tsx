@@ -1,3 +1,4 @@
+import { graphics, Still, useDisplay } from "./Stills";
 import { Science } from "./Science";
 import {
   surveyNote,
@@ -83,9 +84,10 @@ export function Reef({
   const [extra, setExtra] = useState<ReturnType<typeof encounters>>([]);
   const [error, setError] = useState(false);
   const [attempt, retry] = useState(0);
-  const [status, setStatus] = useState<"loading" | "ready" | "failed">(
-    "loading",
-  );
+  const { still, setMode } = useDisplay();
+  const [status, setStatus] = useState<
+    "loading" | "ready" | "failed" | "still"
+  >("loading");
   const [version, reset] = useState(0);
   const [kind, pick] = useState<Animal>("coral");
   const [found, save] = useState<Animal[]>([]);
@@ -187,8 +189,21 @@ export function Reef({
     };
   }, [pack, attempt]);
   useEffect(() => {
+    if (still) {
+      setSwim(null);
+      resume.current = null;
+      inspect(false);
+      activate(undefined);
+      shine(true);
+      setStatus("still");
+      return;
+    }
     const canvas = ref.current;
     if (!canvas) return;
+    if (!graphics(canvas)) {
+      setMode("fallback");
+      return;
+    }
     const media = matchMedia("(prefers-reduced-motion: reduce)");
     let active = true;
     const stop = () => {
@@ -248,7 +263,7 @@ export function Reef({
       engine.current?.dispose();
       engine.current = null;
     };
-  }, [pack, row, version, shutter, diary]);
+  }, [pack, row, version, shutter, diary, still, setMode]);
   useEffect(() => {
     const c = engine.current;
     if (!c) return;
@@ -319,7 +334,19 @@ export function Reef({
     y: number;
     distance: number;
   } | null>(null);
-  const ready = status === "ready";
+  const ready = !still && status === "ready";
+  const illustrated = still || status === "failed";
+  useEffect(() => {
+    if (illustrated)
+      diary.record({
+        kind: "place",
+        label: shallow ? "Seagrass meadow" : "Lacaze-Duthiers Canyon",
+        evidence: illustration(
+          shallow ? "Seagrass meadow" : "Lacaze-Duthiers Canyon",
+          "The layout combines separate records in one illustrated scene.",
+        ),
+      });
+  }, [illustrated, diary, shallow]);
   useEffect(() => {
     if (!ready) return;
     diary.record({
@@ -366,98 +393,105 @@ export function Reef({
   return (
     <>
       <Science read={sceneNote} />
-      <canvas
-        key={version}
-        ref={ref}
-        className="reefCanvas"
-        aria-label={
-          swim
-            ? "Free swim. WASD to move, E to rise, Q to dive, arrows to turn, Home to reset, Escape to exit."
-            : "Underwater illustration. Drag or use arrow keys to rotate, plus and minus to zoom, Enter to inspect."
-        }
-        tabIndex={ready ? 0 : -1}
-        onPointerDown={(e) => {
-          if (!ready) return;
-          e.currentTarget.setPointerCapture(e.pointerId);
-          touches.current.set(e.pointerId, [e.clientX, e.clientY]);
-          if (touches.current.size > 1) {
-            drag.current = null;
-            return;
+      {illustrated && (
+        <Still name={kind === "coral" ? "branch" : kind} label={names[kind]} />
+      )}
+      {!still && (
+        <canvas
+          hidden={status === "failed"}
+          key={version}
+          ref={ref}
+          className="reefCanvas"
+          aria-label={
+            swim
+              ? "Free swim. WASD to move, E to rise, Q to dive, arrows to turn, Home to reset, Escape to exit."
+              : "Underwater illustration. Drag or use arrow keys to rotate, plus and minus to zoom, Enter to inspect."
           }
-          drag.current = {
-            id: e.pointerId,
-            x: e.clientX,
-            y: e.clientY,
-            distance: 0,
-          };
-        }}
-        onPointerMove={(e) => {
-          const points = touches.current;
-          if (points.size === 2 && points.has(e.pointerId)) {
-            const distance = () => {
-              const [a, b] = Array.from(points.values());
-              return Math.hypot(a[0] - b[0], a[1] - b[1]);
-            };
-            const before = distance();
-            points.set(e.pointerId, [e.clientX, e.clientY]);
-            if (before > 2) move(0, 0, distance() / before);
-            return;
-          }
-          if (points.has(e.pointerId))
-            points.set(e.pointerId, [e.clientX, e.clientY]);
-          const d = drag.current;
-          if (!d || d.id !== e.pointerId) return;
-          const dx = e.clientX - d.x,
-            dy = e.clientY - d.y;
-          d.distance += Math.hypot(dx, dy);
-          d.x = e.clientX;
-          d.y = e.clientY;
-          move(-dx * 0.005, dy * 0.004);
-        }}
-        onLostPointerCapture={(e) => {
-          touches.current.delete(e.pointerId);
-          drag.current = null;
-        }}
-        onPointerUp={(e) => {
-          const d = drag.current;
-          if (!swim && d && e.pointerId === d.id && d.distance < 6) discover();
-        }}
-        onWheel={(e) => move(0, 0, Math.exp(-e.deltaY * 0.001))}
-        onKeyDown={(e) => {
-          if (swim) return;
-          switch (e.key) {
-            case "ArrowLeft":
-              move(-0.15);
-              break;
-            case "ArrowRight":
-              move(0.15);
-              break;
-            case "ArrowUp":
-              move(0, 0.1);
-              break;
-            case "ArrowDown":
-              move(0, -0.1);
-              break;
-            case "+":
-            case "=":
-              move(0, 0, 1.12);
-              break;
-            case "-":
-              move(0, 0, 1 / 1.12);
-              break;
-            case "Enter":
-              discover();
-              break;
-            case "Home":
-            case "Escape":
-              resetCamera();
-              break;
-            default:
+          tabIndex={ready ? 0 : -1}
+          onPointerDown={(e) => {
+            if (!ready) return;
+            e.currentTarget.setPointerCapture(e.pointerId);
+            touches.current.set(e.pointerId, [e.clientX, e.clientY]);
+            if (touches.current.size > 1) {
+              drag.current = null;
               return;
-          }
-          e.preventDefault();
-        }}
-      />
+            }
+            drag.current = {
+              id: e.pointerId,
+              x: e.clientX,
+              y: e.clientY,
+              distance: 0,
+            };
+          }}
+          onPointerMove={(e) => {
+            const points = touches.current;
+            if (points.size === 2 && points.has(e.pointerId)) {
+              const distance = () => {
+                const [a, b] = Array.from(points.values());
+                return Math.hypot(a[0] - b[0], a[1] - b[1]);
+              };
+              const before = distance();
+              points.set(e.pointerId, [e.clientX, e.clientY]);
+              if (before > 2) move(0, 0, distance() / before);
+              return;
+            }
+            if (points.has(e.pointerId))
+              points.set(e.pointerId, [e.clientX, e.clientY]);
+            const d = drag.current;
+            if (!d || d.id !== e.pointerId) return;
+            const dx = e.clientX - d.x,
+              dy = e.clientY - d.y;
+            d.distance += Math.hypot(dx, dy);
+            d.x = e.clientX;
+            d.y = e.clientY;
+            move(-dx * 0.005, dy * 0.004);
+          }}
+          onLostPointerCapture={(e) => {
+            touches.current.delete(e.pointerId);
+            drag.current = null;
+          }}
+          onPointerUp={(e) => {
+            const d = drag.current;
+            if (!swim && d && e.pointerId === d.id && d.distance < 6)
+              discover();
+          }}
+          onWheel={(e) => move(0, 0, Math.exp(-e.deltaY * 0.001))}
+          onKeyDown={(e) => {
+            if (swim) return;
+            switch (e.key) {
+              case "ArrowLeft":
+                move(-0.15);
+                break;
+              case "ArrowRight":
+                move(0.15);
+                break;
+              case "ArrowUp":
+                move(0, 0.1);
+                break;
+              case "ArrowDown":
+                move(0, -0.1);
+                break;
+              case "+":
+              case "=":
+                move(0, 0, 1.12);
+                break;
+              case "-":
+                move(0, 0, 1 / 1.12);
+                break;
+              case "Enter":
+                discover();
+                break;
+              case "Home":
+              case "Escape":
+                resetCamera();
+                break;
+              default:
+                return;
+            }
+            e.preventDefault();
+          }}
+        />
+      )}
       <span
         className="reefMarker"
         ref={marker}
@@ -552,7 +586,7 @@ export function Reef({
                 <em>{current.name}</em>
                 <BookOpen />
               </button>
-              {close || status === "failed" ? (
+              {close || illustrated ? (
                 <p>
                   {pack.synthetic
                     ? "Demo"
@@ -581,6 +615,8 @@ export function Reef({
                 <Scan />
                 {close ? "Full view" : "Look closer"}
               </button>
+            ) : still ? (
+              <small>Still mode · Illustration</small>
             ) : status === "failed" ? (
               <div role="alert">
                 3D unavailable.{" "}
