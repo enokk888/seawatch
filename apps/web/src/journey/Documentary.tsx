@@ -3,6 +3,7 @@ import { drawEarth } from "../life/Globe";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ArrowUpRight,
+  Compass,
   Globe2,
   Pause,
   Play,
@@ -535,6 +536,12 @@ export function Documentary({
           ) : (
             <a href="#world">
               <Globe2 /> Explore
+            </a>
+          )}
+          {!started && (
+            <a className="firstLink" href="#first-dive">
+              <Compass />
+              First dive
             </a>
           )}
         </div>

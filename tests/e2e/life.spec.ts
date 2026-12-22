@@ -831,3 +831,110 @@ test.describe("Still mode", () => {
     );
   });
 });
+
+test("first dive connects inspection, evidence and a single journal chapter by keyboard", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await page
+    .getByRole("link", { name: "First dive", exact: true })
+    .press("Enter");
+  await expect(
+    page.getByRole("heading", { name: "Meet the coral" }),
+  ).toBeFocused();
+  await expect(button("Look closer")).toBeEnabled({ timeout: 15000 });
+  await button("Look closer").press("Enter");
+  await expect(page.locator(".firstDive")).toContainText(
+    "synthetic observations",
+  );
+  await button("Read survey evidence").press("Enter");
+  await expect(page.locator(".proofTag")).toHaveText("Practice");
+  await page.keyboard.press("Escape");
+  await expect(button("Open dive journal")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".logBook")).toContainText("Practice observation");
+  await page.getByLabel("Dive notes").fill("Tiny cups at the tips");
+  await button("Finish first dive").press("Enter");
+  await expect(button("Keep exploring")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/#reef$/);
+  await button("Expedition journal").click();
+  await expect(page.locator(".logPages option")).toHaveCount(1);
+  await expect(page.getByLabel("Dive notes")).toHaveValue(
+    "Tiny cups at the tips",
+  );
+  await expect(button("Finish first dive")).toHaveCount(0);
+});
+
+test.describe("first dive on a small touch screen", () => {
+  test.use({ viewport: { width: 320, height: 640 }, hasTouch: true });
+  test("still mode offers the same evidence and an optional note", async ({
+    page,
+  }) => {
+    await page.addInitScript(() =>
+      localStorage.setItem("seawatch:still-mode", "on"),
+    );
+    await page.goto("/");
+    const tap = async (name: string) =>
+      page.getByRole("button", { name, exact: true }).tap();
+    await page.getByRole("link", { name: "First dive", exact: true }).tap();
+    await expect(page.locator(".reefCanvas")).toHaveCount(0);
+    await tap("Look closer");
+    await tap("Read survey evidence");
+    await tap("Return to scene");
+    await tap("Open dive journal");
+    await page.keyboard.press("Escape");
+    await tap("Open dive journal");
+    await expect(
+      page.getByRole("button", { name: "Finish first dive" }),
+    ).toBeInViewport({ ratio: 1 });
+    await tap("Finish first dive");
+    await expect(
+      page.getByRole("heading", { name: "Dive complete" }),
+    ).toBeVisible();
+    await page.getByRole("link", { name: "Explore the globe" }).tap();
+    await expect(page).toHaveURL(/#world$/);
+    await page.goto("/#first-dive");
+    await tap("Exit guide");
+    await expect(page).toHaveURL(/#reef$/);
+    await expect(page.locator(".firstDive")).toHaveCount(0);
+  });
+});
+
+test("first dive never substitutes an older chapter after deletion", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    localStorage.setItem("seawatch:still-mode", "on"),
+  );
+  await page.goto("/#reef");
+  await page.getByRole("button", { name: "Expedition journal" }).click();
+  await page.getByLabel("Dive notes").fill("An older chapter");
+  await page.getByRole("button", { name: "Close journal" }).click();
+  await page.reload();
+  await expect(
+    page.getByRole("button", { name: "Expedition journal" }),
+  ).toBeVisible();
+  await page.evaluate(() => (location.hash = "first-dive"));
+  const click = async (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await click("Look closer");
+  await click("Read survey evidence");
+  await click("Return to scene");
+  await click("Open dive journal");
+  await expect(page.locator(".logPages option")).toHaveCount(2);
+  await click("Delete chapter");
+  await click("Delete");
+  await expect(page.getByLabel("Dive notes")).toHaveValue("An older chapter");
+  await click("Close journal");
+  await click("Open dive journal");
+  await expect(page.locator(".firstDive")).toContainText(
+    "This chapter is unavailable",
+  );
+  await expect(page.locator(".logBook")).not.toBeVisible();
+  await click("Exit guide");
+  await expect(page).toHaveURL(/#reef$/);
+});

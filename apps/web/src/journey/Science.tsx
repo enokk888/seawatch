@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import {
+  type Ref,
+  useImperativeHandle,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import {
   ArrowUpRight,
@@ -79,6 +85,8 @@ export function SavedNote({
 }
 
 export function Science({
+  launch,
+  onReturn,
   read,
   inline = false,
   map,
@@ -86,6 +94,8 @@ export function Science({
   samples,
   archive,
 }: {
+  launch?: Ref<() => void>;
+  onReturn?: () => void;
   read: () => EvidenceNote;
   inline?: boolean;
   map?: () => void;
@@ -118,6 +128,12 @@ export function Science({
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [inline]);
+  function open() {
+    show(read());
+    ref.current?.showModal();
+    if (ref.current) ref.current.scrollTop = 0;
+  }
+  useImperativeHandle(launch, () => open);
   const button = (
     <button
       className="scienceKey"
@@ -129,11 +145,7 @@ export function Science({
       aria-label="Science behind this scene"
       aria-keyshortcuts={inline ? undefined : "I"}
       aria-haspopup="dialog"
-      onClick={() => {
-        show(read());
-        ref.current?.showModal();
-        if (ref.current) ref.current.scrollTop = 0;
-      }}
+      onClick={open}
     >
       <Microscope />
       <span>Science</span>
@@ -151,6 +163,7 @@ export function Science({
             // A portal still bubbles through the parent research dive in React.
             event.stopPropagation();
             show(undefined);
+            onReturn?.();
           }}
           onPointerUp={(e) => {
             if (e.target === e.currentTarget) ref.current?.close();

@@ -269,12 +269,13 @@ function ChapterViewer({
   );
 }
 
+export type OpenJournal = (photo?: Photo, finish?: () => void) => boolean;
 export function Journal({
   ref,
   diary,
   guide,
 }: {
-  ref: Ref<(photo: Photo) => boolean>;
+  ref: Ref<OpenJournal>;
   diary: Diary;
   guide: (kind: string) => void;
 }) {
@@ -298,13 +299,16 @@ export function Journal({
     edit(false);
     if (dialog.current) dialog.current.scrollTop = 0;
   }
-  useImperativeHandle(ref, () => (photo) => open(photo));
-  function open(photo?: Photo) {
+  const [finishDive, setFinishDive] = useState<() => void>();
+  const guided = !!finishDive && c?.id === diary.id;
+  useImperativeHandle(ref, () => open);
+  function open(photo?: Photo, finish?: () => void) {
     const chapters = diary.read();
     const target = chapters.findIndex((item) =>
       photo ? belongs(photo, item) : item.id === diary.id,
     );
-    if (photo && target < 0) return false;
+    if ((photo || finish) && target < 0) return false;
+    setFinishDive(() => finish);
     returning(!!photo);
     setBook(chapters);
     turn(Math.max(0, target));
@@ -329,6 +333,22 @@ export function Journal({
     diary.write(next);
     setBook(book.map((item) => (item === c ? next : item)));
   }
+  const rename = c && (
+    <>
+      <button type="button" onClick={() => edit(!editing)}>
+        {editing ? "Done" : "Rename chapter"}
+      </button>
+      {editing && (
+        <input
+          aria-label="Chapter title"
+          maxLength={70}
+          value={c.title}
+          placeholder="Give this dive a name"
+          onChange={(e) => update({ title: e.target.value })}
+        />
+      )}
+    </>
+  );
   return (
     <>
       <button
@@ -343,9 +363,11 @@ export function Journal({
       </button>
       <dialog
         className="logBook"
+        data-guided={guided}
         aria-label="Expedition journal"
         ref={dialog}
         onClose={() => {
+          setFinishDive(undefined);
           setPhotos([]);
           setBook([]);
           inspect(undefined);
@@ -467,22 +489,18 @@ export function Journal({
                   <h3>From the dive</h3>
                   <p>{summary(c)}</p>
                   <div className="logEdit">
-                    <button type="button" onClick={() => edit(!editing)}>
-                      {editing ? "Done" : "Rename chapter"}
-                    </button>
-                    {editing && (
-                      <input
-                        aria-label="Chapter title"
-                        maxLength={70}
-                        value={c.title}
-                        placeholder="Give this dive a name"
-                        onChange={(e) => update({ title: e.target.value })}
-                      />
+                    {!guided && rename}
+                    {guided && (
+                      <label htmlFor="firstNotes">
+                        What did you notice about the coral?{" "}
+                        <small>Optional</small>
+                      </label>
                     )}
                     <textarea
+                      id="firstNotes"
                       aria-label="Dive notes"
                       maxLength={4000}
-                      rows={4}
+                      rows={guided ? 2 : 4}
                       value={c.notes}
                       placeholder="What stayed with you from this dive?"
                       onChange={(e) => update({ notes: e.target.value })}
@@ -492,6 +510,19 @@ export function Journal({
                         ? "Check storage above"
                         : "Saved in this browser · Download to keep a copy"}
                     </small>
+                    {guided && (
+                      <button
+                        className="finishDive"
+                        type="button"
+                        onClick={() => {
+                          finishDive?.();
+                          dialog.current?.close();
+                        }}
+                      >
+                        Finish first dive <ChevronRight />
+                      </button>
+                    )}
+                    {guided && rename}
                   </div>
                   {shots.length > 0 && (
                     <div className="logShots">

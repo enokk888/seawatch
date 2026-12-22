@@ -1,4 +1,5 @@
 import { graphics, Still, useDisplay } from "./Stills";
+import { FirstDive, type Step } from "./FirstDive";
 import { Science } from "./Science";
 import {
   surveyNote,
@@ -64,18 +65,33 @@ const defaults = { yaw: 0, pitch: 0.12, zoom: 1 };
 const clamp = (v: number, min: number, max: number) =>
   Math.min(max, Math.max(min, v));
 export function Reef({
+  first,
+  openLog,
   guide,
   pack,
   row,
   diary,
   shutter,
 }: {
+  first: boolean;
+  openLog: (finish: () => void) => boolean;
   pack: Release;
   row: Row;
   guide: (kind: string) => void;
   diary: Diary;
   shutter: Shutter;
 }) {
+  const [step, advance] = useState<Step>("look");
+  const science = useRef<() => void>(null);
+  useEffect(() => {
+    if (!first) return;
+    advance("look");
+    setSwim(null);
+    resume.current = null;
+    pick("coral");
+    shine(true);
+    resetCamera();
+  }, [first]);
   const [swim, setSwim] = useState<SwimSession | null>(null);
   const resume = useRef<SwimSession | null>(null);
   const marker = useRef<HTMLSpanElement>(null);
@@ -272,12 +288,12 @@ export function Reef({
       kind,
       paused,
       torch,
-      inspecting: close,
+      inspecting: first || close,
       available: new Set(extra.map((r) => r.kind)),
       sparkle: !!sparkle,
     });
     c.refresh();
-  }, [kind, paused, torch, status, extra, swim, sparkle, close]);
+  }, [kind, paused, torch, status, extra, swim, sparkle, close, first]);
   function move(dx = 0, dy = 0, z = 1) {
     const s = engine.current?.state;
     if (!s) return;
@@ -301,6 +317,15 @@ export function Reef({
     inspect(false);
   }
   function discover() {
+    if (first && step === "look") {
+      advance("science");
+      if (illustrated)
+        diary.record({
+          kind: "discovery",
+          label: pack.synthetic ? "Practice observation" : names.coral,
+          evidence: noteFor("coral"),
+        });
+    }
     if (close) {
       resetCamera();
       return;
@@ -392,7 +417,13 @@ export function Reef({
   );
   return (
     <>
-      <Science read={sceneNote} />
+      <Science
+        launch={science}
+        onReturn={() => {
+          if (first && step === "science") advance("journal");
+        }}
+        read={first ? () => noteFor("coral") : sceneNote}
+      />
       {illustrated && (
         <Still name={kind === "coral" ? "branch" : kind} label={names[kind]} />
       )}
@@ -511,7 +542,20 @@ export function Reef({
         </span>
       </span>
       {surprise && <div className="sparkleHint">{surprise}</div>}
-      {swim ? (
+      {first ? (
+        <FirstDive
+          step={step}
+          ready={ready || illustrated}
+          still={illustrated}
+          depth={row.depth}
+          date={row.date}
+          synthetic={pack.synthetic}
+          inspect={discover}
+          read={() => science.current?.()}
+          log={() => openLog(() => advance("done"))}
+          warning={diary.warning}
+        />
+      ) : swim ? (
         <SwimControls
           moments={moments}
           session={swim}

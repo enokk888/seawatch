@@ -10,10 +10,10 @@ import {
 import { biomes } from "../../../../packages/science/biomes";
 import { Habitat } from "./Habitat";
 import { Encyclopedia } from "./Encyclopedia";
-import { Journal } from "./Journal";
+import { Journal, type OpenJournal } from "./Journal";
 import { Diary } from "./diary";
 import { Photography } from "./Photography";
-import type { Photo, Shutter } from "./album";
+import type { Shutter } from "./album";
 import { Sound, SoundContext, SoundTrack, useMix } from "./Sound";
 import { flushSync } from "react-dom";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -56,6 +56,7 @@ import "./journey.css";
 
 const scenes = [
   "ocean",
+  "first-dive",
   "voyages",
   "coverage",
   "cinema",
@@ -301,6 +302,12 @@ function Directory({
   const atlas = `?release=${pack.revision}`;
   const links = [
     [
+      "First dive",
+      "Meet a coral, check the survey and keep a journal",
+      "#first-dive",
+      Waves,
+    ],
+    [
       "Ocean cinema",
       "Compare Mariana vents, Stetson Mesa and Vega Baja",
       `${atlas}&view=journey&pair=pacific#cinema`,
@@ -495,9 +502,11 @@ function Chapters({ pack }: { pack: Release }) {
   const { still } = useDisplay();
   const shutter = useRef<Shutter["current"]>(null);
   const [center, move] = useState(orbit);
-  const [scene, go] = useState(current);
+  const [route, go] = useState(current);
+  // Leaving the introduction keeps the same mounted reef, camera and diary.
+  const scene = route === "first-dive" ? "reef" : route;
   const [bookmark, remember] = useState<number>();
-  const journal = useRef<(photo: Photo) => boolean>(null);
+  const journal = useRef<OpenJournal>(null);
   const diary = useMemo(
     () => new Diary(pack.revision, pack.synthetic),
     [scene, pack.revision, pack.synthetic],
@@ -740,6 +749,8 @@ function Chapters({ pack }: { pack: Release }) {
         )}
         {scene === "reef" && (
           <Reef
+            first={route === "first-dive"}
+            openLog={(finish) => journal.current?.(undefined, finish) ?? false}
             guide={guide}
             diary={diary}
             pack={pack}

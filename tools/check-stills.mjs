@@ -110,12 +110,30 @@ for (const engine of [chromium, webkit]) {
         }
       }
     }
+    await page.evaluate(() => (location.hash = "first-dive"));
+    await checkArt();
+    await expect(page.locator(".firstSite")).toContainText("258 m");
+    await button("Look closer").tap();
+    await expect(page.locator(".firstDive")).toContainText("2008-11-06");
+    await button("Read survey evidence").tap();
+    await expect(page.locator(".proofTag")).toHaveText("Observed");
+    await expect(page.locator(".scienceSheet")).toContainText(
+      "Madrepora oculata",
+    );
+    await button("Return to scene").tap();
+    await button("Open dive journal").tap();
+    await page.getByLabel("Dive notes").fill("Coral cups");
+    await button("Finish first dive").tap();
+    await button("Keep exploring").tap();
+    await expect(page).toHaveURL(/#reef$/);
+    await button("Expedition journal").tap();
+    await expect(page.getByLabel("Dive notes")).toHaveValue("Coral cups");
     expect(pictures.size).toBe(25);
     expect(await page.evaluate(() => window.attempts)).toBe(1);
     expect(errors).toEqual([]);
     console.log(
       engine.name(),
-      "verified all 25 illustrations, one failed WebGL request and no 3D imports",
+      "verified First dive, all 25 illustrations, one failed WebGL request and no 3D imports",
     );
   } finally {
     await browser.close();
