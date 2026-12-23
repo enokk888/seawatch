@@ -1,3 +1,4 @@
+import { lightDirection, lightPosition } from "./torch";
 import { retire, viewport } from "./rendering";
 import { copyFrame } from "./album";
 import {
@@ -313,7 +314,8 @@ export function canyon(
   rim.position.set(1, 5, -4);
   const lamp = new T.PointLight(0xffdfbe, 45, 11);
   const ambient = new T.HemisphereLight(0x88ccff, 0x142649, 0.86);
-  scene.add(ambient, rim, lamp);
+  const focus = new T.SpotLight(0xfff0d7, 0, 20, 0.36, 0.83, 1.55);
+  scene.add(ambient, rim, lamp, focus, focus.target);
   let width = 0,
     height = 0,
     frame = 0,
@@ -496,7 +498,15 @@ export function canyon(
       0.001;
     if (swim && state.paused) {
       const { x, y, z, pitch, yaw } = swim.pose;
-      const pose = [x, y, z, pitch, yaw].join(",");
+      const pose = [
+        x,
+        y,
+        z,
+        pitch,
+        yaw,
+        lightPosition(canvas)?.x,
+        lightPosition(canvas)?.y,
+      ].join(",");
       if (!dirty && lastPose === pose) return;
       lastPose = pose;
     } else lastPose = "";
@@ -599,6 +609,14 @@ export function canyon(
       lamp.position.x -= 1.75;
     }
     lamp.intensity = (1 - dark) ** 3 * (shallow ? 37 : 68);
+    focus.intensity = swim ? (1 - dark) ** 3 * (shallow ? 50 : 84) : 0;
+    if (swim) {
+      lamp.intensity *= 0.56;
+      focus.position.copy(camera.position);
+      lightDirection(canvas, camera, focus.target.position)
+        .applyQuaternion(camera.quaternion)
+        .add(camera.position);
+    }
     ambient.intensity = T.MathUtils.lerp(shallow ? 1.7 : 0.86, 0.21, dark);
     rim.intensity = T.MathUtils.lerp(shallow ? 3.2 : 2.84, 1.85, dark);
     const view = perceive(

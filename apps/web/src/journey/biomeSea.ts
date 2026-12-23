@@ -1,3 +1,4 @@
+import { lightDirection } from "./torch";
 import { retire, viewport } from "./rendering";
 import { cameraDistance } from "../../../../packages/science/habitatFilm";
 import { growth, shelf } from "./reefGrowth";
@@ -750,8 +751,19 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
     );
     camera.updateProjectionMatrix();
     lamp.position.copy(camera.position);
-    lamp.target.position.copy(aim);
-    lamp.intensity = on ? (pose ? 17 + 48 * deep : dark ? 84 : 30) : 0;
+    if (pose) {
+      lightDirection(canvas, camera, lens.axis).negate();
+      lamp.target.position
+        .copy(lens.axis)
+        .negate()
+        .applyQuaternion(camera.quaternion)
+        .add(camera.position);
+    } else {
+      lens.axis.set(0, 0, 1);
+      lamp.target.position.copy(aim);
+    }
+    lamp.angle = pose ? 0.38 : 0.55;
+    lamp.intensity = on ? (pose ? 48 + 48 * deep : dark ? 84 : 30) : 0;
     const shade = pose
       ? Math.max(
           0,

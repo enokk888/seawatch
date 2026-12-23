@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import {
+  Flashlight,
+  X,
   ArrowRight,
   ChevronRight,
-  ChevronDown,
-  Microscope,
+  ChevronLeft,
   Waves,
-  X,
   Plus,
   SlidersHorizontal,
   Navigation,
@@ -18,8 +18,8 @@ import type { Diary } from "./diary";
 import { useDisplay } from "./Stills";
 
 export const waters = [
-  { id: "reef", region: "Gulf of Lion", name: "Lacaze-Duthiers Canyon" },
   ...biomes,
+  { id: "reef", region: "Gulf of Lion", name: "Lacaze-Duthiers Canyon" },
 ] as const;
 export type WaterId = (typeof waters)[number]["id"];
 // Only the latest swim stays in memory. Never retain a renderer or canvas.
@@ -31,138 +31,118 @@ export type Visit = {
   canyon?: Swim;
   habitat?: Roam;
 };
-const introductions: Record<WaterId, [string, string]> = {
-  reef: [
-    "Mediterranean Sea",
-    "Swim among cold-water corals in a canyon off southern France.",
-  ],
-  lagoon: [
-    "Indian Ocean",
-    "Drift above the reef and follow a manta through sunlit water.",
-  ],
-  kelp: [
-    "Pacific Ocean",
-    "Slip between the kelp fronds off the California coast.",
-  ],
-  arctic: ["Arctic waters", "Follow a beluga beneath the ice in Baffin Bay."],
-  vents: [
-    "Pacific Ocean",
-    "Find the dark plumes of hydrothermal vents along the ridge.",
-  ],
-  abyss: [
-    "Deep ocean",
-    "Explore the quiet plains far below the sunlit Pacific.",
-  ],
+const introductions: Record<WaterId, string> = {
+  reef: "Swim among cold-water corals in a canyon off southern France.",
+  lagoon: "Drift above the reef and follow a manta through sunlit water.",
+  kelp: "Slip between the kelp fronds off the California coast.",
+  arctic: "Follow a beluga beneath the ice in Baffin Bay.",
+  vents: "Find the dark plumes of hydrothermal vents along the ridge.",
+  abyss: "Explore the quiet plains far below the sunlit Pacific.",
 };
-const previews = import.meta.glob<string>("./stills/*0.webp", {
-  eager: true,
-  import: "default",
-});
-import branch from "./stills/branch.webp";
-function poster(id: WaterId) {
-  return id === "reef" ? branch : previews[`./stills/${id}0.webp`];
+const titles: Record<WaterId, string> = {
+  lagoon: "Coral gardens",
+  kelp: "Kelp forest",
+  arctic: "Under the ice",
+  vents: "Volcanic vents",
+  abyss: "Abyssal plain",
+  reef: "Coral canyon",
+};
+export function Poster({ id }: { id: WaterId }) {
+  return <span aria-hidden="true" className={`oceanArt art-${id}`} />;
 }
 export function Earth({
   resume,
   id,
-  research,
   menu,
 }: {
-  resume: boolean;
+  resume?: WaterId;
   id: WaterId;
-  research: () => void;
   menu: () => void;
 }) {
   const { still, mode } = useDisplay();
-  const list = useRef<HTMLDialogElement>(null);
-  const index = waters.findIndex((s) => s.id === id),
-    site = waters[index],
+  const index = waters.findIndex((w) => w.id === id),
+    site = waters[index];
+  const cards = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const rail = cards.current,
+      selected = rail?.children[index] as HTMLElement | undefined;
+    if (rail && selected)
+      rail.scrollLeft =
+        selected.offsetLeft - (rail.clientWidth - selected.offsetWidth) / 2;
+  }, [index]);
+  const previous = waters[(index + waters.length - 1) % waters.length],
     next = waters[(index + 1) % waters.length];
-  const [area, copy] = introductions[site.id];
   return (
     <>
       <section className="earthIntro">
-        <div className="oceanKicker">{area}</div>
-        <h1 tabIndex={-1}>{site.region}</h1>
-        <p>{copy}</p>
-        <a
-          className="mint launchSwim"
-          href={still ? `#${site.id}` : `#swim-${site.id}`}
-        >
-          <Waves />
-          {still
-            ? "Explore stills"
-            : resume
-              ? "Resume swim"
-              : "Swim freely"}{" "}
-          <ArrowRight />
-        </a>
-        {still && (
-          <button type="button" className="retrySwim" onClick={menu}>
-            {mode === "fallback"
-              ? "3D unavailable · Try again"
-              : "Still mode · Enable swimming"}
-          </button>
-        )}
-      </section>
-      <div className="earthFoot">
-        <a href={`#earth-${next.id}`} className="nextWater">
-          <img src={poster(next.id)} alt="" />
-          <span>
-            <small>Next destination</small>
-            {next.region}
-          </span>
-          <ChevronRight />
-        </a>
-        <button
-          type="button"
-          onClick={() => list.current?.showModal()}
-          aria-haspopup="dialog"
-        >
+        <div className="oceanKicker">
           <MapPin />
-          Places <ChevronDown />
-        </button>
-        <button type="button" onClick={research} aria-haspopup="dialog">
-          <Microscope />
-          Research
-        </button>
-      </div>
-      <dialog
-        ref={list}
-        className="waterList"
-        aria-label="Choose a destination"
-      >
-        <div>
-          <h2>Choose a place</h2>
-          <button
-            type="button"
-            aria-label="Close places"
-            onClick={() => list.current?.close()}
-          >
-            <X />
-          </button>
+          {site.region}
         </div>
-        {waters.map((w) => (
+        <h1 tabIndex={-1}>{titles[id]}</h1>
+        <p>{introductions[id]}</p>
+        <div className="diveActions">
           <a
-            key={w.id}
-            href={`#earth-${w.id}`}
-            aria-current={w.id === id ? "location" : undefined}
-            onClick={() => list.current?.close()}
+            className="mint launchSwim"
+            href={still ? `#${id}` : `#swim-${id}`}
           >
-            <img loading="lazy" src={poster(w.id)} alt="" />
-            <span>
-              {w.region}
-              <small>{w.name}</small>
-            </span>
+            <Waves />
+            {still
+              ? "Explore stills"
+              : resume === id
+                ? "Resume swim"
+                : "Swim freely"}
+          </a>
+          {still ? (
+            <button type="button" className="retrySwim" onClick={menu}>
+              {mode === "fallback"
+                ? "3D unavailable · Try again"
+                : "Still mode · Enable swimming"}
+            </button>
+          ) : resume && resume !== id ? (
+            <a className="returnDive" href={`#swim-${resume}`}>
+              Resume {waters.find((w) => w.id === resume)?.region}
+              <ArrowRight />
+            </a>
+          ) : null}
+        </div>
+      </section>
+      <section className="habitatPicker" aria-label="Choose an ecosystem">
+        <div className="pickerLine">
+          <span>Choose an ecosystem</span>
+          <span>0{index + 1} / 06</span>
+          <a href={`#earth-${previous.id}`} aria-label="Previous ecosystem">
+            <ChevronLeft />
+          </a>
+          <a
+            className="nextWater"
+            href={`#earth-${next.id}`}
+            aria-label="Next ecosystem"
+          >
             <ChevronRight />
           </a>
-        ))}
-      </dialog>
+        </div>
+        <div className="ecosystemRail" ref={cards}>
+          {waters.map((w) => (
+            <a
+              key={w.id}
+              href={`#earth-${w.id}`}
+              aria-current={w.id === id ? "location" : undefined}
+              aria-label={`${titles[w.id]} · ${w.region}`}
+            >
+              <Poster id={w.id} />
+              <strong>{titles[w.id]}</strong>
+            </a>
+          ))}
+        </div>
+      </section>
     </>
   );
 }
 
 export function SwimView({
+  lit,
+  shine,
   label,
   read,
   guide,
@@ -170,6 +150,8 @@ export function SwimView({
   tools,
   depth,
 }: {
+  lit: boolean;
+  shine: () => void;
   label: string;
   read: () => void;
   guide?: () => void;
@@ -212,10 +194,23 @@ export function SwimView({
       </div>
       {hint && (
         <div className="swimTip">
-          <span>WASD to swim · E / Q to rise or dive · </span>Drag to look
+          <span>
+            WASD to swim · E / Q to rise or dive · Point to aim the light ·{" "}
+          </span>
+          Drag to look
         </div>
       )}
       <div className="swimOptions">
+        <button
+          className="quickLight"
+          type="button"
+          aria-label="Dive light"
+          title="Dive light"
+          aria-pressed={lit}
+          onClick={shine}
+        >
+          <Flashlight />
+        </button>
         {guide && (
           <button type="button" onClick={guide}>
             <Navigation />

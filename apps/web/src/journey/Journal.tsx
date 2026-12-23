@@ -269,7 +269,11 @@ function ChapterViewer({
   );
 }
 
-export type OpenJournal = (photo?: Photo, finish?: () => void) => boolean;
+export type OpenJournal = (
+  photo?: Photo,
+  finish?: () => void,
+  chapter?: string,
+) => boolean;
 export function Journal({
   ref,
   diary,
@@ -338,10 +342,10 @@ export function Journal({
     };
   }, [c?.id]);
   useImperativeHandle(ref, () => open);
-  function open(photo?: Photo, finish?: () => void) {
+  function open(photo?: Photo, finish?: () => void, chapter?: string) {
     const chapters = diary.read();
     const target = chapters.findIndex((item) =>
-      photo ? belongs(photo, item) : item.id === diary.id,
+      photo ? belongs(photo, item) : item.id === (chapter ?? diary.id),
     );
     if ((photo || finish) && target < 0) return false;
     setFinishDive(() => finish);

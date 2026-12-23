@@ -1,3 +1,4 @@
+import { pointLight } from "./torch";
 import type { Visit } from "./SwimFirst";
 import { graphics, Still, useDisplay } from "./Stills";
 import { FirstDive, type Step } from "./FirstDive";
@@ -470,6 +471,7 @@ export function Reef({
           }
           tabIndex={ready ? 0 : -1}
           onPointerDown={(e) => {
+            if (direct && swim && e.isPrimary) pointLight(e);
             if (!ready) return;
             e.currentTarget.setPointerCapture(e.pointerId);
             touches.current.set(e.pointerId, [e.clientX, e.clientY]);
@@ -485,6 +487,7 @@ export function Reef({
             };
           }}
           onPointerMove={(e) => {
+            if (direct && swim && e.isPrimary) pointLight(e);
             const points = touches.current;
             if (points.size === 2 && points.has(e.pointerId)) {
               const distance = () => {

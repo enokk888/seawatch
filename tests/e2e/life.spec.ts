@@ -1033,11 +1033,11 @@ test("Earth opens a free swim in one action and evidence keeps the camera", asyn
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
+  await page.goto("/#earth-reef");
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
   await expect(
-    page.getByRole("heading", { name: "Gulf of Lion" }),
+    page.getByRole("heading", { name: "Coral canyon" }),
   ).toBeVisible();
   await expect(page.locator(".earthMarker[data-selected=true]")).toBeVisible({
     timeout: 15000,
@@ -1081,9 +1081,12 @@ test("Earth opens a free swim in one action and evidence keeps the camera", asyn
   await expect(page.locator(".logPages option")).toHaveCount(1);
   await button("Close journal").click();
   await page.locator(".backEarth").click();
-  await button("Research").click();
+  await page.getByRole("link", { name: "Research", exact: true }).click();
+  await button("All research tools").click();
   await expect(
-    page.getByRole("link", { name: /Research atlas/ }),
+    page
+      .getByRole("dialog", { name: "Destinations" })
+      .getByRole("link", { name: /Research atlas/ }),
   ).toBeVisible();
   await page.getByLabel("Search destinations").fill("swim");
   await expect(page.getByRole("link", { name: /Swim freely/ })).toHaveCount(6);
@@ -1098,15 +1101,28 @@ test.describe("touch Earth", () => {
     await page.goto("/");
     const tap = async (name: string) =>
       page.getByRole("button", { name, exact: true }).tap();
-    await tap("Places");
-    await page.getByRole("link", { name: /Maldives Coral gardens/ }).tap();
-    await expect(page.getByRole("heading", { name: "Maldives" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Coral gardens" }),
+    ).toBeVisible();
+    await page.getByRole("link", { name: /Kelp forest · Monterey/ }).tap();
+    await expect(
+      page.getByRole("heading", { name: "Kelp forest" }),
+    ).toBeVisible();
+    await page.getByRole("link", { name: /Coral gardens · Maldives/ }).tap();
+    await expect(
+      page.getByRole("heading", { name: "Coral gardens" }),
+    ).toBeVisible();
     await page.getByRole("link", { name: "Swim freely", exact: true }).tap();
     await expect(page.locator(".discoverWater")).toBeVisible({
       timeout: 15000,
     });
     await expect(page.locator(".swimTrips")).toHaveCount(0);
     await tap("Forward");
+    await tap("Dive light");
+    await expect(
+      page.getByRole("button", { name: "Dive light" }),
+    ).toHaveAttribute("aria-pressed", "false");
+    await tap("Dive light");
     await page.locator(".discoverWater").tap();
     await expect(page.locator(".proofTag")).toHaveText("Illustrated");
     await tap("Back to swimming");
@@ -1114,7 +1130,9 @@ test.describe("touch Earth", () => {
     await expect(page.locator(".swimTrips")).toBeVisible();
     await tap("Hide controls");
     await page.locator(".backEarth").tap();
-    await expect(page.getByRole("heading", { name: "Maldives" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Coral gardens" }),
+    ).toBeVisible();
   });
 });
 
@@ -1142,4 +1160,45 @@ test("Earth keeps a way into the water when globe data fails or still mode is se
   await expect(
     page.getByRole("link", { name: "Swim freely", exact: true }),
   ).toBeVisible();
+});
+
+test("the four ocean sections preserve a swim and a verified film return", async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const tab = (name: string) =>
+    page
+      .getByRole("navigation", { name: "SeaWatch" })
+      .getByRole("link", { name, exact: true });
+  await expect(page.locator(".ecosystemRail a")).toHaveCount(6);
+  await page.locator(".launchSwim").press("Enter");
+  await expect(page.locator(".swimGauge")).toContainText("8 m", {
+    timeout: 15000,
+  });
+  await page.keyboard.down("e");
+  await expect(page.locator(".swimGauge")).toContainText("5 m", {
+    timeout: 9000,
+  });
+  await page.keyboard.up("e");
+  const depth = await page.locator(".swimGauge b").innerText();
+  await page.locator(".backEarth").click();
+  await tab("Watch").press("Enter");
+  await page.locator(".filmTile").first().click();
+  const archive = page.getByRole("dialog", { name: "Expedition archive" });
+  await expect(archive).toContainText("Synthetic exercise");
+  await page.goBack();
+  await expect(archive).not.toBeVisible();
+  await page.goForward();
+  await expect(archive).toBeVisible();
+  await page.getByRole("button", { name: "Close expedition archive" }).click();
+  await expect(page).not.toHaveURL(/study=rov/);
+  await tab("Research").click();
+  await expect(page.locator(".questionTile")).toHaveCount(6);
+  await tab("Journal").click();
+  await page.locator(".resumeCard").click();
+  await expect(page.locator(".swimGauge b")).toHaveText(depth, {
+    timeout: 15000,
+  });
 });

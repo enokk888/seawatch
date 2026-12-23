@@ -122,7 +122,7 @@ outgoingLight*=mix(1.,.79+1.68*swShimmer,swDay*swUp*min(1.,swRough+.19));
 outgoingLight*=mix(vec3(1.),vec3(.54,.91,1.),smoothstep(1.,14.,swRange)*swDay);
 outgoingLight+=vec3(.055,.24,.31)*swRim*(.15+swDay*.85)*swUp;
 float swDiffuse=1.-exp(-.037*swRange);
-float swAxis=normalize(vViewPosition).z;
+float swAxis=dot(normalize(vViewPosition),swDirection);
 float swBeam=smoothstep(.845,.994,swAxis);
 outgoingLight+=vec3(.023,.055,.075)*swBeam*swLamp*(1.-swDay)*swDiffuse;
 outgoingLight+=vec3(.021,.17,.22)*swDiffuse*swDay*(.3+swFlow.g);
@@ -139,6 +139,7 @@ export function optics(rocks: Obstacle[], bed: T.Material) {
   const clock = { value: 0 },
     day = { value: 0 },
     lamp = { value: 0 };
+  const axis = new T.Vector3(0, 0, 1);
   const visited = new WeakSet<T.Material>();
   function prepare(scene: T.Scene) {
     scene.traverse((o) => {
@@ -160,6 +161,7 @@ export function optics(rocks: Obstacle[], bed: T.Material) {
           swTime: clock,
           swDay: day,
           swLamp: lamp,
+          swDirection: { value: axis },
           swChart: { value: chart },
           swShade: { value: shade },
           swRough: {
@@ -169,7 +171,7 @@ export function optics(rocks: Obstacle[], bed: T.Material) {
           },
         });
         shader.fragmentShader =
-          "uniform sampler2D swChart,swShade;uniform float swDay,swTime,swRough,swLamp;\n" +
+          "uniform vec3 swDirection;uniform sampler2D swChart,swShade;uniform float swDay,swTime,swRough,swLamp;\n" +
           shader.fragmentShader
             .replace("#include <color_fragment>", surface + (floor ? sand : ""))
             .replace("#include <opaque_fragment>", water);
@@ -178,6 +180,7 @@ export function optics(rocks: Obstacle[], bed: T.Material) {
   }
   return {
     prepare,
+    axis,
     chart,
     update(t: number, light: number, lit: boolean) {
       lamp.value = lit ? 1 : 0;

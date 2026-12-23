@@ -95,10 +95,13 @@ export function atlanticClips(profile: Profile, revision = stetson) {
     return { ...item, references };
   });
 }
-export async function fetchArchive(synthetic: boolean, signal: AbortSignal) {
+export async function fetchArchive(
+  synthetic: boolean,
+  signal: AbortSignal,
+  requested: string | null = new URLSearchParams(location.search).get("film"),
+) {
   const revision = synthetic ? practice : voyage;
-  const params = new URLSearchParams(location.search);
-  const requested = params.get("film");
+
   if (
     !synthetic &&
     (requested === stetson || requested === firstStetson || requested === vega)

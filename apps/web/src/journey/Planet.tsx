@@ -147,10 +147,15 @@ export function Planet({
   const { w, h } = size;
   const view = trip ? flight(trip.start, row, trip.progress) : camera;
   const f = frame(w, h, view.zoom);
+  if (home && h <= w) {
+    f.x = w * 0.718;
+    f.y = h * 0.397;
+    f.radius = Math.min(w * 0.265, h * 0.4) * 2 ** view.zoom;
+  }
   if (home && h > w) {
     f.x = w * 0.5;
-    f.y = h * 0.302;
-    f.radius = Math.min(w * 0.44, h * 0.228) * 2 ** view.zoom;
+    f.y = h * 0.268;
+    f.radius = Math.min(w * 0.44, h * 0.192) * 2 ** view.zoom;
   }
   const bed = bedDepth(pack, row);
   const ready = status === "ready";
@@ -460,14 +465,20 @@ export function Planet({
               key={site.id}
               style={position}
               data-selected={chosen}
-              href={chosen ? `#swim-${site.id}` : `#earth-${site.id}`}
+              href={
+                chosen
+                  ? still
+                    ? `#${site.id}`
+                    : `#swim-${site.id}`
+                  : `#earth-${site.id}`
+              }
               aria-label={
                 site.name +
                 (chosen ? " · Swim in " : " · Choose ") +
                 site.region
               }
             >
-              <span>{site.name}</span>
+              <span>{site.region}</span>
             </a>
           );
         })

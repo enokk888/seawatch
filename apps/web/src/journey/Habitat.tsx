@@ -1,3 +1,4 @@
+import { pointLight, lightPosition } from "./torch";
 import type { Visit } from "./SwimFirst";
 import { graphics, Still, useDisplay } from "./Stills";
 import { RegionStudy } from "./RegionStudy";
@@ -178,7 +179,12 @@ export function Habitat({
     redrawLight.current?.();
     ref.current?.focus({ preventScroll: true });
   }
+  // These depths are design coordinates for the illustrated swim only.
+  const surface = { lagoon: 8, kelp: 13, arctic: 6, vents: 2510, abyss: 4350 }[
+    site.id
+  ];
   const [info, report] = useState({
+    depth: Math.max(0, Math.round(surface + 2.3 - (visit?.habitat?.y ?? 2.3))),
     phase: "Day",
     calm: false,
     visit: 0,
@@ -456,6 +462,8 @@ export function Habitat({
           // Motion always advances the scene. Only compare poses on still frames.
           const key = s.paused
             ? [
+                lightPosition(el)?.x,
+                lightPosition(el)?.y,
                 el.clientWidth,
                 el.clientHeight,
                 t,
@@ -629,9 +637,13 @@ export function Habitat({
                 sound.cue("find");
               }
               const far =
+                (direct &&
+                  (Math.abs(pose.yaw) > 0.6 || Math.abs(pose.pitch) > 0.5)) ||
                 Math.hypot(pose.x - pose.origin, pose.y - 2.3, pose.z - 6) >
-                0.45;
+                  0.45;
+              const depth = Math.max(0, Math.round(surface + 2.3 - pose.y));
               const update = [
+                depth,
                 pose.tide.fixedLight,
                 phase,
                 calm,
@@ -648,6 +660,7 @@ export function Habitat({
               ].join();
               if (lastInfo !== update) {
                 report({
+                  depth,
                   phase,
                   calm,
                   visit,
@@ -830,6 +843,7 @@ export function Habitat({
               : "Underwater panorama. Drag or use arrows to look around. Plus and minus zoom. Home resets the view. F toggles watch mode."
           }
           onPointerDown={(e) => {
+            if (direct && free && e.isPrimary) pointLight(e);
             e.currentTarget.setPointerCapture(e.pointerId);
             pointer.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
           }}
@@ -837,6 +851,7 @@ export function Habitat({
             pointer.current = undefined;
           }}
           onPointerMove={(e) => {
+            if (direct && free && e.isPrimary) pointLight(e);
             const p = pointer.current;
             if (!p || p.id !== e.pointerId) return;
             look((p.x - e.clientX) * 0.005, (e.clientY - p.y) * 0.005);

@@ -211,6 +211,8 @@ export function SwimControls({
       <h1 className="swimTitle">Free swim</h1>
       {read && !tools ? (
         <SwimView
+          lit={torch}
+          shine={shine}
           read={read}
           depth={depth ?? undefined}
           label={

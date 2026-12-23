@@ -46,13 +46,12 @@
   height: 100%;
   width: 100%;
 }
-.earthIntro,
-.earthFoot {
+.earthIntro {
   position: absolute;
   z-index: 2;
   pointer-events: none;
 }
-.j-earth :is(.earthIntro, .earthFoot) :is(a, button) {
+.j-earth .earthIntro :is(a, button) {
   pointer-events: auto;
 }
 .earthIntro {
@@ -117,36 +116,6 @@
   display: flex;
   font-size: 14px;
 }
-.earthFoot {
-  bottom: max(5dvh, 20px);
-  left: var(--edge);
-  right: var(--edge);
-  display: flex;
-  align-items: center;
-  gap: 36px;
-  font-size: 15px;
-}
-.journey .nextWater {
-  margin-right: auto;
-  gap: 14px;
-  font-size: 17px;
-}
-.nextWater img,
-.waterList img {
-  height: 54px;
-  width: 76px;
-  object-fit: cover;
-  border-radius: 11px;
-  border: var(--rim);
-}
-.nextWater small,
-.waterList small {
-  display: block;
-  color: #abc6d1;
-  font-weight: 550;
-  font-size: 13px;
-  margin: 0 0 3px;
-}
 .journey .earthMarker {
   position: absolute;
   transform: translate(-50%, -50%);
@@ -204,49 +173,6 @@
   left: calc(50% - 6px);
   border: 6px solid transparent;
   border-top-color: #021928ef;
-}
-.journey .waterList {
-  width: min(440px, 94vw);
-  max-width: 94vw;
-  max-height: 88dvh;
-  background: #061e30f7;
-  border: var(--rim);
-  border-radius: 24px;
-  color: white;
-  padding: 18px 22px;
-  overscroll-behavior: contain;
-}
-.waterList::backdrop {
-  background: #000e1eb5;
-  backdrop-filter: blur(8px);
-}
-.waterList > div,
-.journey .waterList a {
-  display: flex;
-  gap: 16px;
-  align-items: center;
-  justify-content: space-between;
-}
-.waterList h2 {
-  font:
-    400 30px Georgia,
-    serif;
-  letter-spacing: -0.04em;
-  margin: 8px 0 18px;
-}
-.waterList button {
-  width: 44px;
-  justify-content: center;
-}
-.journey .waterList a {
-  border-top: var(--rim);
-  padding: 12px 0;
-}
-.waterList a span {
-  flex: 1;
-}
-.journey .waterList [aria-current] {
-  color: var(--sea);
 }
 .journey .directory .oceanSections {
   display: flex;
@@ -462,21 +388,6 @@
     margin-top: 2.6dvh;
     width: 100%;
   }
-  .earthFoot {
-    bottom: 4dvh;
-    gap: 16px;
-  }
-  .journey .nextWater {
-    gap: 9px;
-    font-size: 15px;
-  }
-  .nextWater img {
-    width: 50px;
-    height: 46px;
-  }
-  .nextWater small {
-    font-size: 12px;
-  }
   .oceanKicker {
     font-size: 11px;
   }
@@ -489,19 +400,6 @@
   }
 }
 @media (max-width: 590px) {
-  .journey.j-earth .tools .soundButton,
-  .journey.j-earth .nextWater img,
-  .journey .nextWater svg,
-  .journey .earthFoot button svg {
-    display: none;
-  }
-  .journey.j-earth .earthFoot {
-    gap: 12px;
-    font-size: 14px;
-  }
-  .journey .nextWater {
-    max-width: 40vw;
-  }
   .journey.directSwim .jtop {
     padding: 10px 8px;
   }
@@ -531,12 +429,6 @@
   .journey.j-earth .tools .logOpen {
     padding: 0;
   }
-  .journey.j-earth .earthFoot {
-    font-size: 13px;
-  }
-  .journey .nextWater {
-    font-size: 13px;
-  }
 }
 @media (orientation: portrait) and (max-height: 710px) {
   .earthIntro p {
@@ -559,7 +451,6 @@
     padding: 6px 20px;
   }
   .earthIntro p,
-  .nextWater img,
   .swimTip,
   .swimGauge:before,
   .swimGauge:after {
@@ -572,11 +463,6 @@
   .journey .earthIntro .launchSwim {
     margin-top: 12px;
     min-height: 44px;
-  }
-  .earthFoot {
-    font-size: 13px;
-    bottom: 10px;
-    gap: 16px;
   }
   .journey.j-earth .earthMarker span {
     display: none;
@@ -645,25 +531,6 @@ body:has(.scienceSheet[data-swimming="true"][open])
     left: 5%;
     top: 22%;
     text-align: center;
-  }
-}
-@media (max-width: 850px) and (min-width: 591px) {
-  .journey.j-earth .nextWater img {
-    width: 63px;
-  }
-  .earthFoot {
-    gap: 20px;
-  }
-}
-@media (max-width: 520px) {
-  .journey.j-earth .earthIntro h1 {
-    font-size: min(11vw, 7.3dvh);
-  }
-  .journey .nextWater {
-    line-height: 1.2;
-  }
-  .nextWater small {
-    font-size: 11px;
   }
 }
 @media (max-height: 710px) and (orientation: portrait) {

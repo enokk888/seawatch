@@ -1,3 +1,4 @@
+import { Navigation, Watch, Research, LogShelf } from "./Sections";
 import { Earth, waters, type Visit } from "./SwimFirst";
 import { Display, DisplayChoice, useDisplay } from "./Stills";
 import { stetson, vega } from "../../../../packages/contracts/voyages";
@@ -56,8 +57,12 @@ import hero from "./hybrid.webp";
 import dive from "./cinematic.webp";
 import "./journey.css";
 import "./ocean.css";
+import "./tide.css";
 
 const scenes = [
+  "research",
+  "watch",
+  "journal",
   "earth",
   "ocean",
   "first-dive",
@@ -457,6 +462,19 @@ function Directory({
         value={query}
         onChange={(e) => filter(e.target.value)}
       />
+      {simple && !research && !term && (
+        <div className="seaLinks">
+          <a href="#watch">
+            <Clapperboard /> Watch
+          </a>
+          <a href="#research">
+            <Compass /> Research
+          </a>
+          <a href="#journal">
+            <Bookmark /> Journal
+          </a>
+        </div>
+      )}
       {simple && !term && (
         <div className="oceanSections">
           {Object.keys(sections).map((name) => (
@@ -589,10 +607,16 @@ export function Journey({ pack }: { pack: Release }) {
 function Chapters({ pack }: { pack: Release }) {
   const { still } = useDisplay();
   const shutter = useRef<Shutter["current"]>(null);
-  const [center, move] = useState(orbit);
+  const [center, move] = useState(() =>
+    current() === "earth"
+      ? { lon: waters[0].lon, lat: waters[0].lat, zoom: 0 }
+      : orbit,
+  );
   const [route, go] = useState(current);
   // Leaving the introduction keeps the same mounted reef, camera and diary.
   const home = route === "earth" || route.startsWith("earth-");
+  const section =
+    route === "research" || route === "watch" || route === "journal";
   const direct = route.startsWith("swim-");
   const water = waters.find((w) => route.endsWith(`-${w.id}`)) ?? waters[0];
   const scene = home
@@ -605,6 +629,10 @@ function Chapters({ pack }: { pack: Release }) {
   const [bookmark, remember] = useState<number>();
   const journal = useRef<OpenJournal>(null);
   const [last, rememberSwim] = useState<Visit>();
+  const resume =
+    last && !last.diary.deleted && (last.canyon || last.habitat)
+      ? last.id
+      : undefined;
   const visit = useMemo<Visit | undefined>(
     () =>
       direct
@@ -626,7 +654,10 @@ function Chapters({ pack }: { pack: Release }) {
     () => new Diary(pack.revision, pack.synthetic),
     [scene, pack],
   );
-  const diary = visit?.diary ?? (home ? last?.diary : undefined) ?? chapter;
+  const diary =
+    visit?.diary ??
+    ((home || section) && resume ? last?.diary : undefined) ??
+    chapter;
   const [profile, guide] = useState<string>();
   const [archive, openArchive] = useState(
     () => new URLSearchParams(location.search).get("study") === "rov",
@@ -639,9 +670,19 @@ function Chapters({ pack }: { pack: Release }) {
     if (site === 2) url.searchParams.set("film", vega);
     else if (site === 1) url.searchParams.set("film", stetson);
     else url.searchParams.delete("film");
-    history.replaceState(history.state, "", url);
+    if (scene === "watch")
+      history.pushState({ ...history.state, seaFilm: true }, "", url);
+    else history.replaceState(history.state, "", url);
     openArchive(true);
   }
+  useEffect(() => {
+    if (route !== "watch") return;
+    function sync() {
+      openArchive(new URLSearchParams(location.search).get("study") === "rov");
+    }
+    window.addEventListener("popstate", sync);
+    return () => window.removeEventListener("popstate", sync);
+  }, [route]);
   const [station, openStation] = useState(
     () => new URLSearchParams(location.search).get("study") === "fin",
   );
@@ -707,7 +748,7 @@ function Chapters({ pack }: { pack: Release }) {
     depth = scene === "depth" || scene === "floor";
   return (
     <main
-      className={`journey ${direct ? "directSwim" : ""} j-${depth ? "depth" : world ? "world" : site ? "reef" : scene}`}
+      className={`journey ${home || section ? "tide" : ""} ${direct ? "directSwim" : ""} j-${depth ? "depth" : world ? "world" : site ? "reef" : scene}`}
       ref={root}
     >
       <div className="jtop">
@@ -716,7 +757,7 @@ function Chapters({ pack }: { pack: Release }) {
             <ArrowLeft />
             Earth<span>{water.region}</span>
           </a>
-        ) : !home && !opening && bookmark !== undefined ? (
+        ) : !home && !section && !opening && bookmark !== undefined ? (
           <a
             href="#ocean"
             className="filmReturn"
@@ -733,7 +774,15 @@ function Chapters({ pack }: { pack: Release }) {
             SeaWatch
           </a>
         )}
-        {!home && !direct && !opening && (
+        {(home || section) && (
+          <Navigation
+            active={scene}
+            home={
+              home ? `earth-${water.id}` : resume ? `earth-${resume}` : "earth"
+            }
+          />
+        )}
+        {!home && !section && !direct && !opening && (
           <div className="crumb">
             <a href="#world">
               <Globe2 />
@@ -771,7 +820,7 @@ function Chapters({ pack }: { pack: Release }) {
             revision={pack.revision}
           />
           <Sound scene={scene} quiet={station || archive} />
-          {!home && !direct && (
+          {!home && !section && !direct && (
             <>
               <button
                 type="button"
@@ -895,17 +944,32 @@ function Chapters({ pack }: { pack: Release }) {
             />
           </OpenTracks.Provider>
         )}
-        {home && (
-          <Earth
-            resume={
-              last?.id === water.id &&
-              !last.diary.deleted &&
-              !!(last.canyon || last.habitat)
-            }
-            id={water.id}
-            research={() => show("research")}
-            menu={() => show("menu")}
+        {scene === "watch" && (
+          <Watch practice={pack.synthetic} play={showFilm} />
+        )}
+        {scene === "research" && (
+          <Research
+            revision={pack.revision}
+            station={() => openStation(true)}
+            tools={() => show("research")}
           />
+        )}
+        {scene === "journal" && (
+          <LogShelf
+            diary={diary}
+            resume={still ? undefined : resume}
+            album={() =>
+              root.current
+                ?.querySelector<HTMLButtonElement>(
+                  '.tools [aria-label="Expedition album"]',
+                )
+                ?.click()
+            }
+            open={(id) => journal.current?.(undefined, undefined, id)}
+          />
+        )}
+        {home && (
+          <Earth resume={resume} id={water.id} menu={() => show("menu")} />
         )}
         {(home || world) && (
           <Planet
@@ -928,6 +992,7 @@ function Chapters({ pack }: { pack: Release }) {
       </div>
       {!opening &&
         !home &&
+        !section &&
         !site &&
         scene !== "voyages" &&
         scene !== "cinema" &&
@@ -972,6 +1037,10 @@ function Chapters({ pack }: { pack: Release }) {
           release={pack.revision}
           close={() => {
             openArchive(false);
+            if (scene === "watch" && history.state?.seaFilm) {
+              history.back();
+              return;
+            }
             const url = new URL(location.href);
             for (const key of ["study", "film", "cut", "second"])
               url.searchParams.delete(key);
@@ -997,7 +1066,7 @@ function Chapters({ pack }: { pack: Release }) {
           guide={guide}
           pack={pack}
           row={row}
-          simple={home || direct}
+          simple={home || section || direct}
           research={panel === "research"}
           search={panel === "search"}
           close={() => show(undefined)}

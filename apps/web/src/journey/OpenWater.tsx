@@ -31,6 +31,7 @@ import { SwimPad } from "./SwimControls";
 import "./swim.css";
 
 export function OpenWater({
+  depth,
   read,
   diary,
   explore,
@@ -58,6 +59,7 @@ export function OpenWater({
   far,
   stroke,
 }: {
+  depth: number;
   read?: () => void;
   diary: Diary;
   explore: (lost?: boolean) => void;
@@ -160,8 +162,24 @@ export function OpenWater({
       <h1 className="swimTitle">Free swim</h1>
       {read && !tools && !crossing ? (
         <SwimView
+          depth={depth}
+          lit={lit}
+          shine={shine}
           read={read}
-          label={wreck || zone || near || "About this habitat"}
+          label={
+            wreck ||
+            zone ||
+            near ||
+            (far
+              ? "About this habitat"
+              : {
+                  lagoon: "Reef manta ray",
+                  kelp: "Kelp forest",
+                  arctic: "Beluga whale",
+                  vents: "Black smokers",
+                  abyss: "Abyssal plain",
+                }[pose.id])
+          }
           tools={() => expand(true)}
           guide={follow}
           action={
