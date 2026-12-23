@@ -1,3 +1,4 @@
+import { outcrop } from "./outcrop";
 import * as T from "three";
 import { mouths, type Roam } from "../../../../packages/science/roam";
 import type { Biome } from "../../../../packages/science/biomes";
@@ -14,11 +15,12 @@ export function grotto(scene: T.Scene, id: Biome["id"], stone: T.Color) {
   const root = new T.Group();
   scene.add(root);
   const rand = randomStream(892 + hues[id][0].charCodeAt(1));
-  const walls = batch(
-    root,
-    new T.IcosahedronGeometry(1, 1),
-    new T.MeshStandardMaterial({ flatShading: true, roughness: 0.65 }),
-  );
+  const wallMaterial = new T.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.9,
+  });
+  wallMaterial.userData.textureStrength = 1.65;
+  const walls = batch(root, outcrop(id === "arctic"), wallMaterial);
   const points: number[] = [],
     colors: number[] = [],
     seeds: number[] = [];
@@ -26,6 +28,8 @@ export function grotto(scene: T.Scene, id: Biome["id"], stone: T.Color) {
   root.add(glow);
   for (const [i, x] of mouths.entries()) {
     const tint = new T.Color(hues[id][i]);
+    const relief =
+      id === "abyss" ? 0.22 : id === "lagoon" ? 0.46 : id === "kelp" ? 0.63 : 1;
     const spires = id === "vents" || id === "arctic";
     const shade = () =>
       stone
@@ -52,7 +56,7 @@ export function grotto(scene: T.Scene, id: Biome["id"], stone: T.Color) {
           );
         }
         if (j < 3) {
-          const rise = rand() * (spires ? 3 : 1.75);
+          const rise = relief * rand() * (spires ? 3 : 1.75);
           walls.add(
             new T.Vector3(x + sign * 3.1, 4.2 + rise * 0.45, z),
             1.23,
@@ -74,9 +78,15 @@ export function grotto(scene: T.Scene, id: Biome["id"], stone: T.Color) {
       }
       for (let k = -2; k <= 2; k++)
         walls.add(
-          new T.Vector3(x + k * 1.24, 4.85 + 0.28 * Math.cos(j + i + k), z),
+          new T.Vector3(
+            x + k * 1.24,
+            4.48 +
+              0.42 * Math.cos(0.78 * j + i + k * 1.6) +
+              0.43 * Math.sin(x + j * 0.6),
+            z,
+          ),
           1.36,
-          1 + rand() * 0.27,
+          1 + rand() * 0.32,
           1.09,
           shade(),
         );
@@ -143,7 +153,7 @@ export function grotto(scene: T.Scene, id: Biome["id"], stone: T.Color) {
       );
     }
   }
-  walls.finish();
+  walls.patches();
   const geo = new T.BufferGeometry();
   geo.setAttribute("position", new T.Float32BufferAttribute(points, 3));
   geo.setAttribute("tint", new T.Float32BufferAttribute(colors, 3));

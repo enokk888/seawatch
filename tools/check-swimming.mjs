@@ -9,6 +9,10 @@ try {
   });
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    if (/shader error|too many active webgl/i.test(message.text()))
+      errors.push(message.text());
+  });
   page.setDefaultTimeout(20000);
   const button = (name) => page.getByRole("button", { name, exact: true });
   await page.goto("http://127.0.0.1:4195/");

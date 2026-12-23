@@ -106,9 +106,12 @@ vec4 swB=texture2D(swChart,swUv*.96+swA.g*.13);
 float swGrain=(swA.r-.5)*1.3+(swB.r-.5)*.8+(swB.b-.5)*.35;
 float swRange=length(vViewPosition);
 vec2 swWater=(swP.xz+swP.y*vec2(.36,.15))*.216;
-vec4 swFlow=texture2D(swChart,swWater*.68+swTime*vec2(.014,-.023));
+vec4 swFlow=vec4(0.); float swShimmer=0.;
+if(swDay>0.){
+swFlow=texture2D(swChart,swWater*.68+swTime*vec2(.014,-.023));
 float swLace=texture2D(swChart,swWater+swFlow.rg*.136+swTime*.013).a;
-float swShimmer=(swLace+swFlow.a*.56)*(.52+swA.g);
+swShimmer=(swLace+swFlow.a*.48)*(.52+swA.g);
+}
 diffuseColor.rgb*=max(.15,1.+swGrain*swRough);
 `;
 const sand = `
@@ -118,23 +121,28 @@ diffuseColor.rgb*=(.88+.13*swRipples+.15*swGrain)*texture2D(swShade,(swP.xz+vec2
 const water = `
 float swUp=clamp((normal*mat3(viewMatrix)).y*.72+.49,.0,1.);
 float swRim=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
-outgoingLight*=mix(1.,.79+1.68*swShimmer,swDay*swUp*min(1.,swRough+.19));
-outgoingLight*=mix(vec3(1.),vec3(.54,.91,1.),smoothstep(1.,14.,swRange)*swDay);
-outgoingLight+=vec3(.055,.24,.31)*swRim*(.15+swDay*.85)*swUp;
+outgoingLight*=mix(1.,.66+1.95*swShimmer,swDay*swUp*min(1.,swRough+.19));
+outgoingLight*=exp(-vec3(.078,.034,.014)*max(0.,swRange-1.)*swDay);
+outgoingLight+=vec3(.045,.17,.24)*swRim*(.15+swDay*.85)*swUp;
 float swDiffuse=1.-exp(-.037*swRange);
 float swAxis=dot(normalize(vViewPosition),swDirection);
 float swBeam=smoothstep(.845,.994,swAxis);
 outgoingLight+=vec3(.023,.055,.075)*swBeam*swLamp*(1.-swDay)*swDiffuse;
-outgoingLight+=vec3(.021,.17,.22)*swDiffuse*swDay*(.3+swFlow.g);
+outgoingLight+=vec3(.012,.111,.16)*swDiffuse*swDay*(.3+swFlow.g);
+float swPeak=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b));
+if(swPeak>.46) outgoingLight*=(.46+.47*(1.-exp(-2.13*(swPeak-.46))))/swPeak;
 #include <opaque_fragment>
 `;
 
 // All sites share the same seeded 256 KiB pattern. GPU textures remain
 // scene-owned so retiring a dive never invalidates another renderer.
 let pattern: Uint8Array | undefined;
-export function optics(rocks: Obstacle[], bed: T.Material) {
+export function waterTexture() {
   pattern ??= seascape();
-  const chart = texture(pattern, 256),
+  return texture(pattern, 256);
+}
+export function optics(rocks: Obstacle[], bed: T.Material) {
+  const chart = waterTexture(),
     shade = texture(footprints(rocks), 256);
   const clock = { value: 0 },
     day = { value: 0 },
@@ -174,6 +182,12 @@ export function optics(rocks: Obstacle[], bed: T.Material) {
           "uniform vec3 swDirection;uniform sampler2D swChart,swShade;uniform float swDay,swTime,swRough,swLamp;\n" +
           shader.fragmentShader
             .replace("#include <color_fragment>", surface + (floor ? sand : ""))
+            .replace(
+              "#include <normal_fragment_maps>",
+              `#include <normal_fragment_maps>
+vec3 swDetail=mat3(viewMatrix)*vec3(swB.g-swA.g,swB.r-swA.r,swB.b-.5);
+normal=normalize(normal+swDetail*max(0.,swRough-.48)*.35);`,
+            )
             .replace("#include <opaque_fragment>", water);
       };
     });
@@ -194,7 +208,11 @@ export function optics(rocks: Obstacle[], bed: T.Material) {
   };
 }
 
-export function plankton(dots: T.BufferGeometry, deep: boolean) {
+export function plankton(
+  dots: T.BufferGeometry,
+  deep: boolean,
+  axis: T.Vector3,
+) {
   const clock = { value: 0 },
     beam = { value: 1 };
   const particles = new T.Points(
@@ -203,12 +221,13 @@ export function plankton(dots: T.BufferGeometry, deep: boolean) {
       uniforms: {
         clock,
         beam,
+        axis: { value: axis },
         tint: { value: new T.Color(deep ? "#99c5ff" : "#dcfff7") },
       },
       transparent: true,
       depthWrite: false,
       blending: T.AdditiveBlending,
-      vertexShader: `uniform float clock,beam;varying float strength;varying float blur;
+      vertexShader: `uniform vec3 axis;uniform float clock,beam;varying float strength;varying float blur;
  void main(){
  vec3 p=position;float seed=dot(position,vec3(3.43,7.23,1.22));
  p.x+=.38*sin(seed+clock*.61)+.35*sin(clock*.17);
@@ -216,7 +235,7 @@ export function plankton(dots: T.BufferGeometry, deep: boolean) {
  p.y=mod(p.y+1.-clock*(.046+.022*sin(seed)),12.)-1.;
  vec4 v=modelViewMatrix*vec4(p,1.);
  float d=max(.2,-v.z);
- float cone=smoothstep(.86,1.,-normalize(v.xyz).z);
+ float cone=smoothstep(.86,1.,dot(axis,-normalize(v.xyz)));
  blur=1.-smoothstep(.55,3.8,d);
  float speck=.46+.54*pow(.5+.5*cos(seed),4.);
  gl_PointSize=clamp((19.+60.*blur)*speck/d,1.,38.);

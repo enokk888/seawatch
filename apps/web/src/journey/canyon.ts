@@ -1,3 +1,5 @@
+import { outcrop } from "./outcrop";
+import { waterTexture } from "./optics";
 import { lightDirection, lightPosition } from "./torch";
 import { retire, viewport } from "./rendering";
 import { copyFrame } from "./album";
@@ -22,23 +24,14 @@ import { batch, colony, randomStream, swimmer } from "./marine";
 
 function landscape(scene: T.Group, pack: Pack, row: Row) {
   const random = randomStream(514);
-  const grain = new Uint8Array(256 * 256 * 4);
-  for (let i = 0; i < grain.length; i += 4) {
-    const c = 100 + random() * 154;
-    grain.set([c, c, c, 255], i);
-  }
-  const map = new T.DataTexture(grain, 256, 256);
-  map.wrapS = map.wrapT = T.RepeatWrapping;
-  map.repeat.set(10, 9);
-  map.generateMipmaps = true;
-  map.minFilter = T.LinearMipmapLinearFilter;
-  map.needsUpdate = true;
+  // Keep the old grain generator's place in the terrain sequence.
+  for (let i = 0; i < 256 * 256; i++) random();
+  const map = waterTexture();
   const stone = new T.MeshStandardMaterial({
     map,
-    bumpMap: map,
-    bumpScale: 0.11,
     roughness: 0.94,
   });
+  stone.userData.strata = true;
   const shape = new T.IcosahedronGeometry(1, 4);
   const attr = shape.getAttribute("position");
   for (let i = 0; i < attr.count; i++) {
@@ -52,8 +45,16 @@ function landscape(scene: T.Group, pack: Pack, row: Row) {
     attr.setXYZ(i, v.x, v.y, v.z);
   }
   shape.computeVertexNormals();
+  const normal = shape.attributes.normal;
+  const radial = new T.Vector3(),
+    face = new T.Vector3();
+  for (let i = 0; i < attr.count; i++) {
+    radial.fromBufferAttribute(attr, i).normalize();
+    face.fromBufferAttribute(normal, i).lerp(radial, 0.52).normalize();
+    normal.setXYZ(i, face.x, face.y, face.z);
+  }
   const rocks = batch(scene, shape, stone);
-  const rubble = batch(scene, new T.IcosahedronGeometry(1, 1), stone);
+  const rubble = batch(scene, outcrop(), stone);
   const ground = (x: number, z: number) =>
     -0.54 +
     0.26 * Math.cos(0.82 * x + z * 0.37) +
@@ -226,7 +227,7 @@ function ocean(scene: T.Scene) {
   const sky = new T.Mesh(
     new T.PlaneGeometry(2, 2),
     new T.ShaderMaterial({
-      depthTest: false,
+      depthTest: true,
       depthWrite: false,
       uniforms: { clock, light, night },
       vertexShader:
@@ -239,7 +240,7 @@ function ocean(scene: T.Scene) {
  }`,
     }),
   );
-  sky.renderOrder = -5;
+  sky.renderOrder = 9999;
   sky.frustumCulled = false;
   scene.add(sky);
   const random = randomStream(24),
@@ -360,9 +361,9 @@ export function canyon(
       !(obj.material instanceof T.MeshStandardMaterial)
     )
       return;
-    const { motion, sand, tail } = obj.material.userData;
+    const { motion, sand, tail, strata } = obj.material.userData;
     obj.material.customProgramCacheKey = () =>
-      motion ?? (sand ? "sand" : "water");
+      motion ?? (strata ? "strata" : sand ? "sand" : "water");
     obj.material.onBeforeCompile = (shader) => {
       if (motion)
         shader.vertexShader =
@@ -372,6 +373,26 @@ export function canyon(
             "#include <begin_vertex>",
             `#include <begin_vertex>\n${motion}`,
           );
+      if (strata) {
+        shader.fragmentShader = shader.fragmentShader
+          .replace(
+            "#include <map_fragment>",
+            `
+          vec3 point=cameraPosition-vViewPosition*mat3(viewMatrix);
+          vec2 uvStone=point.xz+point.y*vec2(.31,.77);
+          vec4 grain=texture2D(map,uvStone*.42);
+          vec4 detail=texture2D(map,uvStone*1.93+grain.r*.12);
+          float seam=smoothstep(.71,.97,sin(point.y*24.+grain.r*6.+detail.g));
+          diffuseColor.rgb*=max(.21,.32+grain.r*.9+.55*(detail.r-.5)-.16*seam);
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.11,.18,.16),smoothstep(.59,.87,grain.r)*.46);
+        `,
+          )
+          .replace(
+            "#include <normal_fragment_maps>",
+            `#include <normal_fragment_maps>
+          normal=normalize(normal+mat3(viewMatrix)*vec3(grain.r-detail.r,detail.b-.5,grain.g-detail.g)*.42);`,
+          );
+      }
       if (sand) {
         shader.vertexShader =
           "varying vec2 bed;\n" +
@@ -397,7 +418,8 @@ export function canyon(
         "#include <opaque_fragment>",
         `
         float peak=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b));
-        if(peak>.72) outgoingLight*=(1.-.28*exp(-3.57*(peak-.72)))/peak;
+        if(peak>.38) outgoingLight*=(.38+.48*(1.-exp(-2.08*(peak-.38))))/peak;
+        outgoingLight*=exp(-vec3(.072,.029,.012)*max(0.,length(vViewPosition)-1.4));
         #include <opaque_fragment>
       `,
       );

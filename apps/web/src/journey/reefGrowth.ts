@@ -4,22 +4,56 @@ const V = T.Vector3,
   C = T.Color;
 const { sin, cos } = Math;
 
-// A ruffled, cupped rim shared by the thin colour bands of each table coral.
+// A closed cross-section with a pale growing edge, shaded underside and
+// shallow basin. All rings share a rim profile so the lips cannot separate.
 export function shelf() {
-  const geo = new T.CylinderGeometry(1, 0.79, 1, 32, 1);
-  const p = geo.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const a = Math.atan2(p.getZ(i), p.getX(i));
-    const r =
-      1 + 0.09 * sin(5 * a) + 0.042 * sin(11 * a + 0.42) + 0.026 * cos(14 * a);
-    const d = Math.hypot(p.getX(i), p.getZ(i));
-    p.setXYZ(
-      i,
-      p.getX(i) * r,
-      p.getY(i) + d * (0.32 + 0.46 * sin(7 * a) + 0.19 * cos(18 * a)),
-      p.getZ(i) * r,
-    );
+  const geo = new T.BufferGeometry();
+  const positions: number[] = [],
+    colors: number[] = [],
+    indices: number[] = [];
+  const sides = 32;
+  const rings = [
+    [0.23, -0.49, 0.34],
+    [0.94, 0.04, 0.68],
+    [1, 0.23, 1.9],
+    [0.94, 0.39, 1.42],
+    [0.84, 0.22, 0.85],
+  ];
+  for (const [d, h, light] of rings) {
+    for (let i = 0; i < sides; i++) {
+      const a = (i * Math.PI * 2) / sides;
+      const r =
+        d *
+        (1 +
+          0.11 * sin(5 * a) +
+          0.057 * sin(11 * a + 0.42) +
+          0.026 * cos(14 * a));
+      const y =
+        h +
+        d *
+          d *
+          (0.42 + 0.54 * sin(7 * a) + 0.26 * cos(15 * a) + 0.47 * sin(3 * a));
+      positions.push(r * cos(a), y, r * sin(a));
+      const v = light * (0.95 + 0.13 * sin(13 * a) + 0.08 * cos(4 * a));
+      colors.push(v, v, v);
+    }
   }
+  const bottom = sides * rings.length,
+    top = bottom + 1;
+  positions.push(0, -0.52, 0, 0, 0.03, 0);
+  colors.push(0.23, 0.23, 0.23, 0.45, 0.45, 0.45);
+  for (let i = 0; i < sides; i++) {
+    const j = (i + 1) % sides;
+    indices.push(bottom, i, j, top, bottom - sides + j, bottom - sides + i);
+    for (let k = 1; k < rings.length; k++) {
+      const a = i + k * sides,
+        b = j + k * sides;
+      indices.push(a - sides, a, b, a - sides, b, b - sides);
+    }
+  }
+  geo.setAttribute("position", new T.Float32BufferAttribute(positions, 3));
+  geo.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
+  geo.setIndex(indices);
   geo.computeVertexNormals();
   return geo;
 }

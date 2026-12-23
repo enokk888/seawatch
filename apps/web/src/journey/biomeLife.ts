@@ -1,7 +1,7 @@
 import { swimRig, hideDetail } from "./swimRig";
 import type { Roam } from "../../../../packages/science/roam";
 import * as T from "three";
-import { batch, randomStream } from "./marine";
+import { randomStream } from "./marine";
 import type { Biome } from "../../../../packages/science/biomes";
 const V = T.Vector3;
 const tau = Math.PI * 2;
@@ -224,16 +224,37 @@ function manta(parent: T.Group, ticks: ((t: number) => void)[]) {
   const dorsal = coat.clone();
   dorsal.vertexColors = true;
   dorsal.color.set("#ffffff");
+  // The parametric wing runs toward +Z, so front faces point down.
+  dorsal.onBeforeCompile = (shader) => {
+    const uv = "varying vec2 fin;\n";
+    shader.vertexShader =
+      uv +
+      shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+      fin=uv;`,
+      );
+    shader.fragmentShader =
+      uv +
+      shader.fragmentShader.replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+      if(gl_FrontFacing){
+        float margin=min(fin.y,1.-fin.y)*(1.-abs(fin.x*2.-1.));
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.69,.82,.79),smoothstep(.007,.088,margin));
+      }`,
+      );
+  };
   const pattern: number[] = [];
   for (const [s, v] of points) {
     const f = Math.abs(s);
     const shoulder = Math.exp(
-      -(((v - 0.21 - f * 0.55) / 0.093) ** 2 + ((f - 0.28) / 0.24) ** 2),
+      -(((v - 0.08 - f * 0.62) / 0.093) ** 2 + ((f - 0.31) / 0.18) ** 2),
     );
     const rim = Math.max(0, 1 - (0.5 - Math.abs(v)) * 23) * 0.32;
     const c = new T.Color("#10273a").lerp(
       new T.Color("#b1dbdb"),
-      shoulder * 0.81 + rim,
+      shoulder * 0.67 + rim,
     );
     pattern.push(...c.toArray());
   }
@@ -247,9 +268,9 @@ function manta(parent: T.Group, ticks: ((t: number) => void)[]) {
         s * 2.35,
         0.17 * (1 - f) +
           0.096 * (1 - 4 * v * v) * (1 - f) +
-          0.89 *
+          0.79 *
             f ** 1.6 *
-            Math.sin(1.54 * t - f * 1.55 + v * 0.78 * (1 - f) + 2.89),
+            Math.sin(1.54 * t - f * 1.55 + v * 0.78 * (1 - f) + 4.97),
         v * (2.18 * (1 - f) ** 1.14 + 0.035) +
           0.18 -
           0.64 * f +
@@ -268,8 +289,27 @@ function manta(parent: T.Group, ticks: ((t: number) => void)[]) {
   tail.position.z = -1.78;
   parent.add(tail);
   for (const sign of [-1, 1]) {
-    oval(parent, coat, 0.39 * sign, 0.048, 1.14, 0.11, 0.094, 0.36).rotation.y =
-      -sign * 0.12;
+    const lobe = oval(
+      parent,
+      coat,
+      0.39 * sign,
+      0.048,
+      1.14,
+      0.13,
+      0.115,
+      0.395,
+    );
+    const pos = lobe.geometry.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const z = pos.getZ(i);
+      pos.setXYZ(
+        i,
+        pos.getX(i) * (1 - 0.42 * z) - sign * z * z * 0.67,
+        pos.getY(i) * (1 - 0.31 * z) + z * z * 0.78,
+        z,
+      );
+    }
+    lobe.geometry.computeVertexNormals();
     oval(parent, lit("#031421"), 0.437 * sign, 0.14, 0.93, 0.077, 0.067, 0.077);
     oval(
       parent,
@@ -281,16 +321,6 @@ function manta(parent: T.Group, ticks: ((t: number) => void)[]) {
       0.018,
       0.018,
     );
-    oval(
-      parent,
-      lit("#93cbd5"),
-      0.42 * sign,
-      0.205,
-      0.48,
-      0.068,
-      0.025,
-      0.31,
-    ).rotation.y = -0.7 * sign;
   }
   parent.rotation.y = -0.54;
   parent.rotation.x = 0.37;
@@ -302,7 +332,7 @@ export function jelly(
   haloMap: T.Texture,
   lamp: () => boolean,
 ) {
-  const tint = phase % 2 ? "#7edaff" : "#bd87ff";
+  const tint = !phase ? "#ffac74" : phase % 2 ? "#71deea" : "#829dec";
   const bell = new T.Group();
   parent.add(bell);
   const mat = new T.MeshBasicMaterial({
@@ -314,25 +344,29 @@ export function jelly(
     side: T.DoubleSide,
   });
   const dome = new T.Mesh(
-    new T.SphereGeometry(0.64, 32, 14, 0, tau, 0, 1.73),
+    new T.SphereGeometry(0.64, 64, 14, 0, tau, 0, 1.73),
     mat,
   );
   // Grazing light catches the scalloped outline of a transparent bell.
-  dome.material = mat.clone();
+  dome.material = mat;
   dome.material.onBeforeCompile = (shader) => {
     shader.vertexShader =
-      "varying float edgeGlow;\n" +
+      "varying vec2 bellUV; varying float edgeGlow;\n" +
       shader.vertexShader.replace(
         "#include <project_vertex>",
         `#include <project_vertex>
-   edgeGlow=pow(1.-abs(dot(normalize(normalMatrix*normal),normalize(mvPosition.xyz))),1.6);`,
+   bellUV=uv;edgeGlow=pow(max(0.,1.-abs(dot(normalize(normalMatrix*normal),normalize(mvPosition.xyz)))),1.6);`,
       );
     shader.fragmentShader =
-      "varying float edgeGlow;\n" +
+      "varying vec2 bellUV; varying float edgeGlow;\n" +
       shader.fragmentShader.replace(
         "#include <opaque_fragment>",
-        `diffuseColor.a=.08+edgeGlow*.68;
-   outgoingLight+=vec3(.16,.42,.55)*edgeGlow;
+        `float angle=bellUV.x*6.2831853;
+   float canal=cos(angle*14.+.32*sin(bellUV.y*9.));
+   float vein=smoothstep(.935,1.,canal)*(1.-smoothstep(.7,1.,bellUV.y));
+   float rim=1.-smoothstep(.0,.052,bellUV.y);
+   diffuseColor.a=opacity*(.28+edgeGlow*1.72+vein*.89+rim*2.35);
+   outgoingLight+=vec3(.2,.37,.45)*(edgeGlow+rim);
    #include <opaque_fragment>`,
       );
   };
@@ -350,7 +384,7 @@ export function jelly(
   halo.scale.setScalar(3.34);
   halo.position.y = 0.12;
   bell.add(halo);
-  const organ = lit("#eb9dff");
+  const organ = lit(tint);
   organ.emissive.set(tint);
   organ.emissiveIntensity = 0.9;
   for (let i = 0; i < 5; i++) {
@@ -400,61 +434,50 @@ export function jelly(
         p.needsUpdate = true;
       });
     }
-  const ring = batch(
-    bell,
-    new T.SphereGeometry(1, 5, 4),
-    new T.MeshBasicMaterial(),
-  );
-  for (let i = 0; i < 88; i++) {
-    const a = (i * tau) / 88;
-    ring.add(
-      new V(Math.cos(a) * 0.636, -0.094, Math.sin(a) * 0.636),
-      0.017,
-      0.021,
-      0.017,
-      new T.Color(i % 3 ? tint : "#eeffff"),
-    );
+  // One indexed line draw per animal. Roots contract with the bell,
+  // while the travelling wave reaches the trailing ends later.
+  const threads = new T.BufferGeometry();
+  const pairs: number[] = [];
+  const strands = phase < 6 ? 18 : 10;
+  const vertices = new T.BufferAttribute(new Float32Array(strands * 20 * 3), 3);
+  for (let i = 0; i < strands; i++) {
+    for (let j = 1; j < 20; j++) pairs.push(i * 20 + j - 1, i * 20 + j);
   }
-  ring.finish();
-  const rim = new T.Mesh(
-    new T.TorusGeometry(0.63, 0.011, 7, 48),
-    new T.MeshBasicMaterial({ color: tint }),
-  );
-  rim.rotation.x = Math.PI / 2;
-  rim.position.y = -0.1;
-  bell.add(rim);
-  for (let i = 0; i < 14; i++) {
-    const a = (i * tau) / 14;
-    const arc = new T.Mesh(new T.TorusGeometry(0.648, 0.007, 4, 22, 1.65), mat);
-    arc.rotation.y = a;
-    bell.add(arc);
-    const x = Math.sin(a) * 0.5,
-      z = Math.cos(a) * 0.5;
-    const points = Array.from(
-      { length: 20 },
-      (_, j) => new V(x, -0.1 - j * (0.06 + (i % 3) * 0.02), z),
-    );
-    const g = new T.BufferGeometry().setFromPoints(points);
-    const thread = new T.Line(
-      g,
+  threads.setAttribute("position", vertices);
+  threads.setIndex(pairs);
+  threads.boundingSphere = new T.Sphere(new V(0, -1, 0), 1.85);
+  parent.add(
+    new T.LineSegments(
+      threads,
       new T.LineBasicMaterial({
         color: tint,
         transparent: true,
-        opacity: 0.56,
+        opacity: 0.43,
+        depthWrite: false,
       }),
-    );
-    parent.add(thread);
-    ticks.push((t) => {
-      const p = g.getAttribute("position");
-      for (let j = 0; j < 20; j++)
-        p.setX(j, x + 0.013 * j * Math.sin(t * 1.6 - j * 0.35 + a));
-      p.needsUpdate = true;
-    });
-  }
+    ),
+  );
   ticks.push((t) => {
     const pulse = Math.sin(t * 2.25 + phase);
     bell.scale.set(1 + 0.12 * pulse, 0.84 - 0.13 * pulse, 1 + 0.12 * pulse);
-    mat.opacity = 0.23 + 0.08 * pulse;
+    mat.opacity = 0.31 + 0.062 * pulse;
+    for (let i = 0; i < strands; i++) {
+      const a = (i * tau) / strands;
+      for (let j = 0; j < 20; j++) {
+        const u = j / 19;
+        const radius =
+          0.625 *
+          (1 + 0.12 * Math.sin(t * 2.25 + phase - 4 * u)) *
+          (1 - 0.46 * u);
+        vertices.setXYZ(
+          i * 20 + j,
+          radius * Math.sin(a) + u * 0.28 * Math.sin(t * 1.34 - u * 6 + a),
+          -0.1 * bell.scale.y - u * (1.16 + (0.77 * (i % 5)) / 4),
+          radius * Math.cos(a) + u * 0.18 * Math.cos(a + u * 5 - t),
+        );
+      }
+    }
+    vertices.needsUpdate = true;
     halo.material.opacity = (lamp() ? 0.47 : 0.99) * (0.7 + 0.3 * pulse);
     organ.emissiveIntensity = 0.88 + 0.48 * pulse;
   });
@@ -522,15 +545,19 @@ export function creatures(
       }
     });
   }
-  function lead(t: number, pose?: Roam) {
+  function lead(t: number, pose?: Roam, aspect = 1) {
     if (!leader) return;
     leader.visible = !vent || !!pose;
     const body = leader.children[0];
     if (reef) body.rotation.order = "YXZ";
-    leader.scale.setScalar(pose ? (reef ? 0.72 : ice ? 0.78 : 1) : 1);
+    const portrait = T.MathUtils.smoothstep(aspect, 0.4, 0.74);
+    const fit = 0.72 + 0.28 * portrait;
+    leader.scale.setScalar(reef ? 0.81 * fit : ice ? 0.78 : vent ? 0.72 : 1);
     if (reef)
       body.rotation.set(
-        pose ? 0.06 : 0.61 + 0.08 * Math.sin(t * 1.2),
+        pose
+          ? 0.37 - 0.29 * T.MathUtils.smoothstep(pose.travel, 0, 3)
+          : 0.61 + 0.08 * Math.sin(t * 1.2),
         pose ? 0 : 0.39,
         0,
       );
@@ -544,8 +571,11 @@ export function creatures(
       Math.min(1, (pose.travel - 13) / 3),
     );
     leader.position.set(
-      pose.origin + 0.47 * Math.sin(phase) + 0.21 * Math.sin(t * 0.84),
-      2.05 + 0.19 * Math.sin(t * 0.92),
+      pose.origin +
+        (vent ? 1.02 + 0.49 * portrait : 0) * broadside +
+        0.47 * Math.sin(phase) +
+        0.21 * Math.sin(t * 0.84),
+      2.05 + (reef ? 0.18 : 0) * broadside + 0.19 * Math.sin(t * 0.92),
       pose.guideZ + 0.21 * Math.cos(t * 0.56),
     );
     leader.rotation.set(
@@ -553,10 +583,11 @@ export function creatures(
       haloMap
         ? t * 0.22
         : (reef
-            ? Math.PI + 0.38 * broadside
+            ? 0.039 -
+              (Math.PI + 0.039) * T.MathUtils.smoothstep(pose.travel, 0, 3)
             : -Math.PI / 2 + 1.24 * broadside) -
             0.22 * Math.cos(phase),
-      0.1 * Math.sin(t * 0.86),
+      (reef ? -0.084 * broadside : 0) + 0.1 * Math.sin(t * 0.86),
       "YXZ",
     );
   }
@@ -578,7 +609,14 @@ export function creatures(
     const v =
       (0.94 - 0.46 * y) * (0.98 - 0.4 * Math.exp(-((y * 9) ** 2))) +
       0.15 * Math.cos(x * 16);
-    scales.push(v, v, v);
+    const lateral = Math.exp(-((y * 4.4) ** 2));
+    const bar = 0.72 * Math.exp(-(((x + 0.32) * 10) ** 2));
+    const sheen = Math.max(0.08, v * (1 - bar));
+    scales.push(
+      sheen * (1 - 0.39 * lateral),
+      sheen,
+      sheen * (1 + 0.55 * lateral),
+    );
   }
   profile.computeVertexNormals();
   profile.setAttribute("color", new T.Float32BufferAttribute(scales, 3));
@@ -655,7 +693,7 @@ export function creatures(
       part.rotation.set(0, -swing, Math.PI / 2, "YXZ");
       part.scale.set(0.41, 0.78, 0.18);
       draw(tails, i);
-      part.scale.setScalar(0.061);
+      part.scale.setScalar(0.076);
       for (let n = 0; n < 2; n++) {
         part.position.set(-0.56, 0.092, n ? 0.216 : -0.216);
         draw(eyes, i * 2 + n);

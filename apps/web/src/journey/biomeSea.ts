@@ -1,3 +1,4 @@
+import { outcrop } from "./outcrop";
 import { lightDirection } from "./torch";
 import { retire, viewport } from "./rendering";
 import { cameraDistance } from "../../../../packages/science/habitatFilm";
@@ -23,8 +24,8 @@ import type { Biome } from "../../../../packages/science/biomes";
 const V = T.Vector3,
   C = T.Color;
 const palettes = {
-  lagoon: ["#005379", "#5bffeb", "#96edf1", "#cbad84"],
-  kelp: ["#103e39", "#c7e66c", "#ccdc76", "#6d603f"],
+  lagoon: ["#00638a", "#8effef", "#a9f6fc", "#cbad84"],
+  kelp: ["#0a4844", "#e7f497", "#ccdc76", "#6d603f"],
   arctic: ["#075780", "#c6feff", "#bcf2ff", "#3a7292"],
   vents: ["#001221", "#205972", "#4284a9", "#372e35"],
   abyss: ["#010821", "#163570", "#5565c4", "#444465"],
@@ -48,42 +49,50 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
     dark = vent || abyss;
   const [water, sky, light, sand] = palettes[id];
   const ticks: Step[] = [];
-  scene.fog = new T.FogExp2(water, dark ? 0.081 : 0.073);
+  scene.fog = new T.FogExp2(water, dark ? 0.117 : ice ? 0.096 : 0.101);
   const time = { value: 0 };
+  const swChart = { value: null as T.Texture | null };
   const backdrop = new T.Mesh(
     new T.PlaneGeometry(2, 2),
     new T.ShaderMaterial({
-      depthTest: false,
+      depthTest: true,
       depthWrite: false,
       uniforms: {
         time,
         shelter: { value: 0 },
         water: { value: new C(water) },
         sky: { value: new C(sky) },
-        strength: { value: dark ? 0.08 : 1 },
-        look: { value: new T.Vector2() },
+        strength: { value: dark ? 0 : 1 },
+        viewRay: { value: new T.Matrix4() },
       },
-      vertexShader:
-        "varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,1.,1.);}",
-      fragmentShader: `varying vec2 v;uniform vec3 water,sky;uniform float time,strength;uniform vec2 look;uniform sampler2D swChart;
+      vertexShader: `uniform mat4 viewRay; varying vec3 ray;
  void main(){
- vec2 uv=v+look;float h=clamp(uv.y,0.,1.);float x=uv.x+.32*uv.y;
- float w=x*16.+.2*sin(uv.y*4.+time*.24);
- float r=pow(.5+.5*sin(w+sin(2.4*w-time*.21)+sin(4.2*w+time*.18)),4.);
- float glow=exp(-3.3*length(vec2(uv.x-.6,(uv.y-1.11)*1.3)));
- vec3 col=water*(.38+.58*h)+sky*(.11*h*h+glow*1.52+strength*r*.079*h);
- float top=smoothstep(.57,1.04,h);
- vec2 rip=vec2(uv.x*1.65,.18/max(.1,1.17-uv.y));
- vec4 surf=texture2D(swChart,rip+time*vec2(.01,-.018));
- float foam=texture2D(swChart,rip*1.35+surf.rg*.18+time*.012).a;
- col+=strength*top*sky*(.26*surf.r+foam*.46+.23*surf.a);
- gl_FragColor=vec4(col,1.);
- #include <colorspace_fragment>
+   vec4 clip=vec4(position.xy,1.,1.);
+   ray=(viewRay*clip).xyz;
+   gl_Position=clip;
+ }`,
+      fragmentShader: `varying vec3 ray;uniform vec3 water,sky;uniform float time,strength,shelter;uniform sampler2D swChart;
+ void main(){
+   vec3 d=normalize(ray);
+   float h=smoothstep(-.4,.84,d.y);
+   vec3 col=water*(.47+.79*h)+sky*(.012+.16*h*h);
+   float day=strength*(1.-shelter);
+   if(day>0.){
+     vec2 surface=d.xz*(.108/max(.085,d.y));
+     vec4 wave=texture2D(swChart,surface+time*vec2(.014,-.011));
+     vec4 chop=texture2D(swChart,surface*2.35+wave.rg*.19-time*.012);
+     float sun=pow(max(0.,dot(d,normalize(vec3(-.41,.63,-1.)))),14.);
+     float reflection=smoothstep(.12,.67,d.y+.13*(wave.r-.5));
+     float crest=smoothstep(.45,.87,wave.r*.65+chop.r*.35+chop.a*.16);
+     col+=day*(sky*(.12*h+.22*sun)+reflection*(sky*(.1+.44*wave.r)+vec3(.86,1.,.98)*crest*(.21+1.52*sun)));
+   }
+   gl_FragColor=vec4(col,1.);
+   #include <colorspace_fragment>
  }`,
     }),
   );
   backdrop.frustumCulled = false;
-  backdrop.renderOrder = -9999;
+  backdrop.renderOrder = 9999;
   scene.add(backdrop);
   // Scattered light between the observer and the geometry fades before the bottom.
   if (!dark) {
@@ -96,16 +105,18 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
         blending: T.AdditiveBlending,
         uniforms: backdrop.material.uniforms,
         vertexShader: backdrop.material.vertexShader,
-        fragmentShader: `varying vec2 v;uniform vec3 sky;uniform float time,shelter;uniform vec2 look;uniform sampler2D swChart;
+        fragmentShader: `varying vec3 ray;uniform vec3 sky;uniform float time,shelter;uniform sampler2D swChart;
     void main(){
-      vec2 uv=v+look*.33;
-      float path=(uv.x-.67)/(1.49-uv.y);
-      float x=path*18.+.3*sin(time*.36+path*9.);
-      float stripe=sin(x)+sin(2.33*x+.28*time)+.63*sin(6.7*x-.42*time)+.5*sin(12.32*x+.62*time);
-      vec4 rays=texture2D(swChart,vec2(path*.77+time*.008,uv.y*.041-time*.009));
-      float shaft=(smoothstep(.15,2.6,stripe)*.57+smoothstep(.41,.73,rays.r)*.63+.27*rays.a)*(.21+.79*pow(v.y,2.));
-      float bloom=exp(-length(vec2((v.x-.68)*1.45,v.y-1.11))*5.);
-      gl_FragColor=vec4(mix(sky,vec3(1.),.55),(1.-shelter)*(.39*bloom+shaft*.23)*smoothstep(.04,.63,v.y));
+      vec3 d=normalize(ray);
+      vec3 sun=normalize(vec3(-.41,.63,-1.));
+      vec3 plane=d-sun*dot(d,sun);
+      vec2 uv=vec2(dot(plane,normalize(vec3(1.,0.,-.41))),plane.y);
+      float path=uv.x*inversesqrt(dot(uv,uv)+.014);
+      vec4 shaft=texture2D(swChart,vec2(path*.62+time*.008,uv.y*.067-time*.009));
+      float bloom=pow(max(0.,dot(d,sun)),8.);
+      float stripe=smoothstep(.38,.86,shaft.r+.2*shaft.a);
+      float scatter=(.068+.27*bloom)*(.21+stripe)*smoothstep(-.47,.36,d.y);
+      gl_FragColor=vec4(mix(sky,vec3(1.),.53),(1.-shelter)*scatter);
     }`,
       }),
     );
@@ -137,28 +148,34 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
   ground.rotateX(-Math.PI / 2);
   const elev = (x: number, z: number) =>
     -0.26 +
-    0.19 * Math.sin(x * 1.68 + z * 0.48) +
+    0.13 * Math.sin(x * 1.68 + z * 0.48) +
     0.18 * Math.cos(z * 1.48 - x * 0.44) +
     0.058 * Math.sin(x * 5 + z * 4) +
-    0.065 * Math.cos(z * 8);
+    0.023 * Math.cos(z * 8);
   const pos = ground.getAttribute("position"),
     colors = [];
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i) + 10,
       z = pos.getZ(i) - 6;
     pos.setXYZ(i, x, elev(x, z), z);
-    colors.push(...new C(sand).multiplyScalar(0.52 + rand() * 0.45).toArray());
+    colors.push(...new C(sand).multiplyScalar(0.66 + rand() * 0.31).toArray());
   }
   ground.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
   ground.computeVertexNormals();
   const bed = new T.MeshStandardMaterial({ vertexColors: true });
   scene.add(new T.Mesh(ground, bed));
-  const rock = batch(
-    scene,
-    new T.IcosahedronGeometry(1, 1),
-    new T.MeshStandardMaterial(),
-  );
-  const discs = batch(scene, shelf(), new T.MeshStandardMaterial());
+  const mineral = new T.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.93,
+  });
+  mineral.userData.textureStrength = 1.84;
+  const rock = batch(scene, outcrop(), mineral);
+  const coralMat = new T.MeshStandardMaterial({
+    roughness: 0.83,
+    vertexColors: true,
+  });
+  coralMat.userData.textureStrength = 1.44;
+  const discs = batch(scene, shelf(), coralMat);
   const shaft = batch(
     scene,
     new T.CylinderGeometry(0.76, 1, 1, 8),
@@ -166,7 +183,7 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
   );
   const bulb = batch(
     scene,
-    new T.IcosahedronGeometry(1, 1),
+    new T.IcosahedronGeometry(1, 0),
     new T.MeshStandardMaterial(),
   );
   function stick(a: T.Vector3, b: T.Vector3, r: number, c: T.Color) {
@@ -212,12 +229,12 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
   if (reef || kelp) growth(scene, elev, kelp, time);
   if (reef) {
     const palette = [
-      "#fb635d",
-      "#ed949b",
-      "#f3ab43",
-      "#dd829d",
-      "#1aa798",
-      "#f05b91",
+      "#f5732e",
+      "#dc814c",
+      "#f3b54a",
+      "#ed7776",
+      "#86a46b",
+      "#b96472",
     ];
     for (let i = 0; i < 145; i++) {
       const x = rand() * 35 - 7,
@@ -238,20 +255,17 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
             h,
             z + Math.sin(j * 2.7) * s * 0.4,
           );
-          discs.add(p, r, 0.095, r, c);
           discs.add(
-            p.clone().add(new V(0, 0.045, 0)),
-            r * 1.01,
-            0.026,
-            r * 1.01,
-            c.clone().lerp(new C("#fff4d6"), 0.55),
-          );
-          discs.add(
-            p.clone().add(new V(0, 0.064, 0)),
-            r * 0.92,
-            0.038,
-            r * 0.92,
-            c.clone().multiplyScalar(1.35),
+            p,
+            r,
+            0.14 * s,
+            r * 0.91,
+            c,
+            new V(
+              0.13 * Math.sin(j * 2.7),
+              1,
+              0.12 * Math.cos(j * 2.7),
+            ).normalize(),
           );
         }
       } else {
@@ -385,18 +399,19 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
   }
   if (ice) {
     const iceMat = new T.MeshStandardMaterial({
-      flatShading: true,
-      roughness: 0.27,
+      vertexColors: true,
+      roughness: 0.37,
       emissive: "#17516b",
     });
-    const blocks = batch(scene, new T.IcosahedronGeometry(1, 1), iceMat);
+    iceMat.userData.textureStrength = 1.25;
+    const blocks = batch(scene, outcrop(true), iceMat);
     for (let i = 0; i < 470; i++) {
       const x = rand() * 52 - 16,
         z = rand() * 27 - 20;
       if (Math.abs(x - 10 + Math.sin(z) * 1.8) < 1.3) continue;
       const s = 1 + rand() * 2.2;
       blocks.add(
-        new V(x, 7 + rand() * 0.69, z),
+        new V(x, 6.85 + rand() * 0.69, z),
         s,
         0.67 + rand() * 1.61,
         s,
@@ -405,7 +420,7 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
       if (i % 4 === 0)
         blocks.add(new V(x, 5.7, z), 0.4, 1.47, 0.74, new C("#7acdee"));
     }
-    blocks.finish();
+    blocks.patches();
   }
   if (vent) {
     const smokeGeometry = new T.BufferGeometry(),
@@ -420,11 +435,11 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
           x = m + (x < m ? -1 : 1) * (2.7 + Math.abs(x - m) * 0.55);
       rocks.push({ x, z, r: 0.78, top: h * 1.1 });
       for (let j = 0; j < 10; j++) {
-        const r = (0.42 + rand() * 0.13) * (1 - j * 0.061);
+        const r = (0.43 + rand() * 0.12) * (1 - j * 0.064);
         rock.add(
-          new V(x + Math.sin(j) * 0.08, (j * h) / 10, z),
+          new V(x + Math.sin(j * 0.68) * 0.05, (j * h) / 10, z),
           r * 1.32,
-          h * 0.18,
+          h * 0.26,
           r,
           stone.clone().multiplyScalar(rand() + 0.6),
         );
@@ -441,13 +456,19 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
     );
     smokeGeometry.setAttribute("seed", new T.Float32BufferAttribute(data, 3));
     const smokeMat = new T.ShaderMaterial({
-      uniforms: { time },
+      uniforms: { time, swChart },
       transparent: true,
       depthWrite: false,
       vertexShader: `uniform float time;attribute vec3 seed;varying float a;void main(){
  float u=fract(seed.x+time*(.17+.059*seed.z));float angle=seed.y+u*5.+sin(time*.61+position.x+u*5.);vec3 p=position+vec3(cos(angle)*(.13+u*.97)*seed.z+u*u*1.2,u*5.,sin(angle)*(.08+u*.9)*seed.z);
- vec4 v=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*v;gl_PointSize=min(130.,(180.+u*640.)/max(1.,-v.z));a=(1.-u)*.58*(1.-smoothstep(6.,28.,-v.z));}`,
-      fragmentShader: `varying float a;void main(){gl_FragColor=vec4(.028,.035,.057,a*(1.-smoothstep(.0,.5,length(gl_PointCoord-.5))));}`,
+ vec4 v=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*v;gl_PointSize=min(108.,(175.+u*540.)/max(1.,-v.z));a=(1.-u)*.58*(1.-smoothstep(6.,28.,-v.z));}`,
+      fragmentShader: `uniform sampler2D swChart;uniform float time;varying float a;
+ void main(){
+   vec2 p=gl_PointCoord-.5;
+   vec2 curl=texture2D(swChart,.29*p+vec2(.02,.07)*time).rg;
+   float density=1.-smoothstep(.04,.5,length(p+.17*(curl-.5)));
+   gl_FragColor=vec4(vec3(.015,.021,.033)+.073*curl.x,a*density*(.67+curl.y));
+ }`,
     });
     scene.add(new T.Points(smokeGeometry, smokeMat));
     const frills = batch(
@@ -521,16 +542,16 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
       );
     }
     for (const x of [0, 10, 20]) {
-      const glow = new T.PointLight("#ff5a23", 10, 5);
+      const glow = new T.PointLight("#ffa263", 10, 5);
       glow.position.set(x - 0.56, 1.32, 0.42);
       scene.add(glow);
       ticks.push((t) => {
         glow.intensity =
-          10.4 + 1.6 * Math.sin(1.86 * t + x) + 0.8 * Math.sin(4.3 * t);
+          15.4 + 1.6 * Math.sin(1.86 * t + x) + 0.8 * Math.sin(4.3 * t);
       });
     }
   }
-  rock.finish().material.userData.textureStrength = 1.84;
+  rock.patches();
   if (reef || vent) {
     discs.patches();
     shaft.patches();
@@ -562,7 +583,8 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
   for (let i = 0; i < 3200; i++)
     snow.push(rand() * 43 - 11, rand() * 12 - 1, rand() * 22 - 16);
   dots.setAttribute("position", new T.Float32BufferAttribute(snow, 3));
-  const dust = plankton(dots, dark);
+  const lens = optics(rocks, bed);
+  const dust = plankton(dots, dark, lens.axis);
   scene.add(dust.particles);
   ticks.push((t) => dust.step(t, scene.userData.lit));
   if (abyss) {
@@ -589,8 +611,9 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
       visible.value = scene.userData.lit ? 0.07 : 1;
     });
   }
-  const lens = optics(rocks, bed);
-  backdrop.material.uniforms.swChart = { value: lens.chart };
+
+  swChart.value = lens.chart;
+  backdrop.material.uniforms.swChart = swChart;
   const prepared = new WeakSet<T.Scene>();
   function develop(water: T.Scene, t: number, light: number) {
     if (!prepared.has(water)) {
@@ -696,7 +719,7 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
     const high = middle * (kelp ? 2.45 : ice ? 1.27 : 0);
     time.value = t;
     for (const fn of ticks) fn(t);
-    const subject = lead(t, pose);
+    const subject = lead(t, pose, w / h);
     const arc = film * 0.24 * Math.sin(t * 0.21);
     const d = cameraDistance(w / h, reef, zoom, film, t);
     camera.position.set(
@@ -788,10 +811,9 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
     sun.intensity *= 1 - 0.96 * dusk;
     hemi.intensity *= 1 - 0.68 * dusk;
     backdrop.material.uniforms.shelter.value = Math.max(shade, deep, dusk);
-    backdrop.material.uniforms.look.value.set(
-      pose ? 0.18 * Math.sin(pose.yaw) : yaw * 0.18,
-      (pose ? pose.pitch : tilt) * 0.18,
-    );
+    uniforms.viewRay.value
+      .makeRotationFromQuaternion(camera.quaternion)
+      .multiply(camera.projectionMatrixInverse);
 
     caves(t, on, pose);
     develop(
