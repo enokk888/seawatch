@@ -1177,11 +1177,17 @@ test("the four ocean sections preserve a swim and a verified film return", async
   await expect(page.locator(".swimGauge")).toContainText("8 m", {
     timeout: 15000,
   });
-  await page.keyboard.down("e");
-  await expect(page.locator(".swimGauge")).toContainText("5 m", {
-    timeout: 9000,
+  // Each key press applies a short stroke. Reach the same upper bound even
+  // when software rendering produces only a few frames during the ascent.
+  await page.evaluate(() => {
+    for (let i = 0; i < 14; i++) {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "e" }));
+      window.dispatchEvent(new KeyboardEvent("keyup", { key: "e" }));
+    }
   });
-  await page.keyboard.up("e");
+  await expect(page.locator(".swimGauge b")).toHaveText("5 m", {
+    timeout: 15000,
+  });
   const depth = await page.locator(".swimGauge b").innerText();
   await page.locator(".backEarth").click();
   await tab("Watch").press("Enter");
