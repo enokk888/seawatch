@@ -1,7 +1,7 @@
 import { currentField, kelpPatch, type Plant, waterClock } from "./waterMotion";
 import { outcrop } from "./outcrop";
 import { lightDirection } from "./torch";
-import { retire, viewport } from "./rendering";
+import { retire, viewport, softwareRasterizer } from "./rendering";
 import { cameraDistance } from "../../../../packages/science/habitatFilm";
 import { growth, shelf } from "./reefGrowth";
 import { optics, plankton } from "./optics";
@@ -38,6 +38,11 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
     antialias: true,
     alpha: false,
   });
+  const gl = renderer.getContext();
+  const info = gl.getExtension("WEBGL_debug_renderer_info");
+  const software = softwareRasterizer(
+    info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : "",
+  );
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(54, 1, 0.08, 65);
   const rand = randomStream(138 + site.mix);
@@ -534,7 +539,7 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
   guides.userData = scene.userData;
   scene.add(guides);
   const lead = creatures(guides, site, ticks);
-  if (!dark) {
+  if (!dark && !software) {
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = T.PCFSoftShadowMap;
     sun.castShadow = true;
@@ -631,7 +636,7 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
     blue = new C("#03132c"),
     haze = new C("#17528a"),
     black = new C("#01041a");
-  const { size, fullSize } = viewport(renderer);
+  const { size, fullSize } = viewport(renderer, software);
   function render(
     t: number,
     station: number,
@@ -813,7 +818,7 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
 
     // Past the lit shallows the shadow camera sees no relevant casters.
     // Fade out before stopping depth draws and refresh on the return swim.
-    if (!dark) {
+    if (sun.castShadow) {
       const strength = (1 - ramp(distance, 12, 22)) * (1 - dusk) * (1 - shade);
       sun.shadow.intensity = 0.84 * strength;
       sun.shadow.needsUpdate = !sun.shadow.map || strength > 0.001;

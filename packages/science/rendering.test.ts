@@ -1,7 +1,11 @@
 import * as T from "three";
 import { batch } from "../../apps/web/src/journey/marine";
 import { expect, it, vi } from "vitest";
-import { DrawingBudget, viewport } from "../../apps/web/src/journey/rendering";
+import {
+  DrawingBudget,
+  viewport,
+  softwareRasterizer,
+} from "../../apps/web/src/journey/rendering";
 
 it("discounts loading and idle gaps and restores detail gradually after sustained recovery", () => {
   const budget = new DrawingBudget();
@@ -75,4 +79,25 @@ it("keeps every instance and colour paired when a formation crosses patch bounda
     }
   }
   expect(output.sort()).toEqual([0, 1, 2, 3, 4]);
+});
+
+it("starts software WebGL at the existing minimum scale but keeps full-resolution photos", () => {
+  expect(
+    softwareRasterizer("ANGLE (Google, Vulkan 1.3.0 SwiftShader Device)"),
+  ).toBe(true);
+  expect(softwareRasterizer("Mesa llvmpipe")).toBe(true);
+  expect(softwareRasterizer("ANGLE Metal Renderer: Apple M1")).toBe(false);
+  expect(softwareRasterizer("")).toBe(false);
+  const setDrawingBufferSize = vi.fn();
+  const { size, fullSize } = viewport({ setDrawingBufferSize }, true);
+  size(1600, 900, 1, 0);
+  expect(setDrawingBufferSize).toHaveBeenLastCalledWith(
+    1600,
+    900,
+    Math.sqrt(540000 / (1600 * 900)),
+  );
+  expect(fullSize()).toBe(true);
+  expect(setDrawingBufferSize).toHaveBeenLastCalledWith(1600, 900, 1);
+  size(320, 640, 1, 10);
+  expect(setDrawingBufferSize).toHaveBeenLastCalledWith(320, 640, 1);
 });

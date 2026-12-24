@@ -10,6 +10,14 @@ export function retire(
     gl.getExtension("WEBGL_lose_context")?.loseContext();
 }
 
+// Do not retain or transmit device identifiers. Unknown drivers keep
+// the normal adaptive path, including browsers that mask renderer info.
+export function softwareRasterizer(driver: string) {
+  return /swiftshader|llvmpipe|softpipe|software rasterizer|microsoft basic render driver/i.test(
+    driver,
+  );
+}
+
 // Render at the display limit first. Require sustained slow intervals to
 // downsample, then a longer, stable recovery to avoid resize oscillation.
 export class DrawingBudget {
@@ -45,6 +53,7 @@ export class DrawingBudget {
 
 export function viewport(
   renderer: Pick<WebGLRenderer, "setDrawingBufferSize">,
+  software = false,
 ) {
   const budget = new DrawingBudget();
   let width = 0,
@@ -59,7 +68,7 @@ export function viewport(
   }
   function size(w: number, h: number, limit: number, now = performance.now()) {
     ceiling = limit;
-    const scale = budget.sample(now);
+    const scale = software ? 0.55 : budget.sample(now);
     // Small buffers gain little from further reductions.
     const next = Math.min(
       limit,
