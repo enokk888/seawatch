@@ -123,3 +123,21 @@ it("slows for an overhead look, levels off at the wreck and hands back control",
   expect(Math.abs(p.pitch)).toBeLessThan(0.04);
   expect(p.speed).toBe(0);
 });
+
+it("keeps the guide clear of the camera as the current leaves each grotto", () => {
+  for (let i = 0; i < 3; i++) {
+    const r = new Roam("lagoon", i);
+    r.follow();
+    r.step(14, []);
+    r.ride();
+    let closest = Infinity;
+    while (-r.z < 28 && r.riding) {
+      r.step(1 / 60, []);
+      closest = Math.min(closest, Math.hypot(r.guideX - r.x, r.guideZ - r.z));
+    }
+    expect(closest).toBeGreaterThan(3.7);
+    expect(r.departure).toBe(1);
+    r.reset();
+    expect(r.guideX).toBe(r.origin);
+  }
+});

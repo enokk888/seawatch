@@ -88,8 +88,16 @@ export class Roam {
     else this.reset();
     this.following = true;
   }
+  get departure() {
+    return ramp(this.travel, 19, 26);
+  }
+  get outward() {
+    return this.station === 0 ? -1 : 1;
+  }
   get guideX() {
-    return this.origin + 1.23 * this.abreast;
+    return (
+      this.origin + 1.23 * this.abreast + this.outward * 6 * this.departure
+    );
   }
   get zone() {
     return reach(-this.z);
@@ -180,6 +188,12 @@ export class Roam {
     this.following = false;
     this.held.add(k);
   }
+  private leadOut() {
+    // Stay ahead through the narrow tunnel. Past the mouth the guide
+    // turns away from the central current and clears the swimmer's path.
+    if (Math.abs(this.x - this.origin) < 2.4 || this.travel >= 16)
+      this.travel = Math.max(this.travel, Math.min(26, 5.25 - this.z));
+  }
   private clear(x: number, y: number, z: number, rocks: Obstacle[]) {
     if (y < 0.72 - cleft(x, -z) || blocked(x, y, -z)) return false;
     if (z < -4.95 && z > -16.05) {
@@ -267,6 +281,7 @@ export class Roam {
           continue;
         }
         this.z = -next;
+        this.leadOut();
         if (next >= stop) this.stop();
         continue;
       }
@@ -348,9 +363,7 @@ export class Roam {
       if (this.clear(x, this.y, this.z, rocks)) this.x = x;
       if (this.clear(this.x, y, this.z, rocks)) this.y = y;
       if (this.clear(this.x, this.y, z, rocks)) this.z = z;
-      // Keep the guide ahead of a swimmer who elects to follow by hand.
-      if (Math.abs(this.x - this.origin) < 2.4)
-        this.travel = Math.max(this.travel, Math.min(19, 5.25 - this.z));
+      this.leadOut();
     }
   }
 }

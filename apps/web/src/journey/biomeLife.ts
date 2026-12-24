@@ -466,12 +466,23 @@ export function creatures(
     const body = leader.children[0];
     if (reef) body.rotation.order = "YXZ";
     const portrait = T.MathUtils.smoothstep(aspect, 0.4, 0.74);
+    const exitTurn = pose ? pose.outward * pose.departure : 0;
+    const rise = pose ? 1.8 * pose.departure : 0;
     if (reef && pose) {
       const pass = mantaPass(t, pose.travel, aspect);
       body.rotation.set(0, 0, 0);
       leader.scale.setScalar(pass.scale);
-      leader.position.set(pose.guideX + pass.x, pass.y, pose.guideZ + pass.z);
-      leader.rotation.set(pass.pitch, pass.yaw, pass.roll, "YXZ");
+      leader.position.set(
+        pose.guideX + pass.x,
+        pass.y + rise,
+        pose.guideZ + pass.z,
+      );
+      leader.rotation.set(
+        pass.pitch,
+        pass.yaw - 1.23 * exitTurn,
+        pass.roll - 0.26 * Math.sin(Math.PI * exitTurn),
+        "YXZ",
+      );
       return;
     }
     leader.scale.setScalar(ice ? 0.78 : vent ? 0.72 : 1);
@@ -491,14 +502,14 @@ export function creatures(
       const cruise = phase + 0.51 * t;
       leader.position.set(
         pose.guideX - (1 - u) * r * Math.sin(a) + u * 0.48 * Math.sin(cruise),
-        2.12 + 0.21 * Math.sin(t * 0.83) + 0.19 * bank,
+        2.12 + 0.21 * Math.sin(t * 0.83) + 0.19 * bank + rise,
         pose.guideZ +
           (1 - u) * r * (Math.cos(a) - 0.86) +
           0.12 * Math.sin(cruise),
       );
       leader.rotation.set(
         (0.18 + 0.2 * bank) * Math.sin(t * 0.94),
-        -(1 - u) * a - u * (exit + 0.21 * Math.cos(cruise)),
+        -(1 - u) * a - u * (exit + 0.21 * Math.cos(cruise)) - 1.23 * exitTurn,
         -0.135 * Math.cos(t * 0.83),
         "YXZ",
       );
@@ -514,7 +525,7 @@ export function creatures(
         (vent ? 1.02 + 0.49 * portrait : 0) * broadside +
         0.47 * Math.sin(phase) +
         0.21 * Math.sin(t * 0.84),
-      2.05 + 0.19 * Math.sin(t * 0.92) + 0.064 * Math.cos(t * 1.68),
+      2.05 + 0.19 * Math.sin(t * 0.92) + 0.064 * Math.cos(t * 1.68) + rise,
       pose.guideZ + 0.21 * Math.cos(t * 0.56),
     );
     leader.rotation.set(
