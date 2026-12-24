@@ -1,3 +1,5 @@
+import { orbitExit } from "./orbitExit";
+import { manta, mantaCourse } from "./manta";
 import { swimRig, hideDetail } from "./swimRig";
 import type { Roam } from "../../../../packages/science/roam";
 import * as T from "three";
@@ -23,6 +25,48 @@ function oval(
   parent.add(mesh);
   return mesh;
 }
+// A swept foil with a rounded leading edge and a thin trailing edge.
+// The local Z axis runs from shoulder to tip on each side.
+function flipper(
+  side: number,
+  whale: boolean,
+  rear: boolean,
+  coat: T.Material,
+) {
+  const blade = new T.SphereGeometry(1, 24, 16);
+  const p = blade.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const u = (p.getY(i) + 1) / 2;
+    const chord = p.getX(i);
+    const reach = rear ? (whale ? 0.87 : 0.36) : whale ? 0.51 : 0.85;
+    const sweep = rear
+      ? whale
+        ? 0.42 * u * u
+        : 0.5 * u
+      : 0.52 * u + 0.065 * Math.sin(Math.PI * u);
+    const width = rear ? (whale ? 0.24 : 0.145) : whale ? 0.21 : 0.246;
+    const taper = whale ? 1.21 - 0.56 * u : 1.04 - 0.23 * u;
+    const y = rear ? 0.039 * u * u : -0.24 * u;
+    p.setXYZ(
+      i,
+      sweep + width * chord * taper,
+      y + p.getZ(i) * 0.068 * (1 - 0.46 * chord),
+      side * (reach * u - (rear ? 0.048 : 0.09)),
+    );
+  }
+  // Map the sphere pole to the tip. One of the mirrored blades reverses winding.
+  if (side > 0) {
+    const index = blade.index;
+    if (index)
+      for (let i = 0; i < index.count; i += 3) {
+        const first = index.getX(i);
+        index.setX(i, index.getX(i + 1));
+        index.setX(i + 1, first);
+      }
+  }
+  blade.computeVertexNormals();
+  return new T.Mesh(blade, coat);
+}
 // Elliptical sections run from the animal's nose to its tail.
 function mammal(
   parent: T.Group,
@@ -35,12 +79,12 @@ function mammal(
     ink = lit("#081728");
   const sections = whale
     ? [
-        [0, 0.03, 0.03],
+        [0, 0.001, 0.03],
         [0.1, 0.12, 0.04],
-        [0.21, 0.15, 0.04],
-        [0.29, 0.29, 0.12],
+        [0.185, 0.164, 0.056],
+        [0.295, 0.326, 0.101],
         [0.48, 0.39, 0.13],
-        [0.72, 0.4, 0.06],
+        [0.72, 0.402, 0.057],
         [1.14, 0.42, 0],
         [1.56, 0.36, -0.05],
         [2.12, 0.24, -0.1],
@@ -70,12 +114,17 @@ function mammal(
     for (let i = 0; i < 32; i++) {
       const a = (i / 32) * tau,
         side = Math.sin(a);
-      pts.push(x, y + side * r, Math.cos(a) * r * 0.9);
+      const ridge = whale
+        ? 0.058 *
+          Math.exp(-(((x - 1.72) / 0.51) ** 2)) *
+          Math.max(0, side) ** 42
+        : 0;
+      pts.push(x, y + side * r + ridge, Math.cos(a) * r * 0.9);
       const k = j * 32 + i,
         n = j * 32 + ((i + 1) % 32);
       if (j) idx.push(k - 32, k, n, n, n - 32, k - 32);
       const shade = whale
-        ? 0.83 + 0.14 * side
+        ? 0.86 - 0.16 * side
         : 1.04 - 0.4 * side + 0.06 * Math.cos(a * 4 + x * 6);
       pigment.push(shade, shade, shade);
     }
@@ -93,12 +142,12 @@ function mammal(
     nose: 0,
     length: end,
     midline: sections[sections.length - 1][2],
-    amplitude: whale ? 0.54 : 0.38,
+    amplitude: whale ? 0.49 : 0.14,
   });
   body.add(rig.mesh);
   const tail = new T.Group();
   rig.tail.add(tail);
-  tail.position.x = end * 0.06;
+  tail.position.x = end * 0.035;
   const fins: T.Group[] = [];
   for (const sign of [-1, 1]) {
     oval(
@@ -122,51 +171,15 @@ function mammal(
       0.011,
     );
     const shoulder = new T.Group();
-    shoulder.position.set(0.9, -0.15, sign * 0.24);
+    shoulder.position.set(
+      whale ? 0.87 : 1.02,
+      whale ? -0.145 : -0.18,
+      sign * (whale ? 0.25 : 0.164),
+    );
     body.add(shoulder);
     fins.push(shoulder);
-    const fin = oval(
-      shoulder,
-      coat,
-      1.19,
-      -0.29,
-      sign * 0.46,
-      whale ? 0.45 : 0.61,
-      0.062,
-      0.157,
-    );
-    fin.position.sub(shoulder.position);
-    fin.rotation.y = -sign * 0.51;
-    fin.rotation.z = -0.42;
-    if (whale) {
-      const blade = new T.Shape();
-      blade.moveTo(0.01, 0);
-      blade.bezierCurveTo(-0.22, 0.31, 0.06, 0.65, 0.32, 0.88);
-      blade.bezierCurveTo(0.29, 0.48, 0.39, 0.33, 0.23, 0);
-      const fluke = new T.Mesh(
-        new T.ExtrudeGeometry(blade, {
-          depth: 0.027,
-          bevelSegments: 2,
-          bevelSize: 0.023,
-          bevelThickness: 0.016,
-        }),
-        coat,
-      );
-      fluke.rotation.x = (sign * Math.PI) / 2;
-      tail.add(fluke);
-      continue;
-    }
-    const fluke = oval(
-      tail,
-      coat,
-      0.125,
-      0,
-      sign * (whale ? 0.28 : 0.12),
-      0.15,
-      0.049,
-      whale ? 0.39 : 0.245,
-    );
-    fluke.rotation.y = sign * (whale ? 0.48 : 1.04);
+    shoulder.add(flipper(sign, whale, false, coat));
+    tail.add(flipper(sign, whale, true, coat));
   }
   if (!whale) {
     oval(body, ink, 0.035, 0.005, 0, 0.074, 0.065, 0.09);
@@ -203,127 +216,23 @@ function mammal(
   }
   body.position.x = -end * 0.5;
   ticks.push((t) => {
-    rig.stroke(2 * t);
+    const beat = (whale ? 1.71 : 2.33) * t + 0.27 * Math.sin(0.53 * t);
+    rig.stroke(beat);
+    const spread = (0.5 - 0.5 * Math.cos(beat)) ** 2;
     for (const [i, fin] of fins.entries()) {
       const sign = i === 0 ? -1 : 1;
-      fin.rotation.x = sign * (whale ? 0.16 : 0.43) * Math.sin(t * 2 - 0.5);
-      fin.rotation.y = sign * (whale ? 0.11 : 0.42) * Math.cos(t * 2);
-    }
-    tail.rotation.x = 0.21 * Math.cos(t * 1.17);
-  });
-}
-function manta(parent: T.Group, ticks: ((t: number) => void)[]) {
-  const wing = new T.PlaneGeometry(1, 1, 72, 26),
-    p = wing.getAttribute("position");
-  const points = Array.from({ length: p.count }, (_, i) => [
-    p.getX(i) * 2,
-    p.getY(i),
-  ]);
-  const coat = lit("#25405a");
-  coat.side = T.DoubleSide;
-  const dorsal = coat.clone();
-  dorsal.vertexColors = true;
-  dorsal.color.set("#ffffff");
-  // The parametric wing runs toward +Z, so front faces point down.
-  dorsal.onBeforeCompile = (shader) => {
-    const uv = "varying vec2 fin;\n";
-    shader.vertexShader =
-      uv +
-      shader.vertexShader.replace(
-        "#include <begin_vertex>",
-        `#include <begin_vertex>
-      fin=uv;`,
-      );
-    shader.fragmentShader =
-      uv +
-      shader.fragmentShader.replace(
-        "#include <color_fragment>",
-        `#include <color_fragment>
-      if(gl_FrontFacing){
-        float margin=min(fin.y,1.-fin.y)*(1.-abs(fin.x*2.-1.));
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.69,.82,.79),smoothstep(.007,.088,margin));
-      }`,
-      );
-  };
-  const pattern: number[] = [];
-  for (const [s, v] of points) {
-    const f = Math.abs(s);
-    const shoulder = Math.exp(
-      -(((v - 0.08 - f * 0.62) / 0.093) ** 2 + ((f - 0.31) / 0.18) ** 2),
-    );
-    const rim = Math.max(0, 1 - (0.5 - Math.abs(v)) * 23) * 0.32;
-    const c = new T.Color("#10273a").lerp(
-      new T.Color("#b1dbdb"),
-      shoulder * 0.67 + rim,
-    );
-    pattern.push(...c.toArray());
-  }
-  wing.setAttribute("color", new T.Float32BufferAttribute(pattern, 3));
-  parent.add(new T.Mesh(wing, dorsal));
-  ticks.push((t) => {
-    points.forEach(([s, v], i) => {
-      const f = Math.abs(s);
-      p.setXYZ(
-        i,
-        s * 2.35,
-        0.17 * (1 - f) +
-          0.096 * (1 - 4 * v * v) * (1 - f) +
-          0.79 *
-            f ** 1.6 *
-            Math.sin(1.54 * t - f * 1.55 + v * 0.78 * (1 - f) + 4.97),
-        v * (2.18 * (1 - f) ** 1.14 + 0.035) +
-          0.18 -
-          0.64 * f +
-          0.22 * Math.sin(f * 3.14),
-      );
-    });
-    p.needsUpdate = true;
-    wing.computeVertexNormals();
-  });
-  oval(parent, coat, 0, 0.04, 0.16, 0.51, 0.22, 1.02);
-  oval(parent, lit("#dde6d9"), 0, -0.055, 0.25, 0.49, 0.158, 0.9);
-  oval(parent, lit("#041523"), 0, 0.008, 1.104, 0.35, 0.077, 0.102);
-  oval(parent, lit("#abc6c5"), 0, -0.076, 1.115, 0.35, 0.031, 0.082);
-  const tail = new T.Mesh(new T.ConeGeometry(0.05, 2.25, 8), coat);
-  tail.rotation.x = -Math.PI / 2;
-  tail.position.z = -1.78;
-  parent.add(tail);
-  for (const sign of [-1, 1]) {
-    const lobe = oval(
-      parent,
-      coat,
-      0.39 * sign,
-      0.048,
-      1.14,
-      0.13,
-      0.115,
-      0.395,
-    );
-    const pos = lobe.geometry.attributes.position;
-    for (let i = 0; i < pos.count; i++) {
-      const z = pos.getZ(i);
-      pos.setXYZ(
-        i,
-        pos.getX(i) * (1 - 0.42 * z) - sign * z * z * 0.67,
-        pos.getY(i) * (1 - 0.31 * z) + z * z * 0.78,
-        z,
+      fin.rotation.set(
+        sign *
+          (whale
+            ? 0.14 * Math.sin(beat - 0.4)
+            : 0.25 * Math.sin(beat) - 0.21 * spread),
+        sign * (whale ? 0.17 + 0.1 * Math.cos(beat) : 0.66 - 1.09 * spread),
+        whale ? -0.17 : 0.15 - 0.41 * spread,
+        "YXZ",
       );
     }
-    lobe.geometry.computeVertexNormals();
-    oval(parent, lit("#031421"), 0.437 * sign, 0.14, 0.93, 0.077, 0.067, 0.077);
-    oval(
-      parent,
-      lit("#edfdfc"),
-      0.469 * sign,
-      0.166,
-      0.994,
-      0.018,
-      0.018,
-      0.018,
-    );
-  }
-  parent.rotation.y = -0.54;
-  parent.rotation.x = 0.37;
+    tail.rotation.x = (whale ? 0.082 : 0.24) * Math.cos(t * 1.17);
+  });
 }
 export function jelly(
   parent: T.Group,
@@ -458,17 +367,18 @@ export function jelly(
     ),
   );
   ticks.push((t) => {
-    const pulse = Math.sin(t * 2.25 + phase);
+    const rhythm = t * (1.68 + 0.21 * Math.sin(phase * 7)) + phase;
+    const beat = rhythm + 0.26 * Math.sin(rhythm);
+    const pulse = Math.sin(beat);
     bell.scale.set(1 + 0.12 * pulse, 0.84 - 0.13 * pulse, 1 + 0.12 * pulse);
+
     mat.opacity = 0.31 + 0.062 * pulse;
     for (let i = 0; i < strands; i++) {
       const a = (i * tau) / strands;
       for (let j = 0; j < 20; j++) {
         const u = j / 19;
         const radius =
-          0.625 *
-          (1 + 0.12 * Math.sin(t * 2.25 + phase - 4 * u)) *
-          (1 - 0.46 * u);
+          0.625 * (1 + 0.12 * Math.sin(beat - 4 * u)) * (1 - 0.46 * u);
         vertices.setXYZ(
           i * 20 + j,
           radius * Math.sin(a) + u * 0.28 * Math.sin(t * 1.34 - u * 6 + a),
@@ -540,31 +450,60 @@ export function creatures(
         g.rotation.order = "YXZ";
         g.rotation.y =
           Math.atan2(-1.06 * Math.sin(u), 1.42 * Math.cos(u)) -
-          (reef ? 1.04 : 0);
+          (reef ? Math.PI / 2 : 0);
         g.rotation.z = (reef ? 0.34 : 0.105) * Math.sin(0.73 * t + a);
       }
     });
   }
+  const mantaPass = mantaCourse();
+  const mammalTurn = orbitExit(
+    (t) => 0.24 + t * (ice ? 0.29 : 0.44) + 0.05 * Math.sin(t * 1.3),
+    Math.PI / 2,
+  );
   function lead(t: number, pose?: Roam, aspect = 1) {
     if (!leader) return;
     leader.visible = !vent || !!pose;
     const body = leader.children[0];
     if (reef) body.rotation.order = "YXZ";
     const portrait = T.MathUtils.smoothstep(aspect, 0.4, 0.74);
-    const fit = 0.72 + 0.28 * portrait;
-    leader.scale.setScalar(reef ? 0.81 * fit : ice ? 0.78 : vent ? 0.72 : 1);
-    if (reef)
-      body.rotation.set(
-        pose
-          ? 0.37 - 0.29 * T.MathUtils.smoothstep(pose.travel, 0, 3)
-          : 0.61 + 0.08 * Math.sin(t * 1.2),
-        pose ? 0 : 0.39,
-        0,
-      );
+    if (reef && pose) {
+      const pass = mantaPass(t, pose.travel, aspect);
+      body.rotation.set(0, 0, 0);
+      leader.scale.setScalar(pass.scale);
+      leader.position.set(pose.origin + pass.x, pass.y, pose.guideZ + pass.z);
+      leader.rotation.set(pass.pitch, pass.yaw, pass.roll, "YXZ");
+      return;
+    }
+    leader.scale.setScalar(ice ? 0.78 : vent ? 0.72 : 1);
+    if (reef) body.rotation.set(0.16 + 0.064 * Math.sin(t * 1.2), 0, 0);
     if (!pose && reef) leader.rotation.z = 0.14 * Math.sin(t * 0.73);
     if (!pose) leader.scale.setScalar(ice ? 1.14 : reef ? 0.96 : 1.16);
-    if (!pose) return leader.position;
+    if (!pose) {
+      // Returning to the documentary should restore its own level camera pass.
+      leader.rotation.x = 0;
+      return leader.position;
+    }
     const phase = pose.travel * 0.62;
+    if (!haloMap) {
+      const { a, u, exit } = mammalTurn(t, pose.travel);
+      const bank = Math.sin(u * Math.PI);
+      const r = 0.68 + 0.48 * portrait;
+      const cruise = phase + 0.51 * t;
+      leader.position.set(
+        pose.origin - (1 - u) * r * Math.sin(a) + u * 0.48 * Math.sin(cruise),
+        2.12 + 0.21 * Math.sin(t * 0.83) + 0.19 * bank,
+        pose.guideZ +
+          (1 - u) * r * (Math.cos(a) - 0.86) +
+          0.12 * Math.sin(cruise),
+      );
+      leader.rotation.set(
+        (0.18 + 0.2 * bank) * Math.sin(t * 0.94),
+        -(1 - u) * a - u * (exit + 0.21 * Math.cos(cruise)),
+        -0.135 * Math.cos(t * 0.83),
+        "YXZ",
+      );
+      return;
+    }
     const broadside = Math.max(
       0,
       1 - pose.travel * 0.48,
@@ -575,19 +514,13 @@ export function creatures(
         (vent ? 1.02 + 0.49 * portrait : 0) * broadside +
         0.47 * Math.sin(phase) +
         0.21 * Math.sin(t * 0.84),
-      2.05 + (reef ? 0.18 : 0) * broadside + 0.19 * Math.sin(t * 0.92),
+      2.05 + 0.19 * Math.sin(t * 0.92) + 0.064 * Math.cos(t * 1.68),
       pose.guideZ + 0.21 * Math.cos(t * 0.56),
     );
     leader.rotation.set(
-      0,
-      haloMap
-        ? t * 0.22
-        : (reef
-            ? 0.039 -
-              (Math.PI + 0.039) * T.MathUtils.smoothstep(pose.travel, 0, 3)
-            : -Math.PI / 2 + 1.24 * broadside) -
-            0.22 * Math.cos(phase),
-      (reef ? -0.084 * broadside : 0) + 0.1 * Math.sin(t * 0.86),
+      0.13 * Math.sin(0.53 * t),
+      t * 0.22,
+      0.1 * Math.sin(t * 0.86),
       "YXZ",
     );
   }
@@ -625,6 +558,19 @@ export function creatures(
     new T.MeshStandardMaterial({ roughness: 0.36, vertexColors: true }),
     count,
   );
+  // Only the flexible rear body moves. Use the same per-instance bend
+  // to locate each tail root, including during a paused photo.
+  const bends = new T.InstancedBufferAttribute(new Float32Array(count), 1);
+  profile.setAttribute("bend", bends);
+  bodies.material.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      "attribute float bend;\n" +
+      shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+      transformed.z+=bend*pow(max(0.,position.x),2.)/.22;`,
+      );
+  };
   const fork = new T.Shape();
   fork.moveTo(0, 0.5);
   fork.lineTo(-1, -0.5);
@@ -688,8 +634,15 @@ export function creatures(
       part.rotation.set(0, 0, 0);
       part.scale.set(1, 0.36, 0.22);
       draw(bodies, i);
-      const swing = 0.45 * Math.sin(t * 10 + i * 2);
-      part.position.set(1.11, 0, swing * 0.39);
+      const beat = t * (8.1 + phase * 1.1) + i * 2;
+      const bend = 0.118 * Math.sin(beat);
+      bends.setX(i, bend);
+      const swing = 0.48 * Math.sin(beat - 0.89);
+      part.position.set(
+        0.9 + 0.39 * Math.cos(swing),
+        0,
+        bend * 0.81 + 0.39 * Math.sin(swing),
+      );
       part.rotation.set(0, -swing, Math.PI / 2, "YXZ");
       part.scale.set(0.41, 0.78, 0.18);
       draw(tails, i);
@@ -699,6 +652,7 @@ export function creatures(
         draw(eyes, i * 2 + n);
       }
     });
+    bends.needsUpdate = true;
     for (const mesh of [bodies, tails, eyes])
       mesh.instanceMatrix.needsUpdate = true;
   });
