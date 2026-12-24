@@ -1,3 +1,10 @@
+import {
+  columnLight,
+  columnUniforms,
+  columnVertex,
+  columnSky,
+  sunDirection,
+} from "./waterColumn";
 import { currentField, kelpPatch, type Plant, waterClock } from "./waterMotion";
 import { outcrop } from "./outcrop";
 import { lightDirection } from "./torch";
@@ -15,7 +22,7 @@ import {
 } from "../../../../packages/science/roam";
 import { migrationSea } from "./migrationSea";
 import { transect } from "./transect";
-import { floorAt, ramp } from "../../../../packages/science/trench";
+import { entryDepth, floorAt, ramp } from "../../../../packages/science/trench";
 import { grotto } from "./grotto";
 import * as T from "three";
 import { batch, randomStream } from "./marine";
@@ -55,81 +62,32 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
     dark = vent || abyss;
   const [water, sky, light, sand] = palettes[id];
   const ticks: Step[] = [];
-  scene.fog = new T.FogExp2(water, dark ? 0.117 : ice ? 0.096 : 0.101);
+  const fog = new T.FogExp2(water, 0.1);
+  scene.fog = fog;
   const time = waterClock();
   const swChart = { value: null as T.Texture | null };
+  const column = columnUniforms(water, sky, dark);
+  column.swLevel.value = entryDepth[id] + 2.3;
   const backdrop = new T.Mesh(
     new T.PlaneGeometry(2, 2),
     new T.ShaderMaterial({
-      depthTest: true,
       depthWrite: false,
       uniforms: {
-        time,
-        shelter: { value: 0 },
-        water: { value: new C(water) },
-        sky: { value: new C(sky) },
-        strength: { value: dark ? 0 : 1 },
+        ...column,
+        swTime: time,
+        swChart,
+        swDay: { value: 0 },
+        swLamp: { value: 0 },
+        swDirection: { value: new V(0, 0, 1) },
         viewRay: { value: new T.Matrix4() },
       },
-      vertexShader: `uniform mat4 viewRay; varying vec3 ray;
- void main(){
-   vec4 clip=vec4(position.xy,1.,1.);
-   ray=(viewRay*clip).xyz;
-   gl_Position=clip;
- }`,
-      fragmentShader: `varying vec3 ray;uniform vec3 water,sky;uniform float time,strength,shelter;uniform sampler2D swChart;
- void main(){
-   vec3 d=normalize(ray);
-   float h=smoothstep(-.4,.84,d.y);
-   vec3 col=water*(.47+.79*h)+sky*(.012+.16*h*h);
-   float day=strength*(1.-shelter);
-   if(day>0.){
-     vec2 surface=d.xz*(.108/max(.085,d.y));
-     vec4 wave=texture2D(swChart,surface+time*vec2(.014,-.011));
-     vec4 chop=texture2D(swChart,surface*2.35+wave.rg*.19-time*.012);
-     float sun=pow(max(0.,dot(d,normalize(vec3(-.41,.63,-1.)))),14.);
-     float reflection=smoothstep(.12,.67,d.y+.13*(wave.r-.5));
-     float crest=smoothstep(.45,.87,wave.r*.65+chop.r*.35+chop.a*.16);
-     col+=day*(sky*(.12*h+.22*sun)+reflection*(sky*(.1+.44*wave.r)+vec3(.86,1.,.98)*crest*(.21+1.52*sun)));
-   }
-   gl_FragColor=vec4(col,1.);
-   #include <colorspace_fragment>
- }`,
+      vertexShader: columnVertex,
+      fragmentShader: columnSky,
     }),
   );
   backdrop.frustumCulled = false;
   backdrop.renderOrder = 9999;
   scene.add(backdrop);
-  // Scattered light between the observer and the geometry fades before the bottom.
-  if (!dark) {
-    const rays = new T.Mesh(
-      backdrop.geometry,
-      new T.ShaderMaterial({
-        depthTest: false,
-        depthWrite: false,
-        transparent: true,
-        blending: T.AdditiveBlending,
-        uniforms: backdrop.material.uniforms,
-        vertexShader: backdrop.material.vertexShader,
-        fragmentShader: `varying vec3 ray;uniform vec3 sky;uniform float time,shelter;uniform sampler2D swChart;
-    void main(){
-      vec3 d=normalize(ray);
-      vec3 sun=normalize(vec3(-.41,.63,-1.));
-      vec3 plane=d-sun*dot(d,sun);
-      vec2 uv=vec2(dot(plane,normalize(vec3(1.,0.,-.41))),plane.y);
-      float path=uv.x*inversesqrt(dot(uv,uv)+.014);
-      vec4 shaft=texture2D(swChart,vec2(path*.62+time*.008,uv.y*.067-time*.009));
-      float bloom=pow(max(0.,dot(d,sun)),8.);
-      float stripe=smoothstep(.38,.86,shaft.r+.2*shaft.a);
-      float scatter=(.068+.27*bloom)*(.21+stripe)*smoothstep(-.47,.36,d.y);
-      gl_FragColor=vec4(mix(sky,vec3(1.),.53),(1.-shelter)*scatter);
-    }`,
-      }),
-    );
-    rays.frustumCulled = false;
-    rays.renderOrder = 10;
-    scene.add(rays);
-  }
   const hemi = new T.HemisphereLight(
     light,
     dark ? "#3e2e4b" : "#60758d",
@@ -140,7 +98,7 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
     dark ? 1.12 : 2.55,
   );
   const daylight = sun.intensity;
-  sun.position.set(-5, 9, -3);
+  sun.position.copy(sunDirection);
   const lamp = new T.SpotLight(
     vent ? "#ffc8a7" : "#d6faff",
     1,
@@ -545,7 +503,7 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
     sun.castShadow = true;
     sun.target.position.set(10, 0, -4);
     scene.add(sun.target);
-    sun.position.copy(sun.target.position).add(new V(-20, 36, -12));
+    sun.position.copy(sun.target.position).addScaledVector(sunDirection, 44);
     const shadow = sun.shadow;
     shadow.autoUpdate = false;
     const compact = canvas.clientWidth < 600;
@@ -613,11 +571,15 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
   }
 
   swChart.value = lens.chart;
-  backdrop.material.uniforms.swChart = swChart;
+  backdrop.material.uniforms.swDirection.value = lens.axis;
   const prepared = new WeakSet<T.Scene>();
   function develop(water: T.Scene, t: number, light: number) {
     if (!prepared.has(water)) {
-      lens.prepare(water, kelp && water === scene);
+      lens.prepare(
+        water,
+        kelp && water === scene,
+        water === scene ? column : undefined,
+      );
       prepared.add(water);
     }
     lens.update(t, light, scene.userData.lit);
@@ -633,7 +595,7 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
     skyColor = new C(sky),
     green = new C("#12493e"),
     gold = new C("#bede76"),
-    blue = new C("#03132c"),
+    blue = new C("#031b38"),
     haze = new C("#17528a"),
     black = new C("#01041a");
   const { size, fullSize } = viewport(renderer, software);
@@ -652,6 +614,7 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
       h = canvas.clientHeight;
     if (!w || !h) return;
     size(w, h, Math.min(1.65, devicePixelRatio, 1800 / Math.max(w, h)));
+    lens.axis.set(0, 0, 1);
     if (pose?.lost) {
       lost ??= lostSea();
       current = lost.scene;
@@ -696,24 +659,7 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
     const distance = pose ? -pose.z : -10;
     const residents = route?.(distance, t, pose, on);
     const dusk = pose?.tide.darkness ?? 0;
-    const forest = ramp(distance, 12, 25),
-      deep = ramp(distance, 29, 48),
-      night = ramp(distance, 83, 106);
     const uniforms = backdrop.material.uniforms;
-    uniforms.water.value
-      .copy(seaColor)
-      .lerp(green, forest)
-      .lerp(blue, deep)
-      .lerp(black, night)
-      .lerp(black, 0.96 * dusk);
-    uniforms.sky.value
-      .copy(skyColor)
-      .lerp(gold, forest)
-      .lerp(haze, deep)
-      .multiplyScalar(1 - 0.8 * night)
-      .lerp(haze, dusk)
-      .multiplyScalar(1 - 0.7 * dusk);
-    scene.fog?.color.copy(uniforms.water.value);
     const middle = Math.max(0, 1 - Math.abs(station - 1)),
       x = station * 10;
     const high = middle * (kelp ? 2.45 : ice ? 1.27 : 0);
@@ -783,11 +729,10 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
         .applyQuaternion(camera.quaternion)
         .add(camera.position);
     } else {
-      lens.axis.set(0, 0, 1);
       lamp.target.position.copy(aim);
     }
     lamp.angle = pose ? 0.38 : 0.55;
-    lamp.intensity = on ? (pose ? 48 + 48 * deep : dark ? 84 : 30) : 0;
+
     const shade = pose
       ? Math.max(
           0,
@@ -800,18 +745,44 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
         )
       : 0;
 
-    sun.intensity =
-      (daylight + (2.2 - daylight) * forest) *
-      (1 - shade * 0.94) *
-      (1 - deep * 0.74);
-    hemi.intensity =
-      (dark ? 0.76 + 1.12 * forest : 1.52) *
-      (on ? 1 : 0.4) *
-      (1 - shade * 0.82) *
-      (1 - deep * 0.72);
-    sun.intensity *= 1 - 0.96 * dusk;
-    hemi.intensity *= 1 - 0.68 * dusk;
-    backdrop.material.uniforms.shelter.value = Math.max(shade, deep, dusk);
+    const {
+      daylight: direct,
+      ambient,
+      depth: deep,
+      lower,
+      forest,
+      density,
+    } = columnLight(id, distance, camera.position.y, dusk, shade);
+    column.swSea.value
+      .copy(seaColor)
+      .lerp(green, dark ? 0 : forest)
+      .lerp(blue, dark ? 0 : deep)
+      .lerp(black, lower)
+      .lerp(black, 0.93 * dusk)
+      .multiplyScalar((1 - 0.68 * shade) * (dark ? 1 : 0.87 + 0.16 * direct));
+    column.swSky.value
+      .copy(skyColor)
+      .lerp(gold, dark ? 0 : forest)
+      .lerp(haze, deep)
+      .multiplyScalar(
+        (1 - 0.86 * lower) * (1 - 0.82 * shade) * (1 - 0.87 * dusk),
+      );
+    column.swMist.value = density;
+    fog.color.copy(column.swSea.value);
+    fog.density = density;
+    uniforms.swDay.value = direct;
+    uniforms.swLamp.value = on ? 1 : 0;
+    lamp.intensity = on
+      ? pose
+        ? 42 + (dark ? 28 : 46 * deep) + 26 * lower
+        : dark
+          ? 84
+          : 30
+      : 0;
+    sun.intensity = dark
+      ? daylight * (1 - 0.65 * lower) * (1 - 0.9 * dusk)
+      : daylight * (0.92 * direct + 0.24 * ambient);
+    hemi.intensity = (dark ? 1.83 : 1.48) * ambient * (on ? 1 : 0.72);
     uniforms.viewRay.value
       .makeRotationFromQuaternion(camera.quaternion)
       .multiply(camera.projectionMatrixInverse);
@@ -824,11 +795,7 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
       sun.shadow.needsUpdate = !sun.shadow.map || strength > 0.001;
     }
     caves(t, on, pose);
-    develop(
-      scene,
-      t,
-      dark ? 0 : (1 - Math.max(shade, deep, dusk)) * (ice ? 0.55 : 1),
-    );
+    develop(scene, t, direct);
     return residents?.some((o) => {
       const p = o.getWorldPosition(new V()).project(camera);
       return Math.abs(p.x) < 0.96 && Math.abs(p.y) < 0.85 && Math.abs(p.z) < 1;
@@ -868,6 +835,7 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
             o.material.dispose();
           }
         });
+      column.swSurface.value?.dispose();
       sun.shadow.dispose();
       lens.dispose();
       renderer.dispose();

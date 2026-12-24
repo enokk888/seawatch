@@ -18,6 +18,7 @@ import { adapt, approach, currents } from "./radiance";
 import { meadow } from "./meadow";
 import { sites, inMeadow, type Site } from "../../../../packages/science/swim";
 import type { SwimSession } from "./SwimControls";
+import { columnVertex } from "./waterColumn";
 import * as T from "three";
 import type { Pack, Row } from "../../../../packages/contracts";
 import { terrain } from "../dive/scene";
@@ -207,37 +208,38 @@ function landscape(scene: T.Group, pack: Pack, row: Row) {
 // The same shafts fade through distant geometry and open water.
 const water = `
 uniform float clock,light,night;
-vec3 waterColor(vec2 v){
- float h=v.y;
- float x=(v.x-.66)/(1.46-h)+.32;
+vec3 waterColor(vec3 rayDir){
+ vec3 sun=normalize(vec3(1.,5.,-4.));
+ float h=smoothstep(-.52,.85,rayDir.y);
+ vec2 slope=rayDir.xz-rayDir.y*sun.xz/sun.y;
+ float x=dot(slope,normalize(vec2(4.,1.)))*inversesqrt(.03+dot(slope,slope))+.32;
  x+=.012*sin(x*8.+clock*.3);
  float bands=.41+.23*sin(19.*x+sin(clock*.4))+.17*sin(48.*x+clock*.28)+.09*sin(112.*x-clock*.27)+.05*cos(191.*x);
- float glow=exp(-3.2*abs(x-.32))*pow(h,1.52);
+ float glow=pow(max(0.,dot(rayDir,sun)),3.)*(.25+.75*h);
  vec3 c=mix(vec3(.002,.047,.09),vec3(.008,.22,.29),h+light*.45);
  float rays=pow(max(.0,bands+.14),2.);
  c+=vec3(.28,.76,.82)*glow*(.36+rays)*(.66+light*.64);
  vec3 midnight=vec3(.002,.017,.065)+vec3(.025,.16,.28)*glow*(.54+rays);
- vec2 d=(v-vec2(.65,.53))*vec2(1.48,1.);
- midnight+=vec3(.0,.14,.18)*exp(-9.*dot(d,d));
+ midnight+=vec3(.0,.14,.18)*pow(max(0.,dot(rayDir,normalize(vec3(.2,.07,-1.)))),12.);
  return mix(c,midnight,night);
 }`;
 function ocean(scene: T.Scene) {
   const clock = { value: 0 },
     light = { value: 0 },
-    night = { value: 0 };
+    night = { value: 0 },
+    viewRay = { value: new T.Matrix4() };
   const sky = new T.Mesh(
     new T.PlaneGeometry(2, 2),
     new T.ShaderMaterial({
       depthTest: true,
       depthWrite: false,
-      uniforms: { clock, light, night },
-      vertexShader:
-        "varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,1.,1.);}",
+      uniforms: { clock, light, night, viewRay },
+      vertexShader: columnVertex,
       fragmentShader: `
- varying vec2 v;
+ varying vec3 ray;
  ${water}
  void main(){
- gl_FragColor=vec4(waterColor(v),1.);
+ gl_FragColor=vec4(waterColor(normalize(ray)),1.);
  }`,
     }),
   );
@@ -281,7 +283,7 @@ function ocean(scene: T.Scene) {
   );
   snow.frustumCulled = false;
   scene.add(snow);
-  return { clock, light, night };
+  return { clock, light, night, viewRay };
 }
 
 export type Animal = Site;
@@ -301,7 +303,7 @@ export function canyon(
   const scene = new T.Scene();
   const fog = new T.FogExp2(0x073247, 0.069);
   scene.fog = fog;
-  const { light, clock, night } = ocean(scene);
+  const { light, clock, night, viewRay } = ocean(scene);
   const trail = currents(3400);
   scene.add(trail.cloud);
   let lastKind: Animal = "coral",
@@ -357,7 +359,7 @@ export function canyon(
     desired = new T.Vector3();
   const observer = new ResizeObserver(refresh);
   observer.observe(canvas);
-  const resolution = { value: new T.Vector2() };
+
   function shade(obj: T.Object3D) {
     if (
       !(obj instanceof T.Mesh) ||
@@ -427,8 +429,8 @@ export function canyon(
         #include <opaque_fragment>
       `,
       );
-      Object.assign(shader.uniforms, { clock, light, night, resolution });
-      shader.fragmentShader = `${water}\nuniform vec2 resolution;\n${shader.fragmentShader.replace(
+      Object.assign(shader.uniforms, { clock, light, night });
+      shader.fragmentShader = `${water}\n${shader.fragmentShader.replace(
         "#include <fog_fragment>",
         `
      vec3 world=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz;
@@ -436,13 +438,13 @@ export function canyon(
      uvLight+=.48*sin(uvLight.yx*1.7+clock*.54)+.22*cos(uvLight*3.1-clock*.41);
      float vein=1.-smoothstep(.0,.26,abs(sin(uvLight.x*3.)+cos(uvLight.y*3.)));
      float edge=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.);
-     float top=max(0.,dot(normal,vec3(.25,.87,-.41)));
+     float top=max(0.,dot(normal,mat3(viewMatrix)*normalize(vec3(1.,5.,-4.))));
      gl_FragColor.rgb*=1.+(1.-night)*(.06+.36*light)*top*vein;
      gl_FragColor.rgb+=vec3(.04,.44,.55)*edge*(.11+.62*night)*(.45+top);
-     float rangeToEye=fogDensity*vFogDepth;
+     float rangeToEye=fogDensity*length(vViewPosition);
      float haze=pow(max(0.,rangeToEye-.19),2.);
      float clearWater=exp(-haze)*(1.-smoothstep(.59,.91,rangeToEye));
-     gl_FragColor.rgb=mix(gl_FragColor.rgb,waterColor(gl_FragCoord.xy/resolution),1.-clearWater);
+     gl_FragColor.rgb=mix(gl_FragColor.rgb,waterColor(normalize(world-cameraPosition)),1.-clearWater);
      `,
       )}`;
     };
@@ -543,14 +545,11 @@ export function canyon(
       if (!width || !height) return;
       dirty = false;
     }
-    if (
-      size(
-        width,
-        height,
-        Math.min(1.65, devicePixelRatio, Math.sqrt(2350000 / (width * height))),
-      )
-    )
-      renderer.getDrawingBufferSize(resolution.value);
+    size(
+      width,
+      height,
+      Math.min(1.65, devicePixelRatio, Math.sqrt(2350000 / (width * height))),
+    );
     if ((wasSwimming && !swim) || switchZone) {
       level = target;
       center.copy(desired);
@@ -714,6 +713,9 @@ export function canyon(
       notify(visible?.kind, !!visible?.preview);
     }
     shelf.visible = !!swim;
+    viewRay.value
+      .makeRotationFromQuaternion(camera.quaternion)
+      .multiply(camera.projectionMatrixInverse);
     renderer.render(scene, camera);
     if (swim) return;
     if (state.kind === "coral") pin.copy(coral);
@@ -738,7 +740,7 @@ export function canyon(
     state,
     capture() {
       if (renderer.getContext().isContextLost()) throw Error();
-      if (fullSize()) renderer.getDrawingBufferSize(resolution.value);
+      fullSize();
       renderer.render(scene, camera);
       return {
         canvas: copyFrame(canvas),

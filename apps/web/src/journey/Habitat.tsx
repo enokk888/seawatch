@@ -51,7 +51,11 @@ import { useMix } from "./Sound";
 import "./habitat.css";
 import { passage } from "../../../../packages/science/migration";
 import { Tide, residents } from "../../../../packages/science/tide";
-import { end, wrecks } from "../../../../packages/science/trench";
+import {
+  end,
+  wrecks,
+  illustratedDepth,
+} from "../../../../packages/science/trench";
 import { Roam, type Stroke } from "../../../../packages/science/roam";
 import { OpenWater } from "./OpenWater";
 
@@ -179,12 +183,8 @@ export function Habitat({
     redrawLight.current?.();
     ref.current?.focus({ preventScroll: true });
   }
-  // These depths are design coordinates for the illustrated swim only.
-  const surface = { lagoon: 8, kelp: 13, arctic: 6, vents: 2510, abyss: 4350 }[
-    site.id
-  ];
   const [info, report] = useState({
-    depth: Math.max(0, Math.round(surface + 2.3 - (visit?.habitat?.y ?? 2.3))),
+    depth: illustratedDepth(site.id, visit?.habitat),
     phase: "Day",
     calm: false,
     visit: 0,
@@ -641,7 +641,7 @@ export function Habitat({
                   (Math.abs(pose.yaw) > 0.6 || Math.abs(pose.pitch) > 0.5)) ||
                 Math.hypot(pose.x - pose.origin, pose.y - 2.3, pose.z - 6) >
                   0.45;
-              const depth = Math.max(0, Math.round(surface + 2.3 - pose.y));
+              const depth = illustratedDepth(site.id, pose);
               const update = [
                 depth,
                 pose.tide.fixedLight,

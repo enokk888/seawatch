@@ -1,4 +1,5 @@
 import { currentField, wakeField, type WaterClock } from "./waterMotion";
+import { scatter, type columnUniforms } from "./waterColumn";
 import * as T from "three";
 import { randomStream } from "./marine";
 import type { Obstacle } from "../../../../packages/science/roam";
@@ -106,7 +107,11 @@ vec4 swA=texture2D(swChart,swUv*.219);
 vec4 swB=texture2D(swChart,swUv*.96+swA.g*.13);
 float swGrain=(swA.r-.5)*1.3+(swB.r-.5)*.8+(swB.b-.5)*.35;
 float swRange=length(vViewPosition);
+#ifdef SW_COLUMN
+vec2 swWater=(swP.xz-swP.y*swSun.xz/swSun.y)*.216;
+#else
 vec2 swWater=(swP.xz+swP.y*vec2(.36,.15))*.216;
+#endif
 vec4 swFlow=vec4(0.); float swShimmer=0.;
 if(swDay>0.){
 swFlow=texture2D(swChart,swWater*.68+swTime*vec2(.014,-.023));
@@ -129,15 +134,27 @@ const water = `
 float swUp=clamp((normal*mat3(viewMatrix)).y*.72+.49,.0,1.);
 float swRim=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
 outgoingLight*=mix(1.,.66+1.95*swShimmer,swDay*swUp*min(1.,swRough+.19));
+#ifdef SW_COLUMN
+outgoingLight*=exp(-vec3(.114,.042,.016)*max(0.,swRange-1.)*(.46+.54*swDay));
+#else
 outgoingLight*=exp(-vec3(.078,.034,.014)*max(0.,swRange-1.)*swDay);
+#endif
 outgoingLight+=vec3(.045,.17,.24)*swRim*(.15+swDay*.85)*swUp;
-float swDiffuse=1.-exp(-.037*swRange);
+float swPeak=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b));
+if(swPeak>.46) outgoingLight*=(.46+.47*(1.-exp(-2.13*(swPeak-.46))))/swPeak;
+
 float swAxis=dot(normalize(vViewPosition),swDirection);
+#ifdef SW_COLUMN
+vec3 swRay=-normalize(vViewPosition)*mat3(viewMatrix);
+float swPath=max(0.,swRange-.85)*swMist;
+float swVeil=1.-exp(-swPath*swPath);
+outgoingLight=mix(outgoingLight,swColumn(swRay,swRange,swAxis),swVeil);
+#else
+float swDiffuse=1.-exp(-.037*swRange);
 float swBeam=smoothstep(.845,.994,swAxis);
 outgoingLight+=vec3(.023,.055,.075)*swBeam*swLamp*(1.-swDay)*swDiffuse;
 outgoingLight+=vec3(.012,.111,.16)*swDiffuse*swDay*(.3+swFlow.g);
-float swPeak=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b));
-if(swPeak>.46) outgoingLight*=(.46+.47*(1.-exp(-2.13*(swPeak-.46))))/swPeak;
+#endif
 #include <opaque_fragment>
 `;
 
@@ -156,7 +173,11 @@ export function optics(rocks: Obstacle[], bed: T.Material) {
     lamp = { value: 0 };
   const axis = new T.Vector3(0, 0, 1);
   const visited = new WeakSet<T.Material>();
-  function prepare(scene: T.Scene, canopy = false) {
+  function prepare(
+    scene: T.Scene,
+    canopy = false,
+    column?: ReturnType<typeof columnUniforms>,
+  ) {
     scene.traverse((o) => {
       if (
         !(o instanceof T.Mesh) ||
@@ -170,10 +191,14 @@ export function optics(rocks: Obstacle[], bed: T.Material) {
       const previous = m.onBeforeCompile,
         key = m.customProgramCacheKey();
       m.customProgramCacheKey = () =>
-        key + (floor ? "/sand" : "/water") + (canopy ? "/kelp" : "");
+        key +
+        (floor ? "/sand" : "/water") +
+        (canopy ? "/kelp" : "") +
+        (column ? "/column" : "");
       m.onBeforeCompile = (shader, renderer) => {
         previous.call(m, shader, renderer);
         Object.assign(shader.uniforms, {
+          ...column,
           swTime: clock,
           swDay: day,
           swLamp: lamp,
@@ -189,7 +214,12 @@ export function optics(rocks: Obstacle[], bed: T.Material) {
         shader.fragmentShader =
           (canopy ? "#define SW_CANOPY\n" : "") +
           "uniform vec3 swDirection;uniform sampler2D swChart,swShade;uniform float swDay,swTime,swRough,swLamp;\n" +
+          (column ? `#define SW_COLUMN\n${scatter}` : "") +
           shader.fragmentShader
+            .replace(
+              "#include <fog_fragment>",
+              column ? "" : "#include <fog_fragment>",
+            )
             .replace("#include <color_fragment>", surface + (floor ? sand : ""))
             .replace(
               "#include <normal_fragment_maps>",

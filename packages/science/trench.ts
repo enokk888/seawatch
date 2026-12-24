@@ -18,6 +18,23 @@ export function ramp(d: number, a: number, b: number) {
 export function floorAt(d: number) {
   return -8 * ramp(d, 33, 51) - 4 * ramp(d, 88, 102);
 }
+// Illustrated coordinates, shared by the water plane and the swim gauge.
+export const entryDepth = {
+  lagoon: 8,
+  kelp: 13,
+  arctic: 6,
+  vents: 2510,
+  abyss: 4350,
+};
+export function illustratedDepth(
+  id: keyof typeof entryDepth,
+  pose?: { y: number; z: number; frontier?: boolean; migration?: number },
+) {
+  if (!pose) return entryDepth[id];
+  const floor =
+    pose.frontier || pose.migration !== undefined ? 0 : floorAt(-pose.z);
+  return Math.max(0, Math.round(entryDepth[id] + 2.3 - pose.y - floor));
+}
 export function reach(d: number) {
   for (let i = reaches.length - 1; i >= 0; i--)
     if (d >= reaches[i].at) return reaches[i];
