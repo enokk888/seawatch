@@ -1,3 +1,4 @@
+import { Glide } from "./glide";
 // Scene units only. The three illustrations do not share a geographic position.
 export const sites = {
   coral: { x: 0, y: 1.55, z: 0 },
@@ -21,6 +22,7 @@ export class Swim {
   z = 9;
   yaw = 0;
   pitch = -0.08;
+  readonly glide = new Glide();
   held = new Set<Direction>();
   guide: Site | null = null;
   meadow: boolean;
@@ -32,6 +34,7 @@ export class Swim {
     this.z = target.z + 9;
   }
   stop() {
+    this.glide.stop();
     this.held.clear();
     this.guide = null;
   }
@@ -42,6 +45,7 @@ export class Swim {
   }
   step(dt: number, instant = false) {
     if (this.guide) {
+      this.glide.stop();
       const site = sites[this.guide];
       const dx = site.x - this.x,
         dy = site.y + 0.6 - this.y,
@@ -64,19 +68,17 @@ export class Swim {
         this.guide = null;
       return;
     }
-    const axis = (a: Direction, b: Direction) =>
-      Number(this.held.has(a)) - Number(this.held.has(b));
-    const forward = axis("w", "s"),
-      right = axis("d", "a"),
-      up = axis("e", "q");
-    const speed = (4.2 * dt) / Math.max(1, Math.hypot(forward, right, up));
-    const travel = forward * Math.cos(this.pitch);
-    const x =
-      this.x +
-      speed * (travel * Math.sin(this.yaw) + right * Math.cos(this.yaw));
-    const z =
-      this.z +
-      speed * (-travel * Math.cos(this.yaw) + right * Math.sin(this.yaw));
+    // Keep the first second of travel at 4.2 units including acceleration.
+    this.glide.step(
+      dt,
+      this.held,
+      this.yaw,
+      this.pitch,
+      instant ? 4.2 : 5,
+      instant,
+    );
+    const x = this.x + this.glide.dx,
+      z = this.z + this.glide.dz;
     this.x = clamp(x, -5, 5);
     this.z = clamp(z, -5, 10);
     // The open channel above the reef has a higher floor at the rocky edges.
@@ -87,11 +89,7 @@ export class Swim {
           2.4,
           Math.max(0, Math.abs(this.x) - 1.65) * 1.5 + Math.max(0, 2 - this.z),
         );
-    this.y = clamp(
-      this.y + speed * (up + forward * Math.sin(this.pitch)),
-      floor,
-      this.meadow ? 7 : 19,
-    );
+    this.y = clamp(this.y + this.glide.dy, floor, this.meadow ? 7 : 19);
   }
   encounter(stops: { kind: Site }[]) {
     let best: Site | null = null,

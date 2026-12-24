@@ -22,6 +22,7 @@ import {
 } from "../../../../packages/science/roam";
 import { migrationSea } from "./migrationSea";
 import { transect } from "./transect";
+import { buoyancy } from "../../../../packages/science/glide";
 import { entryDepth, floorAt, ramp } from "../../../../packages/science/trench";
 import { grotto } from "./grotto";
 import * as T from "three";
@@ -691,7 +692,7 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
     if (pose) {
       camera.position.set(
         pose.x,
-        floorAt(distance) + pose.y + 0.035 * Math.sin(t * 1.05),
+        floorAt(distance) + pose.y + buoyancy(t, pose.speed),
         pose.z,
       );
       const c = Math.cos(pose.pitch);
@@ -705,12 +706,18 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
     }
     time.update(t, camera.position, pose?.speed ?? 0);
     camera.lookAt(aim);
+    if (pose) camera.rotateZ(pose.glide.bank);
     camera.aspect = w / h;
     // A wider portrait lens keeps the hull in frame at the two overlooks.
     const overlook =
       ramp(distance, 45, 54) * (1 - ramp(distance, 56, 62)) +
       ramp(distance, 95, 103) * (1 - ramp(distance, 105, 110));
-    camera.fov = pose ? (w < h ? 78 + 23 * overlook : 65) : 52;
+    const panorama = ramp(distance, 26, 36) * (1 - ramp(distance, 41, 51));
+    camera.fov = pose
+      ? w < h
+        ? 78 + 23 * overlook + 9 * panorama
+        : 65 + 10 * panorama
+      : 52;
     camera.setViewOffset(
       w,
       h,

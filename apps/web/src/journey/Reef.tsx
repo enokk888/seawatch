@@ -317,7 +317,7 @@ export function Reef({
         const code = z > 1 ? "w" : "s";
         swim.pose.guide = null;
         swim.pose.held.add(code);
-        swim.pose.step(Math.min(0.3, Math.abs(Math.log(z))));
+        swim.pose.step(Math.min(0.3, Math.abs(Math.log(z))), true);
         swim.pose.held.delete(code);
       }
       return;

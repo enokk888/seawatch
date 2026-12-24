@@ -123,7 +123,7 @@ export function SwimControls({
         if (!e.repeat) {
           pose.guide = null;
           pose.held.add(k as Direction);
-          pose.step(0.08);
+          if (paused || pose.held.size === 1) pose.step(0.08, paused);
         }
       } else if (e.key.startsWith("Arrow")) {
         e.preventDefault();
@@ -145,7 +145,7 @@ export function SwimControls({
       window.removeEventListener("blur", cancel);
       document.removeEventListener("visibilitychange", cancel);
     };
-  }, [pose, canvas, session, exit, near, inspect, start]);
+  }, [pose, canvas, session, exit, near, inspect, start, paused]);
   useEffect(() => {
     canvas?.focus({ preventScroll: true });
     return () => session.pose.stop();
@@ -353,7 +353,7 @@ export function SwimControls({
         press={(code, seconds) => {
           pose.guide = null;
           pose.held.add(code);
-          pose.step(seconds);
+          if (paused || pose.held.size === 1) pose.step(seconds, paused);
         }}
         release={(code) => pose.held.delete(code)}
       />

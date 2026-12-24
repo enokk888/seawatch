@@ -470,7 +470,7 @@ export function creatures(
       const pass = mantaPass(t, pose.travel, aspect);
       body.rotation.set(0, 0, 0);
       leader.scale.setScalar(pass.scale);
-      leader.position.set(pose.origin + pass.x, pass.y, pose.guideZ + pass.z);
+      leader.position.set(pose.guideX + pass.x, pass.y, pose.guideZ + pass.z);
       leader.rotation.set(pass.pitch, pass.yaw, pass.roll, "YXZ");
       return;
     }
@@ -490,7 +490,7 @@ export function creatures(
       const r = 0.68 + 0.48 * portrait;
       const cruise = phase + 0.51 * t;
       leader.position.set(
-        pose.origin - (1 - u) * r * Math.sin(a) + u * 0.48 * Math.sin(cruise),
+        pose.guideX - (1 - u) * r * Math.sin(a) + u * 0.48 * Math.sin(cruise),
         2.12 + 0.21 * Math.sin(t * 0.83) + 0.19 * bank,
         pose.guideZ +
           (1 - u) * r * (Math.cos(a) - 0.86) +
@@ -510,7 +510,7 @@ export function creatures(
       Math.min(1, (pose.travel - 13) / 3),
     );
     leader.position.set(
-      pose.origin +
+      pose.guideX +
         (vent ? 1.02 + 0.49 * portrait : 0) * broadside +
         0.47 * Math.sin(phase) +
         0.21 * Math.sin(t * 0.84),

@@ -148,11 +148,15 @@ export function OpenWater({
       if (paused) pause();
       return;
     }
-    pose.reset();
-    pose.following = true;
+    pose.follow();
     if (paused) pause();
   };
   const guide = guides[pose.id];
+  const guideAction = pose.canResume
+    ? `Resume with ${guide}`
+    : far
+      ? `Restart with ${guide}`
+      : `Follow ${guide}`;
   const intro = crossing === "Great migrations" || crossing === "Midnight zone";
   const index = descent.findIndex((s) => s.name === crossing);
   const stop = descent[index];
@@ -189,7 +193,7 @@ export function OpenWater({
                 ? "Back to caves"
                 : beyond
                   ? "Ride current"
-                  : `Follow ${guide}`
+                  : guideAction
           }
         />
       ) : (
@@ -488,9 +492,7 @@ export function OpenWater({
                         ? "Back to the caves"
                         : beyond
                           ? "Ride current"
-                          : far
-                            ? `Restart with ${guide}`
-                            : `Follow ${guide}`}
+                          : guideAction}
                   </button>
                 </div>
               </div>

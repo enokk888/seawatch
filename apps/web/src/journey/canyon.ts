@@ -18,6 +18,7 @@ import { adapt, approach, currents } from "./radiance";
 import { meadow } from "./meadow";
 import { sites, inMeadow, type Site } from "../../../../packages/science/swim";
 import type { SwimSession } from "./SwimControls";
+import { buoyancy } from "../../../../packages/science/glide";
 import { columnVertex } from "./waterColumn";
 import * as T from "three";
 import type { Pack, Row } from "../../../../packages/contracts";
@@ -594,8 +595,12 @@ export function canyon(
       if (phone)
         camera.setViewOffset(width, height, 0, height * 0.105, width, height);
       camera.updateProjectionMatrix();
-      camera.position.set(pose.x, pose.y, pose.z);
-      camera.rotation.set(pose.pitch, -pose.yaw, 0, "YXZ");
+      camera.position.set(
+        pose.x,
+        pose.y + (instant ? 0 : buoyancy(clock.value, pose.glide.speed)),
+        pose.z,
+      );
+      camera.rotation.set(pose.pitch, -pose.yaw, pose.glide.bank, "YXZ");
       fog.density = 0.066;
       lamp.position
         .set(-0.6, 0.6, -1.7)

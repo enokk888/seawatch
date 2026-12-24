@@ -7,7 +7,12 @@ import {
   type WaterClock,
 } from "./waterMotion";
 import * as T from "three";
-import { floorAt, ramp, wrecks } from "../../../../packages/science/trench";
+import {
+  cleft,
+  floorAt,
+  ramp,
+  wrecks,
+} from "../../../../packages/science/trench";
 import { nightLife } from "./nightLife";
 import type { Obstacle, Roam } from "../../../../packages/science/roam";
 import { batch, randomStream } from "./marine";
@@ -55,6 +60,7 @@ export function transect(
         d = 27.5 + 20 * n - pos.getZ(i) + 10;
       const y =
         floorAt(d) -
+        cleft(x, d) -
         0.26 +
         0.19 * Math.sin(x * 1.68 - d * 0.48) +
         0.18 * Math.cos(d * 1.48 + x * 0.44) +
@@ -77,7 +83,7 @@ export function transect(
         x = rand() * 39 - 6;
       const h = rand() ** 3 * 0.45 + 0.05;
       stone.add(
-        new V(x, floorAt(d) - 0.15, -d),
+        new V(x, floorAt(d) - cleft(x, d) - 0.15, -d),
         h * 1.6,
         h,
         h,
@@ -217,7 +223,8 @@ export function transect(
     pts: number[] = [];
   for (let j = 0; j < 6200; j++) {
     const d = 17 + rand() * 117;
-    pts.push(rand() * 34 - 4, floorAt(d) + rand() * 9, -d);
+    const x = rand() * 34 - 4;
+    pts.push(x, floorAt(d) + rand() * 9 - cleft(x, d) * 0.78, -d);
   }
   dust.setAttribute("position", new T.Float32BufferAttribute(pts, 3));
   const snow = new T.Points(
@@ -263,6 +270,60 @@ export function transect(
   fish.frustumCulled = tails.frustumCulled = false;
   root.add(fish, tails);
   const dummy = new T.Object3D();
+  // A ribbon of fish winds between the canyon walls. Use the same two
+  // geometries at every depth and only submit this school near the drop.
+  const shoalSize = 122;
+  const silver = new T.MeshStandardMaterial({
+    color: "#62cfdc",
+    emissive: "#238ba3",
+    roughness: 0.36,
+  });
+  const shoal = new T.InstancedMesh(fish.geometry, silver, shoalSize);
+  const fins = new T.InstancedMesh(tails.geometry, silver, shoalSize);
+  shoal.frustumCulled = fins.frustumCulled = false;
+  root.add(shoal, fins);
+  const direction = new V();
+  function spiral(t: number, pose?: Roam) {
+    const eye = pose ? floorAt(-pose.z) + pose.y : 0;
+    for (let i = 0; i < shoalSize; i++) {
+      const a = t * 0.49 + i * 0.084 + 0.29 * Math.sin(i * 42);
+      const r = 0.93 + 0.45 * Math.sin(i * 52),
+        span = 3.5 + 0.69 * Math.cos(i * 25);
+      const x = 13 + r * Math.cos(a);
+      const d = 41.4 + span * Math.sin(a);
+      const depth = i * 0.061 + 0.92 * Math.cos(i * 27);
+      const y = -5.3 - depth + 1.6 * Math.cos(a + 0.47);
+      dummy.position.set(x, y, -d);
+      if (pose) {
+        // Part around a free swimmer without shifting the rest of the school.
+        const dx = x - pose.x,
+          dy = y - eye,
+          dz = -d - pose.z;
+        const gap = Math.hypot(dx, dy, dz);
+        if (gap < 1.6) {
+          const push = (0.67 * (1 - ramp(gap, 0, 1.6))) / Math.max(0.05, gap);
+          dummy.position.x += dx * push;
+          dummy.position.y += dy * push;
+          dummy.position.z += dz * push;
+        }
+      }
+      direction
+        .set(-r * Math.sin(a), -1.6 * Math.sin(a + 0.47), -span * Math.cos(a))
+        .normalize();
+      dummy.quaternion.setFromUnitVectors(axis, direction);
+      dummy.rotateY(0.095 * Math.sin(6 * t + i));
+      dummy.scale.set(0.166, 0.047, 0.034);
+      dummy.updateMatrix();
+      shoal.setMatrixAt(i, dummy.matrix);
+      dummy.translateX(-0.172);
+      dummy.rotateY(0.45 * Math.sin(6 * t + i - 0.8));
+      dummy.scale.set(0.058, 0.096, 0.033);
+      dummy.updateMatrix();
+      fins.setMatrixAt(i, dummy.matrix);
+    }
+    shoal.instanceMatrix.needsUpdate = fins.instanceMatrix.needsUpdate = true;
+  }
+  const axis = new V(1, 0, 0);
   const beacon = new T.PointLight("#ff9a4e", 0, 10);
   root.add(beacon);
   let visitors: ReturnType<typeof nightLife> | undefined;
@@ -284,6 +345,15 @@ export function transect(
     beacon.position.set(wreck.x - 1.6, floorAt(wreck.d) + 2.9, -wreck.d + 1.6);
     beacon.intensity = (13 + 1.6 * Math.sin(t * 2.5)) * (1 - 0.44 * darkness);
     beacon.color.setHex(0xff9a4e).lerp(new C(0x995cff), darkness);
+    shoal.visible = fins.visible = d > 15 && d < 68;
+    if (shoal.visible) spiral(t, pose);
+    // Reuse the distant wreck light while it is outside the visible reach.
+    if (d < 48) {
+      const glow = ramp(d, 21, 32) * (1 - ramp(d, 43, 48));
+      beacon.position.set(13, -8, -41);
+      beacon.color.setHex(0x24cdff);
+      beacon.intensity = glow * (69 + 7 * Math.sin(t * 0.86));
+    } else beacon.intensity *= ramp(d, 48, 52);
     fish.count = tails.count = Math.floor(count * (1 - 0.93 * darkness));
     for (let i = 0; i < count; i++) {
       const a = t * 0.22 + i * 0.035 + season;

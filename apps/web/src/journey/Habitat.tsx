@@ -207,7 +207,9 @@ export function Habitat({
     const pose = swim.current;
     if (!pose) return;
     pose.start(k);
-    pose.step(0.09, obstacles.current);
+    // Give a short tap a stroke, without jumping forward when changing direction.
+    if (state.current.paused || pose.held.size === 1)
+      pose.step(0.09, obstacles.current, state.current.paused);
   }
   function leave() {
     if (anchor.current) {
@@ -414,7 +416,7 @@ export function Habitat({
               !s.paused
             )
               pose.migration += dt;
-            pose.step(dt, renderer.rocks);
+            pose.step(dt, renderer.rocks, s.paused);
             if (
               pose.tide.fixedLight &&
               (pose.zone || pose.frontier || pose.migration !== undefined)
@@ -655,6 +657,7 @@ export function Habitat({
                 finished,
                 near,
                 pose.following,
+                pose.canResume,
                 far,
                 found.current.size,
               ].join();

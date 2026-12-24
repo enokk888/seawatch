@@ -18,6 +18,19 @@ export function ramp(d: number, a: number, b: number) {
 export function floorAt(d: number) {
   return -8 * ramp(d, 33, 51) - 4 * ramp(d, 88, 102);
 }
+// Lantern canyon is cut below the reference route. A free swimmer can
+// descend inside the cleft while the guided path stays above its rim.
+export function cleft(x: number, d: number) {
+  if (d <= 33 || d >= 51) return 0;
+  const centre = 13 + 0.52 * Math.sin(d * 0.68);
+  const width = 3.45 + 0.32 * Math.cos(d * 0.93);
+  return (
+    15 *
+    ramp(d, 33, 39) *
+    (1 - ramp(d, 45, 51)) *
+    (1 - ramp(Math.abs(x - centre), 0.88, width))
+  );
+}
 // Illustrated coordinates, shared by the water plane and the swim gauge.
 export const entryDepth = {
   lagoon: 8,
