@@ -1,0 +1,327 @@
+#scienceDock {
+  display: contents;
+}
+.journey .tools .scienceKey,
+.sub .scienceKey {
+  background: #032335bb;
+  color: #a6f7e2;
+  border: 1px solid #9debd459;
+  border-radius: 26px;
+  padding: 0 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  font-size: 14px;
+  cursor: pointer;
+  font-weight: 700;
+  margin-right: 6px;
+}
+.scienceKey svg {
+  width: 20px;
+  height: 20px;
+}
+.journey .tools .scienceKey:hover,
+.sub .scienceKey:hover {
+  background: #9df4db;
+  color: #032836;
+}
+.scienceSheet {
+  width: min(415px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 40px);
+  margin: auto 24px auto auto;
+  padding: 0;
+  border: 1px solid #98d7dc50;
+  border-radius: 25px;
+  background: #031b29ef;
+  color: #edfaff;
+  box-shadow: 0 18px 95px #0006;
+  backdrop-filter: blur(20px);
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  overflow: auto;
+  text-align: left;
+  font:
+    15px/1.48 "Manrope Variable",
+    system-ui,
+    sans-serif;
+}
+.scienceSheet::backdrop {
+  background: linear-gradient(90deg, #00112115, #00162455);
+}
+.proofPage {
+  padding: 16px 24px 23px;
+  background: radial-gradient(ellipse at 90% 0%, #1d827a50, transparent 45%);
+}
+.proofPage,
+.savedScience {
+  --accent: #92efd5;
+  overflow-wrap: anywhere;
+}
+[data-origin="Fiction"] {
+  --accent: #dabdfc;
+}
+[data-origin="Needs review"],
+[data-origin="Unknown"],
+[data-origin="Coverage gap"] {
+  --accent: #fed897;
+}
+[data-origin="Illustrated"],
+[data-origin="Practice"],
+[data-origin="Modelled"] {
+  --accent: #9ee3ff;
+}
+.proofTop,
+.proofTop span,
+.proofNumbers,
+.proofFacts section,
+.proofLinks,
+.proofLinks a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.proofTop {
+  justify-content: space-between;
+  font-weight: 650;
+  font-size: 14px;
+  color: #c9e6ef;
+}
+.proofPage svg,
+.savedScience svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  stroke-width: 1.65;
+}
+.proofPage button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: inherit;
+  min-height: 44px;
+  background: transparent;
+  border: 0;
+  font: inherit;
+}
+.proofTop button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  border-radius: 50%;
+  background: #c7e7ff12;
+}
+.proofPage :focus-visible,
+.savedScience :focus-visible {
+  outline: 2px solid #ffc96e;
+  outline-offset: 2px;
+}
+.proofHeading {
+  padding: 20px 0 22px;
+  border-bottom: 1px solid #b7dff12e;
+}
+.proofTag,
+.proofNumbers small {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font:
+    600 11px/1.5 "IBM Plex Mono",
+    monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.11em;
+  color: var(--accent);
+}
+.proofTag:before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 12px var(--accent);
+}
+.proofPage h2 {
+  font:
+    normal clamp(30px, 4vw, 40px)/1.07 Georgia,
+    serif;
+  letter-spacing: -0.04em;
+  margin: 10px 0 0;
+  color: white;
+}
+.proofNumbers {
+  margin-top: 20px;
+  gap: 28px;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.proofNumbers small {
+  font-size: 10px;
+  letter-spacing: 0.07em;
+  color: #a5c7d2;
+}
+.proofFacts section {
+  align-items: flex-start;
+  gap: 14px;
+  margin: 20px 0;
+}
+.proofFacts svg {
+  margin-top: 2px;
+  color: var(--accent);
+}
+.proofFacts h3 {
+  margin: 0 0 4px;
+  font-size: 15px;
+  color: white;
+}
+.proofFacts p {
+  font-size: 14px;
+  color: #c0d8e2;
+  line-height: 1.55;
+  margin: 0;
+}
+.proofMethod,
+.proofRef {
+  font-size: 12px;
+  color: #b1ccda;
+}
+.proofMethod {
+  border-top: 1px solid #b7dff12e;
+  padding-top: 14px;
+}
+.proofLinks {
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin: 9px 0;
+  color: #9be7d4;
+}
+.proofLinks a,
+.journey .proofLinks a {
+  font-size: 13px;
+  font-weight: 650;
+  gap: 5px;
+  min-height: 38px;
+  color: #99efd6;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.proofLinks a svg {
+  width: 15px;
+  height: 15px;
+}
+.proofRef div {
+  margin: 7px 0;
+}
+.proofPage summary,
+.savedScience summary {
+  cursor: pointer;
+  padding: 7px 0;
+}
+.proofPage .proofBack {
+  border: 1px solid #b7dfef44;
+  border-radius: 26px;
+  font-size: 14px;
+  font-weight: 650;
+  width: 100%;
+  margin-top: 16px;
+}
+.proofPage button:hover {
+  background: #efffff22;
+}
+.savedScience {
+  font-size: 13px;
+  text-align: left;
+  white-space: normal;
+  line-height: 1.45;
+  max-width: 100%;
+  color: #e0edf3;
+}
+.savedScience > summary {
+  color: var(--accent);
+  font-weight: 680;
+}
+.savedScience > div {
+  border-left: 2px solid var(--accent);
+  padding-left: 12px;
+  margin: 6px 0 12px;
+}
+.savedScience .proofRef {
+  overflow-wrap: anywhere;
+}
+.savedScience p {
+  font-size: 13px;
+  margin: 6px 0;
+}
+.logItem > div {
+  min-width: 0;
+}
+@media (max-width: 1320px) {
+  .journey:has(.scienceKey) .crumb {
+    display: none;
+  }
+}
+@media (max-width: 666px) {
+  .journey .tools .scienceKey span,
+  .sub .scienceKey span {
+    display: none;
+  }
+  .journey .tools .scienceKey,
+  .sub .scienceKey {
+    padding: 0;
+    width: 40px;
+    margin: 0;
+    background: #05304780;
+    border-color: transparent;
+    min-width: 40px;
+  }
+  .journey:has(.scienceKey) .jbrand {
+    font-size: 0;
+  }
+  .journey:has(.scienceKey) .jbrand svg {
+    font-size: 18px;
+    display: block;
+  }
+  .scienceSheet {
+    width: 100%;
+    max-height: 83dvh;
+    margin: auto 0 0;
+    border-radius: 24px 24px 0 0;
+  }
+  .proofPage {
+    padding: 12px 19px calc(22px + env(safe-area-inset-bottom));
+  }
+  .proofHeading {
+    padding: 12px 0 16px;
+  }
+  .proofFacts section {
+    margin: 15px 0;
+  }
+  .proofNumbers {
+    font-size: 17px;
+  }
+}
+@media (max-width: 374px) {
+  .journey:has(.scienceKey) .jtop {
+    padding-inline: 6px;
+  }
+  .journey:has(.scienceKey) .tools > button,
+  .journey:has(.scienceKey) .tools .scienceKey {
+    min-width: 39px;
+    width: 39px;
+    min-height: 44px;
+    padding: 0;
+  }
+}
+@media (min-width: 900px) {
+  body:has(.j-reef, .j-deep, .j-life, .j-depth) .scienceSheet {
+    margin: auto auto auto 24px;
+  }
+  body:has(.scienceSheet[open])
+    .journey
+    :is(.reefCopy, .deepStory, .diveText, .story) {
+    visibility: hidden;
+  }
+}

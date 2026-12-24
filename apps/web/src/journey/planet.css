@@ -1,0 +1,292 @@
+.space {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 68% 47%, #104361, #010915 67%);
+}
+.earthGL {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+  touch-action: none;
+}
+.earthGL:active {
+  cursor: grabbing;
+}
+.space:after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, #010b18b5, transparent 55%),
+    linear-gradient(0deg, #010a18bb, transparent 32%);
+}
+.space .story,
+.spaceMessage,
+.orbitTools,
+.orbitFoot,
+.routePanel,
+.destination,
+.aimPoint {
+  z-index: 1;
+}
+.space .story {
+  pointer-events: none;
+}
+.space .story :is(a, button) {
+  pointer-events: auto;
+}
+.space .fullTrip {
+  margin-left: 1.4em;
+}
+.spaceMessage {
+  position: absolute;
+  right: 5%;
+  top: 19%;
+  background: #031827eb;
+  border-radius: 20px;
+  padding: 8px 16px;
+}
+.spaceMessage button {
+  color: var(--sea);
+  padding-left: 12px;
+}
+.destination,
+.aimPoint {
+  position: absolute;
+  pointer-events: none;
+}
+.destination a,
+.destination button,
+.arrival {
+  display: flex;
+  position: absolute;
+  white-space: nowrap;
+  transform: translate(-50%, calc(-100% - 23px));
+  background: #021724e8;
+  border: 1px solid #bee3ff80;
+  border-radius: 14px;
+  padding: 8px 14px;
+  font-size: 14px;
+  box-shadow: 0 6px 26px #01132180;
+}
+.destination a,
+.destination button {
+  pointer-events: auto;
+}
+.destination:before {
+  content: "";
+  position: absolute;
+  background: #ff8956;
+  width: 13px;
+  height: 13px;
+  border: 2px solid white;
+  box-shadow:
+    0 0 0 10px #ff89564a,
+    0 0 32px #ff9a61;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+.aimPoint {
+  font: 24px/1 monospace;
+  transform: translate(-50%, -50%);
+  text-shadow: 0 1px 5px #000;
+}
+.orbitTools {
+  position: absolute;
+  right: var(--edge);
+  top: 44%;
+  border-radius: 24px;
+  border: var(--rim);
+  overflow: hidden;
+  background: #041926e0;
+  display: grid;
+}
+.orbitTools button,
+.routePanel .playRow :is(button, a) {
+  width: 44px;
+  justify-content: center;
+}
+.orbitTools button + button {
+  border-top: var(--rim);
+}
+.orbitFoot {
+  position: absolute;
+  bottom: 3vh;
+  right: var(--edge);
+  display: grid;
+  justify-items: end;
+  font:
+    12px "IBM Plex Mono",
+    monospace;
+  text-shadow: 0 1px 4px #000;
+}
+.orbitFoot a {
+  color: var(--sea);
+  font-family: "Manrope Variable", sans-serif;
+  font-size: 14px;
+}
+.routePanel {
+  position: absolute;
+  left: var(--edge);
+  bottom: 21%;
+  padding: 20px 24px 12px;
+  width: min(380px, 39vw);
+  background: #031625e8;
+  border: var(--rim);
+  border-radius: 24px;
+  backdrop-filter: blur(16px);
+  font-size: 14px;
+}
+.routePanel .overline {
+  letter-spacing: 0.11em;
+}
+.playRow,
+.routeStops {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.routePanel .playRow input {
+  margin: 0;
+  width: calc(100% - 96px);
+}
+.routeStops {
+  border-bottom: var(--rim);
+  margin-bottom: 5px;
+}
+.routeStops button {
+  font-size: 13px;
+  color: var(--sea);
+}
+.routePanel > a {
+  float: right;
+  color: var(--sea);
+}
+@media (max-width: 980px) {
+  .space .fullTrip {
+    display: flex;
+    margin: 4px 0;
+  }
+  .orbitFoot {
+    bottom: 110px;
+  }
+}
+@media (max-width: 690px) and (min-height: 501px) {
+  .space:after {
+    background: linear-gradient(
+      0deg,
+      #010916 0%,
+      #010916ed 29%,
+      transparent 64%
+    );
+  }
+  .j-world .space .story {
+    bottom: 93px;
+  }
+  .j-world .space h1 {
+    font-size: clamp(35px, 5.3dvh, 54px);
+    margin: 0.21em 0;
+  }
+  .space .fullTrip {
+    display: inline-flex;
+    font-size: 13px;
+    margin: 0 0 0 0.85em;
+  }
+  .space .mint {
+    font-size: 13px;
+    padding: 9px 13px;
+  }
+  .orbitFoot {
+    top: 56%;
+    bottom: auto;
+    left: var(--edge);
+    right: var(--edge);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 10px;
+  }
+  .orbitFoot a {
+    font-size: 12px;
+  }
+  .orbitTools {
+    top: 24%;
+    right: 8px;
+  }
+  .routePanel {
+    bottom: 92px;
+    width: calc(100% - 2 * var(--edge));
+    padding: 14px 18px 6px;
+  }
+  .spaceMessage {
+    top: 14%;
+    font-size: 12px;
+  }
+}
+@media (max-height: 650px) and (max-width: 690px) {
+  .orbitFoot {
+    top: 51%;
+  }
+  .orbitFoot span {
+    font-size: 9px;
+  }
+}
+@media (max-height: 500px) {
+  .j-world .chapter {
+    padding: 0;
+  }
+  .j-world .space .story {
+    position: absolute;
+    top: 45%;
+    left: 14px;
+    transform: translateY(-50%);
+    max-width: 42vw;
+    padding: 0;
+  }
+  .j-world .space .story p,
+  .j-world .space .overline,
+  .orbitFoot span {
+    display: none;
+  }
+  .j-world .space h1 {
+    font-size: 30px;
+  }
+  .j-world .space .mint {
+    font-size: 13px;
+  }
+  .j-world .space .planet {
+    position: absolute;
+    height: 100%;
+  }
+  .space .orbitTools {
+    top: 25%;
+    right: 6px;
+  }
+  .orbitFoot {
+    bottom: 4%;
+    right: 10px;
+  }
+  .routePanel {
+    bottom: 90px;
+    padding: 8px 14px;
+    width: min(300px, 52vw);
+  }
+}
+
+.floorMesh {
+  position: absolute;
+  inset: 0;
+}
+.floorMesh canvas {
+  cursor: default;
+}
+.j-world .space .story {
+  max-width: min(32vw, 460px);
+}
+@media (max-width: 690px) {
+  .j-world .space .story {
+    max-width: none;
+  }
+}

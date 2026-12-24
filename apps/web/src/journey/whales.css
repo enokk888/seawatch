@@ -1,0 +1,323 @@
+.whaleStudy {
+  width: min(865px, 96vw);
+  max-width: 100%;
+  margin: auto;
+  box-sizing: border-box;
+  max-height: 94dvh;
+  padding: 0 26px 18px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: #effcff;
+  background: radial-gradient(ellipse at 10% 12%, #164358, #061f30f9 69%);
+  border: 1px solid #9de0ff44;
+  border-radius: 22px;
+  box-shadow: 0 20px 70px #0009;
+  backdrop-filter: blur(20px);
+  font:
+    14px/1.45 "Manrope Variable",
+    system-ui,
+    sans-serif;
+  scrollbar-width: thin;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.whaleStudy::backdrop {
+  background: #00131f80;
+}
+.whaleStudy header,
+.whaleStudy nav,
+.tagChoices,
+.tagLegend,
+.tagControls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+}
+.whaleStudy header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #0b2a3bf7;
+  padding: 10px 24px;
+  margin: 0 -26px 14px;
+  color: #93f6e8;
+  font-size: 12px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  font-weight: 750;
+}
+.whaleStudy button {
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+  background: #092235aa;
+  color: inherit;
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  align-items: center;
+  padding: 0 10px;
+  min-height: 44px;
+  border: 1px solid #7fcbdd55;
+  border-radius: 14px;
+}
+.whaleStudy button svg {
+  width: 20px;
+  flex-shrink: 0;
+}
+.whaleStudy button:hover {
+  background: #295268;
+}
+.whaleStudy button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.whaleStudy button[aria-pressed="true"],
+.whaleStudy .tagPrimary {
+  color: #052b36;
+  background: #97f4dd;
+}
+.whaleStudy :focus-visible {
+  outline: 2px solid #ffce90;
+  outline-offset: 2px;
+}
+.whaleStudy nav {
+  justify-content: start;
+}
+.whaleStudy h2 {
+  font-size: clamp(23px, 4vw, 36px);
+  line-height: 1.13;
+  letter-spacing: -0.04em;
+  margin: 19px 0 7px;
+}
+.whaleStudy p {
+  color: #c3dae6;
+  margin: 6px 0 15px;
+}
+.whaleStudy a,
+.whaleStudy summary {
+  color: #90f3de;
+}
+.whaleStudy details {
+  border-top: 1px solid #99e2ff44;
+  margin-top: 16px;
+}
+.whaleStudy summary {
+  cursor: pointer;
+  padding: 14px 0;
+}
+.tagGrid {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 24px;
+  align-items: center;
+}
+.tagChoices {
+  justify-content: start;
+  margin-bottom: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.tagChoices button {
+  flex: 1;
+}
+.tagChart {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #08253a;
+  border: 1px solid #98d8e352;
+}
+.tagChart small {
+  position: absolute;
+  bottom: 6px;
+  left: 8px;
+}
+.tagChart svg {
+  display: block;
+  width: 100%;
+  position: relative;
+}
+.tagChart canvas {
+  width: 100%;
+  position: absolute;
+  inset: 0;
+}
+.tagChart path {
+  stroke: #c3e4ff36;
+  stroke-dasharray: 3 5;
+}
+.tagChart text {
+  font: 13px system-ui;
+  fill: #d1ebfa;
+  stroke: #0a233999;
+  stroke-width: 3px;
+  paint-order: stroke;
+}
+.tagLegend {
+  padding: 9px 5px 0;
+  font-size: 12px;
+  color: #c3dae6;
+}
+.tagLegend span:first-child,
+.tagPanel .tagGap[data-alert="true"] {
+  color: #ffcb86;
+}
+.tagLegend span:nth-child(2) {
+  color: #72ffe1;
+}
+.tagStamp {
+  display: grid;
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
+}
+.tagStamp strong {
+  font-size: clamp(19px, 3vw, 26px);
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+}
+.tagStamp small,
+.tagAudio small {
+  color: #94f8df;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+.tagPanel input {
+  width: 100%;
+  height: 38px;
+  accent-color: #ffc577;
+  cursor: pointer;
+  margin: 4px 0;
+}
+.tagPrimary {
+  flex: 1;
+}
+.tagPanel p {
+  font-size: 13px;
+  margin: 14px 0;
+}
+.tagPanel > button {
+  width: 100%;
+}
+.tagAudio {
+  background: #021724;
+  padding: 18px;
+  border-radius: 18px;
+  margin: 16px 0;
+}
+.tagAudio h3 {
+  margin: 6px 0;
+}
+.tagAudio svg,
+.tagAudio audio {
+  display: block;
+  width: 100%;
+  margin: 12px 0;
+}
+.whaleStudy section:has(.tagAudio) {
+  max-width: 615px;
+  margin: auto;
+}
+.journey .migrationInfo button.tagLaunch {
+  font-size: 13px;
+  color: #a6f8e3;
+  background: #001d2ac4;
+  border: 1px solid #80eed98a;
+  padding: 6px 14px;
+  border-radius: 22px;
+  pointer-events: auto;
+  cursor: pointer;
+  margin-top: 6px;
+  min-height: 36px;
+}
+@media (max-width: 700px) {
+  .whaleStudy {
+    padding: 0 12px 12px;
+    width: 100%;
+    max-height: 97dvh;
+    margin: auto 0 0;
+    border-radius: 18px 18px 0 0;
+    font-size: 13px;
+  }
+  .whaleStudy header {
+    margin: 0 -12px 10px;
+    padding: 6px 12px;
+    font-size: 11px;
+  }
+  .whaleStudy nav button {
+    flex: 1;
+    padding: 0 6px;
+  }
+  .tagChoices {
+    gap: 4px;
+  }
+  .tagChoices button {
+    font-size: 12px;
+    padding: 0 4px;
+    min-width: 0;
+  }
+  .tagGrid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .tagChart,
+  .tagLegend {
+    max-width: 360px;
+    margin: auto;
+  }
+  .tagStamp {
+    gap: 1px;
+  }
+  .tagPanel {
+    width: 100%;
+    min-width: 0;
+  }
+  .tagAudio {
+    padding: 12px;
+  }
+}
+.tagChart svg,
+.tagAudio svg,
+.tagChart canvas {
+  height: auto;
+  cursor: default;
+}
+.whaleStudy nav {
+  position: static;
+  display: flex;
+}
+.whaleStudy header,
+.whaleStudy nav,
+.whaleStudy nav button {
+  height: auto;
+}
+.whaleStudy button.tagPrimary:hover,
+.whaleStudy button[aria-pressed="true"]:hover {
+  background: #b1ffe9;
+  color: #051b25;
+}
+.tagGrid {
+  scroll-margin-top: 62px;
+}
+.tagJumps {
+  display: flex;
+  justify-content: space-between;
+}
+.whaleStudy .tagJumps button {
+  font-size: 12px;
+  padding: 0 10px;
+  min-height: 36px;
+  color: #99f5e1;
+}
+.whaleStudy .tagListen {
+  color: #93fae1;
+}
+@media (max-width: 700px) {
+  .tagChart,
+  .tagLegend {
+    max-width: min(100%, 46dvh);
+  }
+  .whaleStudy header {
+    gap: 4px;
+  }
+}

@@ -1,0 +1,141 @@
+.voyCard.coverageCard {
+  width: min(43vw, 438px);
+  font-size: 14px;
+}
+.coverageCard p {
+  margin: 6px 0;
+}
+.coverageCard .covPoint {
+  font:
+    13px "IBM Plex Mono",
+    monospace;
+  color: var(--sea);
+}
+.coverageCard .covSwitch {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  font-weight: 700;
+  border-top: var(--rim);
+  margin-top: 12px;
+  cursor: pointer;
+}
+.covSwitch input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--sea);
+  margin: 0;
+}
+.covSwitch span {
+  font-weight: 400;
+  font-size: 12px;
+  color: #c1d9e3;
+  margin-left: auto;
+}
+.coverageCard .covCount b {
+  color: #ffd37a;
+  font-size: 20px;
+}
+.coverageCard .covBed b {
+  color: white;
+  font-size: 17px;
+}
+.covSeek,
+.covKey {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.journey .covSeek button {
+  background: #12384b;
+  color: var(--sea);
+  border-radius: 11px;
+  flex: 1;
+  justify-content: center;
+  min-height: 44px;
+  margin-top: 8px;
+  font-size: 14px;
+}
+.covKey {
+  font-size: 12px;
+  gap: 12px;
+}
+.covKey span::before {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  content: "";
+  margin-right: 5px;
+  background: #a77ac3;
+}
+.covKey [data-method="1"]::before {
+  background: #2be8cc;
+}
+.covKey [data-method="2"]::before {
+  background: #4b70e0;
+}
+.space .coverageAim {
+  position: absolute;
+  pointer-events: none;
+  z-index: 2;
+  transform: translate(-50%, -50%);
+  width: 24px;
+  height: 24px;
+  border: 2px solid white;
+  box-shadow:
+    0 0 0 1px #041827,
+    inset 0 0 0 1px #041827;
+  border-radius: 50%;
+}
+.coverageAim::after {
+  content: "";
+  position: absolute;
+  inset: 40%;
+  background: white;
+  box-shadow: 0 0 0 1px black;
+  border-radius: 50%;
+}
+@media (max-width: 690px) and (min-height: 501px) {
+  .voyCard.coverageCard {
+    top: 55%;
+    width: 100%;
+  }
+}
+@media (max-height: 500px) {
+  .voyCard.coverageCard {
+    width: 45%;
+    max-height: calc(100% - 85px);
+    top: 56%;
+  }
+}
+.orbitTools a {
+  width: 44px;
+  justify-content: center;
+  color: var(--sea);
+  border-bottom: var(--rim);
+}
+.space .coverageExit {
+  z-index: 2;
+  position: absolute;
+  left: var(--edge);
+  top: 20%;
+}
+
+.journey .covBack {
+  width: 100%;
+  margin-top: 7px;
+  line-height: 1.55;
+  border: var(--rim);
+  border-radius: 11px;
+  color: #ffda8b;
+  font-size: 12px;
+  padding: 6px;
+  justify-content: center;
+  text-align: center;
+}
+.coverageCard .voyRow:last-child {
+  font-size: 12px;
+}

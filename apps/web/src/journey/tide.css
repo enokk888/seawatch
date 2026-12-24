@@ -1,0 +1,625 @@
+.journey.tide {
+  --edge: clamp(20px, 5vw, 110px);
+  --sea: #9aefdc;
+  --rail: min(20dvh, 11vw);
+  --foot: 0px;
+  background:
+    radial-gradient(ellipse at 75% 0%, #0d2b37, transparent 58%), #03101a;
+}
+.journey.tide .jtop {
+  padding: clamp(12px, 2.4dvh, 26px) var(--edge);
+  background: linear-gradient(#01111cdc, transparent);
+  pointer-events: none;
+}
+.tide .jtop > * {
+  pointer-events: auto;
+}
+.journey.tide .jbrand {
+  font-size: clamp(21px, 1.65vw, 32px);
+}
+.journey.tide .tools {
+  border: none;
+  background: none;
+  gap: 8px;
+  padding: 0;
+}
+.journey.tide .tools > button,
+.journey.tide .tools .soundButton {
+  display: flex;
+  border-radius: 50%;
+  border: var(--rim);
+  background: #031a28bc;
+  width: 44px;
+  height: 44px;
+  justify-content: center;
+  backdrop-filter: blur(15px);
+}
+.journey.tide .tools :is(.logOpen, [aria-label="Expedition album"]) {
+  display: none;
+}
+.journey.tide .seaTabs {
+  top: 50%;
+  position: absolute;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  gap: clamp(20px, 2.5vw, 48px);
+  background: #021522bd;
+  border: var(--rim);
+  border-radius: 48px;
+  backdrop-filter: blur(22px);
+  padding: 4px 26px;
+}
+.journey.tide .seaTabs a {
+  color: #c4d6db;
+  font-size: 15px;
+  position: relative;
+}
+.journey.tide .seaTabs a:is([aria-current], :hover) {
+  color: var(--sea);
+}
+.seaTabs a[aria-current]:after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: calc(50% - 10px);
+  width: 20px;
+  height: 2px;
+  background: var(--sea);
+}
+.journey.j-earth .earthIntro {
+  left: var(--edge);
+  top: 40%;
+  max-width: 42vw;
+}
+.tide .oceanKicker:before {
+  display: none;
+}
+.journey.tide .earthIntro h1 {
+  font-size: min(6.45vw, 11dvh);
+  line-height: 1.04;
+  margin: 18px 0;
+}
+.tide .earthIntro p {
+  max-width: 36ch;
+  line-height: 1.58;
+  font-size: clamp(16px, 1.23vw, 21px);
+}
+.diveActions {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+  margin-top: 26px;
+}
+.journey.tide .earthIntro .launchSwim {
+  margin: 0;
+  width: auto;
+  padding: 0 28px;
+}
+.journey.tide .returnDive {
+  font-size: 14px;
+}
+.habitatPicker {
+  position: absolute;
+  bottom: calc(var(--foot) + 3.6dvh);
+  z-index: 2;
+  left: var(--edge);
+  right: var(--edge);
+}
+.pickerLine {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.pickerLine span,
+.seaPage small {
+  font:
+    12px "IBM Plex Mono",
+    monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--sea);
+}
+.pickerLine span:first-child {
+  margin-right: auto;
+  color: #e3edf2;
+}
+.journey.tide .pickerLine a {
+  border: var(--rim);
+  border-radius: 50%;
+  width: 44px;
+  justify-content: center;
+  margin: 0;
+  background: #02172588;
+}
+.journey.tide .pickerLine svg {
+  display: block;
+  width: 20px;
+}
+.ecosystemRail,
+.seaGrid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 1.15vw;
+  position: relative;
+}
+.journey.tide .ecosystemRail a,
+.journey.tide .questionTile,
+.seaFeature,
+.filmTile > span {
+  display: flex;
+  position: relative;
+  overflow: hidden;
+  border-radius: 17px;
+  border: var(--rim);
+  background: #092232;
+  align-items: end;
+  height: var(--rail);
+  isolation: isolate;
+  width: 100%;
+}
+.journey.tide .ecosystemRail a:is([aria-current], :hover),
+.journey.tide .questionTile:hover,
+.filmTile:hover > span {
+  border-color: var(--sea);
+  box-shadow: 0 0 0 1px var(--sea);
+}
+.ecosystemRail [aria-current]:after {
+  content: "✓";
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  border-radius: 50%;
+  width: 23px;
+  line-height: 23px;
+  text-align: center;
+  background: var(--sea);
+  color: #082535;
+}
+.oceanArt,
+.seaFeature > img,
+.filmTile > span > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -1;
+}
+.oceanArt {
+  overflow: hidden;
+  container-type: size;
+}
+.oceanArt:before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(202cqw, 359cqh);
+  height: max(202cqh, 114cqw);
+  background: url(./posters/seas.webp) center/100% 100%;
+  transform: translate(-25%, -25%);
+}
+.art-arctic:before {
+  transform: translate(-75%, -25%);
+}
+.art-vents:before {
+  transform: translate(-25%, -75%);
+}
+.art-abyss:before {
+  transform: translate(-75%, -75%);
+}
+.art-reef:before,
+.art-lagoon:before {
+  width: 100%;
+  height: 100%;
+  transform: translate(-50%, -50%);
+  background: url(./posters/lagoon.webp) center/cover;
+}
+.art-reef:before {
+  background-image: url(./posters/canyon.webp);
+}
+.ecosystemRail strong,
+.questionTile strong {
+  background: linear-gradient(transparent, #010c19f7);
+  color: white;
+  padding: 55px 12px 14px;
+  width: 100%;
+  text-align: left;
+  font-size: clamp(13px, 1.13vw, 20px);
+  letter-spacing: -0.02em;
+}
+.journey.tide .earthMarker[data-selected="true"] {
+  border: 0;
+  box-shadow: none;
+  background: none;
+}
+.journey.tide .earthMarker[data-selected="true"]:after {
+  background: var(--sea);
+  box-shadow:
+    0 0 0 9px #96ffe968,
+    0 0 0 10px #96ffe9ba;
+}
+.journey.tide .earthMarker span {
+  border-radius: 32px;
+}
+.journey.directSwim .swimOptions .quickLight {
+  padding: 0;
+  width: 46px;
+}
+.swimOptions .quickLight[aria-pressed="true"] {
+  color: #042331;
+  background: var(--sea);
+}
+.journey.directSwim .swimTip {
+  max-width: 50vw;
+}
+.journey.tide:not(.j-earth) .chapter {
+  inset: clamp(86px, 11dvh, 126px) 0 var(--foot);
+  padding: 0;
+  overflow: auto;
+}
+.seaPage {
+  max-width: 1720px;
+  margin: auto;
+  padding: 20px var(--edge) 80px;
+}
+.journey.tide .seaPage h1,
+.seaPage h2 {
+  font:
+    400 clamp(44px, 5vw, 88px)/1.07 Georgia,
+    serif;
+  letter-spacing: -0.05em;
+  margin: 16px 0 30px;
+  text-wrap: balance;
+}
+.seaPage h2 {
+  font-size: clamp(28px, 3vw, 48px);
+  margin: 38px 0 18px;
+}
+.seaPage p {
+  color: #cce1e8;
+  line-height: 1.6;
+  max-width: 44ch;
+}
+.seaLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 20px 0;
+}
+.seaLinks:first-child {
+  margin-top: 0;
+}
+.seaLinks :is(a, button) {
+  border: var(--rim);
+  border-radius: 28px;
+  padding: 0 18px;
+}
+.seaGrid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+.journey.tide .questionTile,
+.filmTile > span {
+  height: auto;
+  aspect-ratio: 1.65;
+}
+.questionTile strong {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 78px 22px 20px;
+  font-size: clamp(17px, 1.45vw, 28px);
+  background: linear-gradient(transparent, #010f1aec 78%);
+}
+.questionTile strong svg:last-child {
+  flex: none;
+  margin-left: auto;
+}
+.journey.tide .resumeCard {
+  aspect-ratio: auto;
+  height: clamp(180px, 30dvh, 380px);
+}
+.journey.tide .chapterCard,
+.journey.tide .filmTile {
+  flex-direction: column;
+  align-items: start;
+  text-align: left;
+  overflow-wrap: anywhere;
+  gap: 10px;
+}
+.journey.tide .chapterCard {
+  border: var(--rim);
+  background: #092536;
+  border-radius: 16px;
+  padding: 22px;
+}
+.chapterCard strong,
+.filmTile strong {
+  font-size: 1.2em;
+}
+.filmTile > span {
+  aspect-ratio: 16/9;
+  align-items: center;
+  justify-content: center;
+}
+.filmTile em {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  padding: 5px 9px;
+  border-radius: 9px;
+  font:
+    13px "IBM Plex Mono",
+    monospace;
+  color: white;
+  background: #03101cdb;
+}
+.seaFeature {
+  height: auto;
+  min-height: 44dvh;
+  padding: 4%;
+}
+.seaFeature > div {
+  position: relative;
+  max-width: 480px;
+}
+.seaFeature:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, #010c19f7, transparent 90%),
+    linear-gradient(transparent 50%, #010e1dba);
+  z-index: 0;
+}
+@media (max-width: 900px), (orientation: portrait) {
+  .journey.tide {
+    --rail: clamp(80px, 12dvh, 150px);
+    --foot: calc(68px + env(safe-area-inset-bottom));
+  }
+  .journey.tide .jtop {
+    padding: 12px var(--edge);
+  }
+  .journey.tide .seaTabs {
+    position: fixed;
+    inset: auto 0 0;
+    transform: none;
+    height: var(--foot);
+    background: #03121bf7;
+    justify-content: space-around;
+    border-radius: 0;
+    border: 0;
+    border-top: var(--rim);
+    padding: 0 0 env(safe-area-inset-bottom);
+    gap: 0;
+  }
+  .journey.tide .seaTabs a {
+    flex-direction: column;
+    width: 25%;
+    font-size: 11px;
+    gap: 4px;
+  }
+  .journey.tide .seaTabs a svg {
+    display: block;
+    width: 20px;
+    height: 20px;
+  }
+  .journey.tide .seaTabs a {
+    justify-content: center;
+  }
+  .seaTabs a:after {
+    display: none;
+  }
+  .habitatPicker {
+    bottom: calc(var(--foot) + 9px);
+    left: 0;
+    right: 0;
+  }
+  .pickerLine {
+    padding: 0 var(--edge);
+    margin: 0;
+    gap: 3px;
+  }
+  .pickerLine span {
+    font-size: 10px;
+  }
+  .journey.tide .pickerLine a {
+    border: 0;
+    background: none;
+  }
+  .ecosystemRail {
+    display: flex;
+    padding: 3px var(--edge);
+    overflow-x: auto;
+    scrollbar-width: none;
+    scroll-snap-type: x proximity;
+    gap: 11px;
+  }
+  .journey.tide .ecosystemRail a {
+    flex: none;
+    width: clamp(126px, 35vw, 220px);
+    scroll-snap-align: center;
+    border-radius: 13px;
+  }
+  .ecosystemRail strong {
+    padding: 35px 9px 10px;
+  }
+  .ecosystemRail [aria-current]:after {
+    width: 18px;
+    line-height: 18px;
+    right: 7px;
+    top: 7px;
+  }
+  .seaGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .journey.tide .questionTile {
+    aspect-ratio: 1.2;
+  }
+  .questionTile strong {
+    padding: 55px 14px 14px;
+    font-size: 16px;
+  }
+  .journey.tide:not(.j-earth) .chapter {
+    inset: 76px 0 var(--foot);
+  }
+  .seaPage {
+    padding-bottom: 32px;
+  }
+}
+@media (orientation: portrait) {
+  .journey.tide .earthIntro {
+    top: auto;
+    bottom: calc(var(--foot) + var(--rail) + 7dvh + 14px);
+    max-width: none;
+    text-align: center;
+  }
+  .tide .oceanKicker {
+    display: none;
+  }
+  .journey.tide .earthIntro h1 {
+    font-size: min(10.5vw, 5.55dvh);
+    margin: 0 0 9px;
+  }
+  .journey.tide .earthIntro p {
+    margin: auto;
+    line-height: 1.4;
+    font-size: clamp(13px, 1.8dvh, 18px);
+  }
+  .diveActions {
+    margin-top: 14px;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: nowrap;
+  }
+  .journey.tide .earthIntro .launchSwim {
+    min-height: 46px;
+    font-size: 15px;
+    padding: 0 22px;
+    flex: none;
+  }
+  .journey.tide .earthIntro :is(.retrySwim, .returnDive) {
+    font-size: 12px;
+  }
+  .journey.tide .jnotice {
+    top: 64px;
+    font-size: 10px;
+  }
+  .journey.tide .earthMarker span {
+    display: none;
+  }
+  .journey.tide .earthMarker[data-selected="true"] span {
+    display: block;
+    bottom: 100%;
+    font-size: 12px;
+    padding: 7px 12px;
+  }
+  .journey.directSwim .swimTip {
+    top: 20%;
+    bottom: auto;
+    left: var(--edge);
+  }
+}
+@media (max-width: 600px) {
+  .journey.tide .questionTile {
+    aspect-ratio: 0.86;
+  }
+  .questionTile strong svg {
+    display: none;
+  }
+  .seaFeature {
+    padding: 22px;
+    min-height: 360px;
+  }
+  .seaFeature:before {
+    background: linear-gradient(transparent, #010c19bb 35%, #010c19);
+  }
+  .seaLinks {
+    font-size: 13px;
+  }
+  .seaLinks :is(a, button) {
+    padding: 0 12px;
+  }
+  .journey.tide .chapterCard {
+    padding: 12px;
+  }
+  .journey.directSwim .swimOptions {
+    gap: 6px;
+  }
+}
+@media (max-height: 700px) and (orientation: portrait) {
+  .journey.tide .earthIntro {
+    bottom: calc(var(--foot) + var(--rail) + 61px);
+  }
+  .journey.tide .earthIntro p {
+    display: none;
+  }
+  .diveActions {
+    margin-top: 8px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .journey.tide {
+    --foot: 0px;
+    --rail: 62px;
+  }
+  .journey.tide .earthIntro {
+    top: 43%;
+  }
+  .journey.tide .earthIntro h1 {
+    font-size: 9dvh;
+    margin: 4px 0;
+  }
+  .journey.tide .earthIntro p,
+  .pickerLine,
+  .oceanKicker,
+  .journey.tide .returnDive {
+    display: none;
+  }
+  .diveActions {
+    margin-top: 10px;
+  }
+  .journey.tide .earthIntro .launchSwim {
+    min-height: 44px;
+  }
+  .journey.tide .seaTabs {
+    position: static;
+    transform: none;
+    background: none;
+    width: 54%;
+    height: auto;
+    border: none;
+  }
+  .journey.tide .seaTabs a {
+    font-size: 11px;
+    flex-direction: column;
+  }
+  .journey.tide .jbrand {
+    font-size: 16px;
+  }
+  .journey.tide .tools {
+    gap: 0;
+  }
+  .journey.tide .tools .soundButton {
+    display: none;
+  }
+  .habitatPicker {
+    bottom: 6px;
+  }
+}
+@media (max-width: 360px) {
+  .pickerLine span:nth-child(2) {
+    display: none;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .journey.tide .seaTabs {
+    background: #031321c9;
+  }
+}

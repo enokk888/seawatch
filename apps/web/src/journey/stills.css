@@ -1,0 +1,73 @@
+.journey .directory .stillChoice {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  justify-content: start;
+  padding: 12px;
+  gap: 14px;
+  border: var(--rim);
+  border-radius: 14px;
+  background: #0a2b3a;
+}
+.stillChoice span {
+  flex: 1;
+}
+.stillChoice small {
+  margin-top: 4px;
+}
+.journey .directory .stillChoice[aria-pressed="true"] {
+  border-color: var(--sea);
+  background: #103c43;
+  color: var(--sea);
+}
+.stillFrame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 67% 50%;
+  pointer-events: none;
+}
+.stillMissing {
+  position: absolute;
+  top: 24%;
+  right: 12%;
+  color: var(--sea);
+}
+.filmEarth {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at 71% 50%,
+    #1d577b,
+    #041827 44%,
+    #010712 76%
+  );
+}
+.filmEarth canvas {
+  position: absolute;
+  left: 71%;
+  top: 50%;
+  height: auto;
+  aspect-ratio: 1;
+  width: min(72vw, 89vh);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  box-shadow:
+    0 0 4px 2px #70daff,
+    0 0 32px #27a0e791,
+    0 0 120px #1f7ed444;
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  .filmEarth canvas {
+    left: 50%;
+    top: 28%;
+    width: min(87vw, 42dvh);
+  }
+  .stillFrame {
+    height: 66%;
+    mask-image: linear-gradient(black 68%, transparent);
+  }
+}

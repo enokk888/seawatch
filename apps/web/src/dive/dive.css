@@ -1,0 +1,247 @@
+.dive {
+  height: 100dvh;
+  overflow: auto;
+  background: #061620;
+  color: #f2fbff;
+}
+.dgrid {
+  max-width: 1530px;
+  margin: auto;
+  display: grid;
+  grid-template-columns: clamp(340px, 29vw, 420px) 1fr;
+}
+.dside,
+.dmain {
+  min-width: 0;
+  padding: 24px 30px;
+}
+.dside {
+  background: #0b1c28;
+  border-right: 1px solid var(--line);
+}
+.dive b,
+.dive button {
+  color: var(--cyan);
+}
+.dive em {
+  font-style: normal;
+  color: #ffbe77;
+}
+.dive small,
+.dive p,
+.dive label,
+.dkey,
+.dive summary {
+  color: #aac2cd;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.dive summary {
+  cursor: pointer;
+  padding: 9px 0;
+}
+.dive details {
+  overflow-wrap: anywhere;
+}
+.dive small,
+.dive .dcap,
+.dmap span,
+.profile text,
+.drow strong {
+  font:
+    12px "IBM Plex Mono",
+    monospace;
+}
+.dive .dcap {
+  text-transform: uppercase;
+  letter-spacing: 1.8px;
+  font-size: 11px;
+}
+.dive select {
+  font-size: 13px;
+  font-weight: 600;
+}
+.dive input[type="range"] {
+  accent-color: var(--cyan);
+  padding: 0;
+  height: 20px;
+  margin: 6px 0;
+  cursor: pointer;
+}
+.profile {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 34vh;
+  fill: #abc4cf;
+}
+.drow,
+.dkey,
+.dive form {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.drow {
+  justify-content: space-between;
+}
+.dkey {
+  margin: 12px 0;
+  gap: 6px 16px;
+}
+.dnote {
+  background: #112b39;
+  border: 1px solid #224150;
+  border-radius: 9px;
+  padding: 13px;
+  margin: 15px 0 6px;
+}
+.dnote p {
+  margin: 5px 0 0;
+}
+.dtitle {
+  margin-bottom: 14px;
+}
+.dtitle h2 {
+  font-size: 21px;
+  margin-right: auto;
+  letter-spacing: -0.6px;
+}
+.dive button {
+  padding: 7px 11px;
+  background: #102936;
+  border: 1px solid #294553;
+  border-radius: 7px;
+  font-size: 13px;
+}
+.dive button[aria-pressed="true"] {
+  color: #061620;
+  background: var(--cyan);
+}
+.dmap,
+.dplot {
+  position: relative;
+  background: #03101a;
+}
+.dmap {
+  height: clamp(245px, 33vh, 430px);
+  overflow: hidden;
+  border: 1px solid #28485b;
+  border-radius: 11px;
+}
+.dmap svg,
+.dplot svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.dmap span {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  background: #081823dd;
+  color: #ffcb8f;
+  border-radius: 5px;
+  padding: 6px 9px;
+  pointer-events: none;
+}
+.dive .draw,
+.dive .dplot button {
+  position: absolute;
+  inset: 0;
+  background: transparent;
+  border: none;
+  width: 100%;
+  cursor: crosshair;
+}
+.dive form label {
+  flex: 1;
+}
+.drow select {
+  width: auto;
+  margin: 0;
+  height: 33px;
+  padding: 0 6px;
+}
+.dmodel {
+  justify-content: start;
+  padding-bottom: 15px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 15px;
+}
+.dmodel small {
+  margin-left: auto;
+}
+.dmodel i {
+  display: inline-block;
+  width: 65px;
+  height: 7px;
+  background: linear-gradient(90deg, #184f87, #169a9a, #8ed957, #e39d56);
+}
+.dslice h2 {
+  margin-right: auto;
+}
+.dplot {
+  height: clamp(150px, 20vh, 260px);
+  margin: 18px 9px 35px 58px;
+}
+.dplot small {
+  position: absolute;
+  right: calc(100% + 9px);
+  transform: translateY(-50%);
+  white-space: nowrap;
+  font-size: 11px;
+}
+.dslice > .drow + .drow {
+  margin-top: 5px;
+}
+@media (max-width: 1050px) {
+  .dside,
+  .dmain {
+    padding: 17px;
+  }
+  .drow {
+    gap: 7px;
+  }
+  .dtitle h2 {
+    font-size: 17px;
+  }
+  .dmap {
+    height: 235px;
+  }
+}
+@media (max-width: 810px) {
+  .dgrid {
+    display: flex;
+    flex-direction: column;
+  }
+  .dmain {
+    order: -1;
+  }
+  .dmap {
+    height: 210px;
+  }
+  .dside {
+    border-top: 1px solid var(--line);
+  }
+  .dtitle h2 {
+    width: 100%;
+  }
+  .dive .drow select,
+  .dive button {
+    font-size: 12px;
+  }
+  .dmodel small {
+    margin-left: 0;
+  }
+  .dive .drow small {
+    font-size: 11px;
+  }
+  .dive .profile {
+    max-height: 320px;
+  }
+  .dslice > .drow:first-child h2 {
+    width: 100%;
+  }
+}

@@ -1,0 +1,378 @@
+.journey .directory :is(.ecoEntry, .stationEntry, .archiveEntry) {
+  display: flex;
+  width: 100%;
+  text-align: left;
+  justify-content: start;
+  padding: 0.72em 0.25em;
+  border-bottom: var(--rim);
+  gap: 1em;
+}
+.directory :is(.ecoEntry, .stationEntry, .archiveEntry) svg:last-child {
+  margin-left: auto;
+}
+.journey .reefCopy .ecoLink {
+  padding: 0;
+  text-align: left;
+  color: var(--sea);
+  min-height: 32px;
+}
+.journey .ecoLink:hover em {
+  text-decoration: underline;
+}
+.journey .logBook header .ecoFromBook {
+  color: var(--sea);
+  font-size: 14px;
+}
+.logBook header .ecoFromBook + button {
+  margin-left: 0;
+}
+.journey .eco {
+  width: min(1090px, 96vw);
+  max-width: 96vw;
+  max-height: 94dvh;
+  padding: 0;
+  box-sizing: border-box;
+  margin: auto;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background:
+    radial-gradient(ellipse at 70% 0, #103648, transparent 55%), #041926;
+  border: var(--rim);
+  border-radius: 24px;
+  font-size: 16px;
+  line-height: 1.45;
+  color: #edfaff;
+  overflow-wrap: anywhere;
+  box-shadow: 0 40px 90px #00111ec9;
+}
+.eco::backdrop {
+  background: #000e19dd;
+  backdrop-filter: blur(12px);
+}
+.eco header,
+.eco footer,
+.ecoTabs,
+.ecoCoord {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.eco header,
+.eco footer {
+  padding: 7px 22px;
+  background: #062536;
+  border-bottom: var(--rim);
+  font-size: 15px;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.eco footer {
+  position: static;
+  border-top: var(--rim);
+}
+.eco header > span,
+.ecoTag {
+  letter-spacing: 0.13em;
+  color: var(--sea);
+  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 700;
+}
+.ecoBody {
+  padding: clamp(18px, 3vw, 42px);
+}
+.eco h2,
+.eco h3,
+.journey .ecoShelf b {
+  font:
+    400 clamp(36px, 4vw, 56px)/1.07 Georgia,
+    serif;
+  letter-spacing: -0.04em;
+  margin: 8px 0;
+}
+.eco h2:focus {
+  outline: none;
+}
+.eco h3 {
+  font-size: 26px;
+  margin: 22px 0 12px;
+}
+.ecoTabs {
+  margin: 18px 0 22px;
+  color: #c5dbe2;
+}
+.ecoTabs button,
+.eco .ecoFocus {
+  border: var(--rim);
+  padding: 0 16px;
+  border-radius: 32px;
+  font-size: 14px;
+  color: var(--sea);
+  background: #022532;
+}
+.eco button[aria-pressed="true"] {
+  background: var(--sea);
+  color: #001d29;
+}
+.ecoShelf {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+.journey .ecoShelf > button {
+  display: block;
+  padding: 0 0 16px;
+  text-align: left;
+  background: #082334;
+  border: var(--rim);
+  border-radius: 17px;
+  overflow: hidden;
+}
+.ecoShelf > button:hover {
+  border-color: var(--sea);
+}
+.ecoWater {
+  position: relative;
+  background: radial-gradient(ellipse at 48% 20%, #195569, #041b2d 86%);
+  isolation: isolate;
+}
+.ecoWater:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: repeating-radial-gradient(
+    ellipse at 49% 52%,
+    transparent 0 30px,
+    #a2d8ec16 31px,
+    transparent 32px
+  );
+}
+.journey .ecoWater svg.specimen {
+  width: 100%;
+  height: auto;
+  display: block;
+  filter: drop-shadow(0 11px 8px #0006);
+  stroke-width: 1;
+}
+.ecoWater span {
+  position: absolute;
+  right: 9px;
+  top: 9px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 18px;
+  font-size: 12px;
+  color: #001d29;
+  background: var(--sea);
+}
+.journey .ecoShelf b {
+  display: block;
+  font-size: clamp(20px, 2.1vw, 28px);
+  margin: 14px 15px 3px;
+}
+.ecoShelf em,
+.ecoIntro em {
+  font:
+    italic 17px Georgia,
+    serif;
+  color: #b1d6e5;
+}
+.ecoShelf em {
+  display: block;
+  margin: 0 15px;
+  font-size: 15px;
+}
+.ecoIntro,
+.ecoColumns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(24px, 4vw, 60px);
+}
+.ecoIntro {
+  align-items: center;
+  border-bottom: var(--rim);
+  padding-bottom: 26px;
+}
+.ecoIntro .ecoWater {
+  border: var(--rim);
+  border-radius: 18px;
+  overflow: hidden;
+  padding: 18px 0;
+}
+.ecoIntro .ecoWater small {
+  position: absolute;
+  bottom: 8px;
+  left: 15px;
+}
+.eco p {
+  font-size: 16px;
+  color: #d4e5e9;
+  margin: 12px 0;
+}
+.journey .eco a {
+  color: var(--sea);
+  font-size: 14px;
+}
+.eco small {
+  display: block;
+  font-size: 12px;
+  color: #b1c9d2;
+}
+.eco .ecoWarn {
+  margin: 10px 24px;
+  color: #ffda93;
+}
+.ecoMap {
+  position: relative;
+  overflow: hidden;
+  border: var(--rim);
+  border-radius: 14px;
+}
+.ecoMap canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+  cursor: crosshair;
+}
+.ecoMap i {
+  pointer-events: none;
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 18px;
+  height: 18px;
+  border: 2px solid white;
+  box-shadow: 0 0 5px #002;
+  border-radius: 50%;
+}
+.ecoCoord {
+  text-align: center;
+  font-size: 13px;
+  margin: 10px 0;
+  flex-wrap: nowrap;
+}
+.ecoCoord button,
+.eco header button {
+  min-width: 44px;
+  justify-content: center;
+}
+.ecoCoord b,
+.ecoNumbers b {
+  color: #ffdc91;
+}
+.ecoNumbers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  justify-content: space-between;
+  font-size: 13px;
+}
+.ecoNumbers b {
+  display: block;
+  font-size: 20px;
+}
+.ecoPhotos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.ecoPhotos figure {
+  margin: 0;
+  font-size: 13px;
+}
+.ecoPhotos img {
+  width: 100%;
+  border-radius: 10px;
+}
+.eco summary {
+  cursor: pointer;
+  padding: 12px 0;
+  border-bottom: var(--rim);
+  color: var(--sea);
+}
+@media (max-width: 740px) {
+  .ecoIntro,
+  .ecoColumns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+  .ecoShelf {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .ecoShelf em {
+    font-size: 14px;
+    margin: 0 9px;
+  }
+  .journey .ecoShelf b {
+    margin: 9px;
+  }
+  .eco header,
+  .eco footer {
+    padding: 5px 12px;
+  }
+  .ecoIntro .ecoWater {
+    padding: 4px 0 16px;
+  }
+  .eco .ecoBody {
+    padding: 14px;
+  }
+  .eco h2 {
+    font-size: 34px;
+  }
+}
+@media (max-width: 515px) {
+  .ecoFromBook span {
+    display: none;
+  }
+  .logBook header {
+    gap: 4px;
+  }
+  .ecoWater span {
+    padding: 2px 6px;
+    font-size: 10px;
+    top: 4px;
+    right: 4px;
+  }
+  .ecoShelf .ecoWater {
+    padding-top: 12px;
+  }
+}
+.journey .eco button[aria-pressed="true"]:hover {
+  color: #001d29;
+}
+.ecoHint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 22px;
+  border: var(--rim);
+  border-radius: 16px;
+  background: linear-gradient(130deg, #0b3346, #092232);
+  grid-column: span 2;
+}
+.ecoHint h3 {
+  margin: 8px 0;
+}
+.ecoHint button {
+  flex-shrink: 0;
+  white-space: nowrap;
+  align-self: center;
+}
+.ecoHint p {
+  margin: 0;
+  max-width: 38ch;
+  font-size: 14px;
+}
+@media (max-width: 740px) {
+  .ecoHint {
+    grid-column: 1/-1;
+    flex-wrap: wrap;
+  }
+}

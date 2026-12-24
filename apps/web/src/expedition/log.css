@@ -1,0 +1,284 @@
+.log {
+  background: #061620;
+  height: 100dvh;
+  overflow: auto;
+}
+.log header a,
+.lognotes h2,
+.logdetail small,
+.openSurvey {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.log header a {
+  margin-left: auto;
+  font-size: 14px;
+}
+.log main {
+  display: block;
+  max-width: 1260px;
+  margin: auto;
+  height: auto;
+  padding: 34px;
+}
+.logtitle,
+.loggrid,
+.dates,
+.logstats {
+  display: grid;
+  gap: 18px;
+}
+.logtitle {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+}
+.logtitle small,
+.logdetail small,
+.dates small,
+.lognotes time {
+  font:
+    12px "IBM Plex Mono",
+    monospace;
+}
+.logtitle small {
+  letter-spacing: 1.5px;
+  color: var(--cyan);
+}
+.logtitle h1 {
+  font-size: clamp(25px, 3vw, 36px);
+  margin: 10px 0 0;
+}
+.log p,
+.log small {
+  font-size: 13px;
+  color: #acc4d0;
+  line-height: 1.6;
+}
+.logtitle p {
+  margin: 0;
+}
+.dates {
+  grid-template-columns: repeat(8, 1fr);
+  gap: 8px;
+  margin: 26px 0;
+}
+.dates button {
+  display: block;
+  padding: 12px;
+  border: 1px solid #284353;
+  border-radius: 9px;
+  background: #102633;
+  font-size: 16px;
+  text-align: left;
+}
+.dates small {
+  font-size: 11px;
+}
+.dates button[aria-pressed="true"] {
+  color: #102633;
+  background: var(--cyan);
+  border-color: #adfff5;
+}
+.dates button[aria-pressed="true"] small {
+  color: #193848;
+}
+.loggrid {
+  grid-template-columns: 1.4fr 1fr;
+  gap: 26px;
+}
+.log figure {
+  margin: 0;
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #0b1c28;
+}
+.log canvas {
+  height: auto;
+  display: block;
+  cursor: default;
+  touch-action: auto;
+}
+.log figcaption {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  background: #071822ec;
+  color: #ebfafb;
+  border-radius: 6px;
+  padding: 7px 10px;
+  font-size: 11px;
+}
+.logstats {
+  grid-template-columns: repeat(3, 1fr);
+  margin: 15px 0;
+  gap: 8px;
+}
+.logstats > div,
+.logdetail {
+  border-radius: 11px;
+  padding: 14px;
+  background: #0c202e;
+  border: 1px solid #213b4d;
+}
+.logstats b {
+  font-size: 23px;
+}
+.logstats i {
+  margin-right: 4px;
+}
+.logdetail {
+  padding: 24px;
+  align-self: start;
+}
+.logdetail h2 {
+  font-size: 28px;
+  margin: 10px 0;
+}
+.logdetail small {
+  color: var(--cyan);
+}
+.lognotes {
+  border-top: 1px solid #294455;
+  margin-top: 18px;
+  padding-top: 10px;
+}
+.lognotes h2 {
+  font-size: 17px;
+}
+.lognotes > a {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 0;
+  border-block-start: 1px solid #294455;
+  min-height: 55px;
+}
+.lognotes strong {
+  color: white;
+  font-size: 14px;
+}
+.lognotes strong small {
+  color: #adc3ce;
+  font:
+    12px "Manrope Variable",
+    sans-serif;
+}
+.log a:focus-visible {
+  outline: 2px solid #ffbf78;
+  outline-offset: 3px;
+}
+.log .openSurvey {
+  background: #16414a;
+  color: #83ebdb;
+  font-size: 14px;
+  justify-content: center;
+  min-height: 46px;
+  border-radius: 8px;
+  font-weight: 700;
+}
+.logdetail > p:last-child {
+  margin-bottom: 0;
+  font-size: 11px;
+}
+@media (max-width: 980px) {
+  .dates {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .loggrid {
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .logstats > div {
+    padding: 9px;
+  }
+  .logstats small {
+    font-size: 11px;
+  }
+  .logdetail {
+    padding: 15px;
+  }
+  .log main {
+    padding: 18px;
+  }
+}
+@media (max-width: 760px) {
+  .loggrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .logtitle {
+    display: block;
+  }
+  .logtitle p {
+    margin-top: 7px;
+  }
+  .dates {
+    gap: 5px;
+    margin: 15px 0;
+  }
+  .dates button {
+    font-size: 14px;
+    padding: 8px 4px;
+    text-align: center;
+  }
+  .dates small {
+    font-size: 10px;
+  }
+  .lognotes > a {
+    gap: 8px;
+  }
+  .lognotes strong {
+    font-size: 12px;
+  }
+  .logstats b {
+    font-size: 19px;
+  }
+  .log figcaption {
+    font-size: 10px;
+  }
+  .log header {
+    height: 66px;
+  }
+  .log main {
+    padding: 12px;
+  }
+  .logstats {
+    gap: 5px;
+  }
+  .logstats > div {
+    padding: 7px;
+  }
+}
+.log .dates {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+.logZoom,
+.logScale {
+  position: absolute;
+  background: #061620da;
+  color: #e3fcff;
+  right: 12px;
+}
+.logZoom {
+  top: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  border: 1px solid #6acabe;
+  min-height: 44px;
+}
+.logScale {
+  bottom: 12px;
+  font:
+    11px "IBM Plex Mono",
+    monospace;
+  text-align: center;
+  border-bottom: 2px solid white;
+  padding: 4px 0;
+  white-space: nowrap;
+}
