@@ -1,3 +1,4 @@
+import { currentField, wakeField, type WaterClock } from "./waterMotion";
 import * as T from "three";
 import { randomStream } from "./marine";
 import type { Obstacle } from "../../../../packages/science/roam";
@@ -111,12 +112,18 @@ if(swDay>0.){
 swFlow=texture2D(swChart,swWater*.68+swTime*vec2(.014,-.023));
 float swLace=texture2D(swChart,swWater+swFlow.rg*.136+swTime*.013).a;
 swShimmer=(swLace+swFlow.a*.48)*(.52+swA.g);
+#ifdef SW_CANOPY
+  float gap=smoothstep(.33,.69,swFlow.r+.17*(swFlow.g-.5));
+  diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.48,.65,.56),vec3(1.32,1.21,.95),gap),swDay);
+#endif
 }
 diffuseColor.rgb*=max(.15,1.+swGrain*swRough);
 `;
 const sand = `
 float swRipples=sin(swP.z*23.+swP.x*6.+7.*swA.g+1.4*swB.g);
-diffuseColor.rgb*=(.88+.13*swRipples+.15*swGrain)*texture2D(swShade,(swP.xz+vec2(21.,27.5))/vec2(62.,43.)).r;
+float swDune=smoothstep(.22,.74,swA.r);
+diffuseColor.rgb*=mix(vec3(.69,.78,.67),vec3(1.13,1.05,.96),swDune);
+diffuseColor.rgb*=(.89+.18*swRipples+.22*swGrain)*texture2D(swShade,(swP.xz+vec2(21.,27.5))/vec2(62.,43.)).r;
 `;
 const water = `
 float swUp=clamp((normal*mat3(viewMatrix)).y*.72+.49,.0,1.);
@@ -149,7 +156,7 @@ export function optics(rocks: Obstacle[], bed: T.Material) {
     lamp = { value: 0 };
   const axis = new T.Vector3(0, 0, 1);
   const visited = new WeakSet<T.Material>();
-  function prepare(scene: T.Scene) {
+  function prepare(scene: T.Scene, canopy = false) {
     scene.traverse((o) => {
       if (
         !(o instanceof T.Mesh) ||
@@ -162,7 +169,8 @@ export function optics(rocks: Obstacle[], bed: T.Material) {
       const floor = m === bed;
       const previous = m.onBeforeCompile,
         key = m.customProgramCacheKey();
-      m.customProgramCacheKey = () => key + (floor ? "/sand" : "/water");
+      m.customProgramCacheKey = () =>
+        key + (floor ? "/sand" : "/water") + (canopy ? "/kelp" : "");
       m.onBeforeCompile = (shader, renderer) => {
         previous.call(m, shader, renderer);
         Object.assign(shader.uniforms, {
@@ -179,6 +187,7 @@ export function optics(rocks: Obstacle[], bed: T.Material) {
           },
         });
         shader.fragmentShader =
+          (canopy ? "#define SW_CANOPY\n" : "") +
           "uniform vec3 swDirection;uniform sampler2D swChart,swShade;uniform float swDay,swTime,swRough,swLamp;\n" +
           shader.fragmentShader
             .replace("#include <color_fragment>", surface + (floor ? sand : ""))
@@ -212,27 +221,31 @@ export function plankton(
   dots: T.BufferGeometry,
   deep: boolean,
   axis: T.Vector3,
+  clock: WaterClock,
 ) {
-  const clock = { value: 0 },
-    beam = { value: 1 };
+  const beam = { value: 1 };
   const particles = new T.Points(
     dots,
     new T.ShaderMaterial({
       uniforms: {
         clock,
         beam,
+        swWake: clock.wake,
         axis: { value: axis },
         tint: { value: new T.Color(deep ? "#99c5ff" : "#dcfff7") },
       },
       transparent: true,
       depthWrite: false,
       blending: T.AdditiveBlending,
-      vertexShader: `uniform vec3 axis;uniform float clock,beam;varying float strength;varying float blur;
+      vertexShader:
+        currentField +
+        wakeField +
+        `uniform vec3 axis;uniform float clock,beam;varying float strength;varying float blur;
  void main(){
  vec3 p=position;float seed=dot(position,vec3(3.43,7.23,1.22));
- p.x+=.38*sin(seed+clock*.61)+.35*sin(clock*.17);
- p.z+=.24*cos(seed+clock*.27);
  p.y=mod(p.y+1.-clock*(.046+.022*sin(seed)),12.)-1.;
+ p.xz+=.69*swCurrent(p,clock)+.11*vec2(sin(seed+clock*.61),cos(seed+clock*.27));
+ p.xz+=.55*swDisplace(p);
  vec4 v=modelViewMatrix*vec4(p,1.);
  float d=max(.2,-v.z);
  float cone=smoothstep(.86,1.,dot(axis,-normalize(v.xyz)));
@@ -248,8 +261,7 @@ export function plankton(
   );
   return {
     particles,
-    step(t: number, on: boolean) {
-      clock.value = t;
+    step(on: boolean) {
       beam.value = on ? 1 : 0;
     },
   };

@@ -207,11 +207,14 @@ function blades(group: T.Group) {
   });
   mat.userData.motion = `
  vec3 root=instanceMatrix[3].xyz;
- float sway=sin(clock*1.12+root.z*.65+root.x*.54);
+ vec2 flow=swCurrent(root,clock);
  float blade=position.y*position.y;
- transformed.x+=blade*(2.5+3.*sway);
- transformed.z+=blade*(.18+.16*sin(clock+root.x));
- transformed.y-=blade*(.06+.05*sway);
+ // Rotate the shared world current back into each blade's local axes.
+ vec3 local=vec3(flow.x,0.,flow.y)*mat3(instanceMatrix);
+ vec3 sx=instanceMatrix[0].xyz;
+ transformed.x+=blade*local.x*.42/max(.001,dot(sx,sx));
+ transformed.z+=blade*local.z*.42;
+ transformed.y-=blade*.08*dot(flow,flow);
  `;
   const mesh = new T.InstancedMesh(geo, mat, 3600);
   const dummy = new T.Object3D();

@@ -1,3 +1,11 @@
+import {
+  kelpPatch,
+  type Plant,
+  currentField,
+  wakeField,
+  waterClock,
+  type WaterClock,
+} from "./waterMotion";
 import * as T from "three";
 import { floorAt, ramp, wrecks } from "../../../../packages/science/trench";
 import { nightLife } from "./nightLife";
@@ -7,13 +15,17 @@ import { shipwreck } from "./shipwreck";
 
 const V = T.Vector3,
   C = T.Color;
-export function transect(scene: T.Scene, obstacles: Obstacle[]) {
+export function transect(
+  scene: T.Scene,
+  obstacles: Obstacle[],
+  shared?: WaterClock,
+) {
   const root = new T.Group();
   scene.add(root);
   const rand = randomStream(1247);
   const jets: number[] = [],
     seeds: number[] = [];
-  const clock = { value: 0 };
+  const clock = shared ?? waterClock();
   const chunks: T.Group[] = [];
   for (let n = 0; n < 6; n++) {
     const group = new T.Group();
@@ -121,11 +133,7 @@ export function transect(scene: T.Scene, obstacles: Obstacle[]) {
       }
     }
     if (n === 0) {
-      const leaves = batch(
-        group,
-        new T.SphereGeometry(1, 6, 4),
-        new T.MeshStandardMaterial(),
-      );
+      const plants: Plant[] = [];
       for (let j = 0; j < 85; j++) {
         const x = rand() * 34 - 4,
           d = 19 + rand() * 14;
@@ -135,24 +143,9 @@ export function transect(scene: T.Scene, obstacles: Obstacle[]) {
         )
           continue;
         const h = 4 + rand() * 6;
-        tall.add(new V(x, h * 0.5, -d), 0.053, h, 0.053, new C("#638442"));
-        for (let i = 0; i < 17; i++) {
-          const a = i * 2.4 + j;
-          leaves.add(
-            new V(
-              x + 0.35 * Math.cos(a),
-              (i * h) / 17,
-              -d + 0.35 * Math.sin(a),
-            ),
-            0.11,
-            0.63,
-            0.043,
-            new C(i % 2 ? "#8da932" : "#537520"),
-            new V(Math.cos(a), 0.78, Math.sin(a)).normalize(),
-          );
-        }
+        plants.push({ x, y: floorAt(d) - 0.55, z: -d, height: h, phase: j });
       }
-      leaves.finish();
+      group.add(kelpPatch(plants, clock, false));
     }
     if (n === 2 || n === 4) shipwreck(group, wrecks[n === 2 ? 0 : 1], n === 4);
     if (n === 2 || n === 3) {
@@ -201,11 +194,13 @@ export function transect(scene: T.Scene, obstacles: Obstacle[]) {
       uniforms: { time: clock },
       transparent: true,
       depthWrite: false,
-      vertexShader: `attribute vec3 seed;uniform float time;varying float f;varying float opacity;
+      vertexShader:
+        currentField +
+        `attribute vec3 seed;uniform float time;varying float f;varying float opacity;
  void main(){
  f=fract(seed.x+time*.22);float a=seed.y+f*5.;
  float r=(.17+f*.8)*seed.z;
- vec3 p=position+vec3(r*cos(a)+f*f*1.35,f*4.5,r*sin(a));
+ vec3 p=position+vec3(r*cos(a)+f*f*1.35,f*4.5,r*sin(a));p.xz+=f*f*swCurrent(p,time);
  vec4 view=modelViewMatrix*vec4(p,1.);
  gl_Position=projectionMatrix*view;
  float d=max(.3,-view.z);
@@ -236,6 +231,25 @@ export function transect(scene: T.Scene, obstacles: Obstacle[]) {
       blending: T.AdditiveBlending,
     }),
   );
+  snow.material.onBeforeCompile = (shader) => {
+    shader.uniforms.swTime = clock;
+    shader.uniforms.swWake = clock.wake;
+    shader.vertexShader =
+      currentField +
+      wakeField +
+      "uniform float swTime;\n" +
+      shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+      transformed.xz+=.69*swCurrent(position,swTime)+.55*swDisplace(position);
+      transformed.y+=.21*cos(swTime*.57+position.x);`,
+      );
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <opaque_fragment>",
+      `diffuseColor.a*=1.-smoothstep(.05,.25,dot(gl_PointCoord-.5,gl_PointCoord-.5));
+     #include <opaque_fragment>`,
+    );
+  };
   root.add(snow);
   // Fish move along and across the current. Bodies and tails share the same tangent.
   const count = 140,
@@ -259,14 +273,13 @@ export function transect(scene: T.Scene, obstacles: Obstacle[]) {
     const season = pose?.tide.offset ?? 0;
     const feeding = ramp(Math.sin(t * 0.38 + season), 0.45, 0.95);
     root.visible = d > -7;
-    clock.value = t;
+    if (!shared) clock.value = t;
     smoke.visible = d > 45 && d < 114;
     if (!root.visible) return;
     chunks.forEach((g, i) => {
       g.visible = Math.abs(33 + 20 * i - d) < 48;
     });
-    snow.position.z = Math.sin(t * 0.38) * 0.9;
-    snow.position.y = 0.24 * Math.cos(t * 0.57);
+
     const wreck = wrecks[d > 84 ? 1 : 0];
     beacon.position.set(wreck.x - 1.6, floorAt(wreck.d) + 2.9, -wreck.d + 1.6);
     beacon.intensity = (13 + 1.6 * Math.sin(t * 2.5)) * (1 - 0.44 * darkness);

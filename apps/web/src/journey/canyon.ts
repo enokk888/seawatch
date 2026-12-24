@@ -1,5 +1,6 @@
 import { outcrop } from "./outcrop";
 import { waterTexture } from "./optics";
+import { currentField } from "./waterMotion";
 import { lightDirection, lightPosition } from "./torch";
 import { retire, viewport } from "./rendering";
 import { copyFrame } from "./album";
@@ -263,11 +264,13 @@ function ocean(scene: T.Scene) {
       transparent: true,
       depthWrite: false,
       blending: T.AdditiveBlending,
-      vertexShader: `uniform float clock,night; varying float alpha;
+      vertexShader:
+        currentField +
+        `uniform float clock,night; varying float alpha;
  void main(){
  vec3 p=position;
  p.y=mod(p.y+3.-clock*.063,30.)-3.;
- p.x+=sin(clock*.75+p.z*.8+p.y)*.65+cos(clock*.36+p.z*.2)*.52;
+ p.xz+=.84*swCurrent(p,clock);
  vec4 q=modelViewMatrix*vec4(p,1.);
  gl_Position=projectionMatrix*q;
  gl_PointSize=clamp(34./max(.1,-q.z),1.,24.);
@@ -367,6 +370,7 @@ export function canyon(
     obj.material.onBeforeCompile = (shader) => {
       if (motion)
         shader.vertexShader =
+          currentField +
           (tail ? "attribute float tailPhase;" : "") +
           "uniform float clock;\n" +
           shader.vertexShader.replace(

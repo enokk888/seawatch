@@ -1,3 +1,4 @@
+import { currentField, kelpPatch, type Plant, waterClock } from "./waterMotion";
 import { outcrop } from "./outcrop";
 import { lightDirection } from "./torch";
 import { retire, viewport } from "./rendering";
@@ -50,7 +51,7 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
   const [water, sky, light, sand] = palettes[id];
   const ticks: Step[] = [];
   scene.fog = new T.FogExp2(water, dark ? 0.117 : ice ? 0.096 : 0.101);
-  const time = { value: 0 };
+  const time = waterClock();
   const swChart = { value: null as T.Texture | null };
   const backdrop = new T.Mesh(
     new T.PlaneGeometry(2, 2),
@@ -175,6 +176,27 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
     vertexColors: true,
   });
   coralMat.userData.textureStrength = 1.44;
+  if (reef)
+    coralMat.onBeforeCompile = (shader) => {
+      shader.vertexShader =
+        "varying vec2 plate;\n" +
+        shader.vertexShader.replace(
+          "#include <begin_vertex>",
+          "#include <begin_vertex>\nplate=position.xz;",
+        );
+      shader.fragmentShader =
+        "varying vec2 plate;\n" +
+        shader.fragmentShader.replace(
+          "#include <color_fragment>",
+          `#include <color_fragment>
+      float radial=length(plate);
+      vec4 pores=texture2D(swChart,plate*3.);
+      float rings=sin(46.*radial+3.*pores.r);
+      float rim=smoothstep(.86,1.04,radial+.05*pores.g);
+      diffuseColor.rgb*=.91+.14*rings+.4*pores.a;
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.95,.74,.46),rim*.46);`,
+        );
+    };
   const discs = batch(scene, shelf(), coralMat);
   const shaft = batch(
     scene,
@@ -226,7 +248,6 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
       stone.clone().multiplyScalar(0.4 + rand() * 0.82),
     );
   }
-  if (reef || kelp) growth(scene, elev, kelp, time);
   if (reef) {
     const palette = [
       "#f5732e",
@@ -248,23 +269,23 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
       const root = new V(x, y + s * 0.42, z);
       if (i % 3 === 0 || Math.abs(x - 10) < 1.2) {
         for (let j = 0; j < 5; j++) {
-          const r = s * (0.88 - j * 0.083),
+          const r = s * (0.88 - j * 0.083 + 0.083 * Math.sin(i * 3.4 + j)),
             h = y + s * (0.63 + j * 0.19);
           const p = new V(
-            x + Math.cos(j * 2.7) * s * 0.36,
+            x + Math.cos(i + j * 2.7) * s * 0.36,
             h,
-            z + Math.sin(j * 2.7) * s * 0.4,
+            z + Math.sin(i + j * 2.7) * s * 0.4,
           );
           discs.add(
             p,
             r,
-            0.14 * s,
+            0.11 * s,
             r * 0.91,
             c,
             new V(
-              0.13 * Math.sin(j * 2.7),
+              0.16 * Math.sin(i + j * 2.7),
               1,
-              0.12 * Math.cos(j * 2.7),
+              0.14 * Math.cos(i + j * 2.7),
             ).normalize(),
           );
         }
@@ -305,10 +326,7 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
     }
   }
   if (kelp) {
-    // Continuous ribbons share the stipe's current, with a delayed tip response.
-    const vertices: number[] = [],
-      indices: number[] = [],
-      tints: number[] = [];
+    const plants: Plant[] = [];
     for (let k = 0; k < 76; k++) {
       const x = rand() * 39 - 9,
         z = rand() * 15 - 12;
@@ -323,79 +341,10 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
           new C("#906328"),
         );
       const h = 7 + rand() * 6;
-      const stalk = (y: number) =>
-        new V(
-          x + 0.35 * Math.sin(y * 0.75 + k),
-          y,
-          z + Math.cos(y * 0.55 + k) * 0.35,
-        );
-      for (let j = 0; j < 23; j++) {
-        const y = (j * h) / 23,
-          a = stalk(y);
-        stick(a, stalk(y + h / 23), 0.038, new C("#8da041"));
-        const angle = j * 2.41 + k;
-        const c = new C(["#baac31", "#608323", "#91b22c", "#a9941b"][j % 4]);
-        bulb.add(a, 0.064, 0.11, 0.064, c);
-        const begin = vertices.length / 3;
-        for (let n = 0; n < 11; n++) {
-          const f = n / 10,
-            w =
-              Math.sin(f * Math.PI) *
-              (0.136 + 0.038 * Math.sin(f * 24 + angle));
-          for (const side of [-1, 1]) {
-            const r = f * (1.14 + 0.26 * Math.cos(angle));
-            vertices.push(
-              a.x + Math.cos(angle) * r + side * w * Math.sin(angle),
-              a.y +
-                0.81 * Math.sin(f * 2.34) +
-                f * 0.13 * Math.cos(f * 10 + angle) +
-                side * w * 0.58,
-              a.z + Math.sin(angle) * r - side * w * Math.cos(angle),
-            );
-            tints.push(
-              ...c
-                .clone()
-                .multiplyScalar(0.66 + f * 0.74)
-                .toArray(),
-            );
-          }
-          const o = begin + n * 2;
-          if (n) indices.push(o - 2, o - 1, o, o - 1, o + 1, o);
-        }
-      }
+      plants.push({ x, y: root.y, z, height: h, phase: k });
     }
-    const geo = new T.BufferGeometry();
-    geo.setIndex(indices);
-    geo.setAttribute("position", new T.Float32BufferAttribute(vertices, 3));
-    geo.setAttribute("color", new T.Float32BufferAttribute(tints, 3));
-    geo.computeVertexNormals();
-    const leaf = new T.MeshStandardMaterial({
-      vertexColors: true,
-      side: T.DoubleSide,
-    });
-    const sway = (mat: T.Material) => {
-      mat.onBeforeCompile = (shader) => {
-        shader.uniforms.swayTime = time;
-        shader.vertexShader =
-          "uniform float swayTime;\n" +
-          shader.vertexShader.replace(
-            "#include <project_vertex>",
-            `vec4 mvPosition=vec4(transformed,1.);
- #ifdef USE_INSTANCING
- mvPosition=instanceMatrix*mvPosition;
- #endif
- mvPosition.x+=.084*mvPosition.y*sin(swayTime*.58+mvPosition.y*.46+mvPosition.z*.42);
- mvPosition=modelViewMatrix*mvPosition;gl_Position=projectionMatrix*mvPosition;`,
-          );
-      };
-    };
-    sway(leaf);
-    scene.add(new T.Mesh(geo, leaf));
+    scene.add(kelpPatch(plants, time, true));
     shaft.patches();
-    bulb.patches();
-    scene.traverse((o) => {
-      if (o instanceof T.InstancedMesh) sway(o.material);
-    });
   }
   if (ice) {
     const iceMat = new T.MeshStandardMaterial({
@@ -459,8 +408,10 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
       uniforms: { time, swChart },
       transparent: true,
       depthWrite: false,
-      vertexShader: `uniform float time;attribute vec3 seed;varying float a;void main(){
- float u=fract(seed.x+time*(.17+.059*seed.z));float angle=seed.y+u*5.+sin(time*.61+position.x+u*5.);vec3 p=position+vec3(cos(angle)*(.13+u*.97)*seed.z+u*u*1.2,u*5.,sin(angle)*(.08+u*.9)*seed.z);
+      vertexShader:
+        currentField +
+        `uniform float time;attribute vec3 seed;varying float a;void main(){
+ float u=fract(seed.x+time*(.17+.059*seed.z));float angle=seed.y+u*5.+sin(time*.61+position.x+u*5.);vec3 p=position+vec3(cos(angle)*(.13+u*.97)*seed.z+u*u*1.2,u*5.,sin(angle)*(.08+u*.9)*seed.z);p.xz+=u*u*1.37*swCurrent(p,time);
  vec4 v=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*v;gl_PointSize=min(108.,(175.+u*540.)/max(1.,-v.z));a=(1.-u)*.58*(1.-smoothstep(6.,28.,-v.z));}`,
       fragmentShader: `uniform sampler2D swChart;uniform float time;varying float a;
  void main(){
@@ -551,6 +502,7 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
       });
     }
   }
+  const contacts = reef || kelp ? growth(scene, elev, kelp, time, rocks) : [];
   rock.patches();
   if (reef || vent) {
     discs.patches();
@@ -576,17 +528,60 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
     );
   }
   gravel.patches();
-  const lead = creatures(scene, site, ticks);
+  // Only substantial silhouettes cast. Gravel, thin grass and schools
+  // receive shade without repeating their geometry in the depth pass.
+  const guides = new T.Group();
+  guides.userData = scene.userData;
+  scene.add(guides);
+  const lead = creatures(guides, site, ticks);
+  if (!dark) {
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = T.PCFSoftShadowMap;
+    sun.castShadow = true;
+    sun.target.position.set(10, 0, -4);
+    scene.add(sun.target);
+    sun.position.copy(sun.target.position).add(new V(-20, 36, -12));
+    const shadow = sun.shadow;
+    shadow.autoUpdate = false;
+    const compact = canvas.clientWidth < 600;
+    shadow.mapSize.set(compact ? 640 : 1024, compact ? 480 : 768);
+    Object.assign(shadow.camera, {
+      left: -26,
+      right: 26,
+      bottom: -20,
+      top: 20,
+      near: 1,
+      far: 78,
+    });
+    shadow.camera.updateProjectionMatrix();
+    shadow.normalBias = 0.036;
+    shadow.bias = -0.00043;
+
+    scene.traverse((o) => {
+      if (
+        !(o instanceof T.Mesh) ||
+        !(o.material instanceof T.MeshStandardMaterial)
+      )
+        return;
+      o.receiveShadow = true;
+      if (o.material === mineral || o.material === coralMat)
+        o.castShadow = true;
+    });
+    guides.traverse((o) => {
+      if (o instanceof T.Mesh && !(o instanceof T.InstancedMesh))
+        o.castShadow = true;
+    });
+  }
   const caves = grotto(scene, id, stone);
   const dots = new T.BufferGeometry(),
     snow: number[] = [];
   for (let i = 0; i < 3200; i++)
     snow.push(rand() * 43 - 11, rand() * 12 - 1, rand() * 22 - 16);
   dots.setAttribute("position", new T.Float32BufferAttribute(snow, 3));
-  const lens = optics(rocks, bed);
-  const dust = plankton(dots, dark, lens.axis);
+  const lens = optics([...rocks, ...contacts], bed);
+  const dust = plankton(dots, dark, lens.axis, time);
   scene.add(dust.particles);
-  ticks.push((t) => dust.step(t, scene.userData.lit));
+  ticks.push(() => dust.step(scene.userData.lit));
   if (abyss) {
     const glow = new T.BufferGeometry();
     const points = [];
@@ -617,7 +612,7 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
   const prepared = new WeakSet<T.Scene>();
   function develop(water: T.Scene, t: number, light: number) {
     if (!prepared.has(water)) {
-      lens.prepare(water);
+      lens.prepare(water, kelp && water === scene);
       prepared.add(water);
     }
     lens.update(t, light, scene.userData.lit);
@@ -690,7 +685,7 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
     }
     current = scene;
     if (pose && !route) {
-      route = transect(scene, rocks);
+      route = transect(scene, rocks, time);
       prepared.delete(scene);
     }
     const distance = pose ? -pose.z : -10;
@@ -717,7 +712,7 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
     const middle = Math.max(0, 1 - Math.abs(station - 1)),
       x = station * 10;
     const high = middle * (kelp ? 2.45 : ice ? 1.27 : 0);
-    time.value = t;
+
     for (const fn of ticks) fn(t);
     const subject = lead(t, pose, w / h);
     const arc = film * 0.24 * Math.sin(t * 0.21);
@@ -757,6 +752,7 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
         )
         .add(camera.position);
     }
+    time.update(t, camera.position, pose?.speed ?? 0);
     camera.lookAt(aim);
     camera.aspect = w / h;
     // A wider portrait lens keeps the hull in frame at the two overlooks.
@@ -815,6 +811,13 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
       .makeRotationFromQuaternion(camera.quaternion)
       .multiply(camera.projectionMatrixInverse);
 
+    // Past the lit shallows the shadow camera sees no relevant casters.
+    // Fade out before stopping depth draws and refresh on the return swim.
+    if (!dark) {
+      const strength = (1 - ramp(distance, 12, 22)) * (1 - dusk) * (1 - shade);
+      sun.shadow.intensity = 0.84 * strength;
+      sun.shadow.needsUpdate = !sun.shadow.map || strength > 0.001;
+    }
     caves(t, on, pose);
     develop(
       scene,
@@ -855,10 +858,12 @@ export function sea(canvas: HTMLCanvasElement, site: Biome) {
             o instanceof T.Points ||
             o instanceof T.Line
           ) {
+            if (o instanceof T.Mesh) o.customDepthMaterial?.dispose();
             o.geometry.dispose();
             o.material.dispose();
           }
         });
+      sun.shadow.dispose();
       lens.dispose();
       renderer.dispose();
       retire(canvas, renderer.getContext());

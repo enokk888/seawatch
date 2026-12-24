@@ -14,13 +14,16 @@ try {
     if (/shader error|too many active webgl/i.test(m.text()))
       errors.push(m.text());
   });
-  for (const site of ["lagoon", "abyss", "reef"]) {
+  const hover = process.argv.includes("--hover");
+  for (const site of hover
+    ? ["lagoon", "kelp"]
+    : ["lagoon", "kelp", "abyss", "reef"]) {
     await page.goto(
       "http://127.0.0.1:" + (process.argv[2] || 4195) + "/#swim-" + site,
     );
     await page.locator(".discoverWater").waitFor({ timeout: 30000 });
     await page.mouse.move(640, 450);
-    await page.keyboard.down("w");
+    if (!hover) await page.keyboard.down("w");
     const result = await page
       .locator("canvas.habitatWater,canvas.reefCanvas")
       .evaluate(async (el) => {
@@ -33,11 +36,20 @@ try {
           ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL)
           : "unavailable";
         // Track the scene clear as a submission, independent of RAF callbacks.
-        const clear = gl.clear;
+        const clear = gl.clear,
+          bind = gl.bindFramebuffer;
+        let target = gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING);
+        let shadowPasses = 0;
+        gl.bindFramebuffer = function (kind, next) {
+          if (kind !== gl.READ_FRAMEBUFFER) target = next;
+          return bind.call(this, kind, next);
+        };
         let submitted = 0;
         gl.clear = function (mask) {
-          if (performance.now() - start > 4000 && mask & gl.COLOR_BUFFER_BIT)
-            submitted++;
+          if (performance.now() - start > 4000 && mask & gl.COLOR_BUFFER_BIT) {
+            if (target) shadowPasses++;
+            else submitted++;
+          }
           return clear.call(this, mask);
         };
         let last = start;
@@ -50,10 +62,12 @@ try {
           }),
         );
         gl.clear = clear;
+        gl.bindFramebuffer = bind;
         samples.sort((a, b) => a - b);
         return {
           driver,
           submitted,
+          shadowPasses,
           callbacks: samples.length,
           medianMs: Math.round(samples[Math.floor(samples.length / 2)]),
           p95Ms: Math.round(samples[Math.floor(samples.length * 0.95)]),
@@ -61,7 +75,8 @@ try {
           height: gl.drawingBufferHeight,
         };
       });
-    await page.keyboard.up("w");
+    if (!hover) await page.keyboard.up("w");
+    if (hover) expect(result.shadowPasses).toBeGreaterThan(0);
     expect(result.submitted).toBeGreaterThan(0);
     console.log(site, JSON.stringify(result));
   }

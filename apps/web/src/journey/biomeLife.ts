@@ -393,7 +393,7 @@ export function jelly(
   });
 }
 export function creatures(
-  scene: T.Scene,
+  scene: T.Object3D,
   site: Biome,
   ticks: ((t: number) => void)[],
 ) {
